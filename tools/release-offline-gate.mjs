@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const schema='ybs-release-offline-v1';
-const frontPaths=['assets','115-g9','115-df','map','about','tests','tools','scripts','index.html','404.html'];
+const frontPaths=['assets','shared','115-g9','115-df','map','about','tests','tools','scripts','index.html','404.html'];
 // Code only: never walk the Worker repo, env files, cutover state or credentials.
 export const workerPaths=['src','tests','scripts','cutover','package.json'];
 const ids=['worker-tests','front-tests','df-report','df-teacher-cloud','mock-pages'];
@@ -93,7 +93,7 @@ sys.exit(code)
 export function gatePlan(front,worker){
   const suites=directory=>readdirSync(join(directory,'tests')).filter(s=>s.endsWith('.test.mjs')).sort().map(s=>'tests/'+s);
   const frontSuites=suites(front),workerSuites=suites(worker);
-  for(const file of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs']){
+  for(const file of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs','dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs']){
     if(!frontSuites.includes('tests/'+file))fail('gate_missing_mandatory_suite');
   }
   if(!workerSuites.length)fail('gate_missing_worker_suites');

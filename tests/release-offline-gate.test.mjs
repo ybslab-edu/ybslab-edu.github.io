@@ -10,9 +10,9 @@ const tap='# tests 2\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n
 function fixture(){
   const dir=mkdtempSync('/tmp/ybs-offline-unit-'),front=join(dir,'front'),worker=join(dir,'worker');
   const put=(base,path,value='synthetic')=>{const file=join(base,path);mkdirSync(join(file,'..'),{recursive:true});writeFileSync(file,value);};
-  for(const p of ['assets','115-g9','115-df','map','about','tests','tools','scripts'])put(front,p+'/fixture.mjs');
+  for(const p of ['assets','shared','115-g9','115-df','map','about','tests','tools','scripts'])put(front,p+'/fixture.mjs');
   for(const p of ['index.html','404.html'])put(front,p);
-  for(const p of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs'])put(front,'tests/'+p);
+  for(const p of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs','dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs'])put(front,'tests/'+p);
   for(const p of workerPaths)put(worker,p==='package.json'?p:p+'/fixture.mjs');
   put(worker,'tests/formal-answer-ticket.test.mjs');
   const options={front,worker,frontCommit,workerCommit,out:join(dir,'gate')};
@@ -35,7 +35,15 @@ test('single entry runs every required stage and verifies version-bound evidence
   const plan=gatePlan(f.options.front,f.options.worker);
   assert.equal(plan[0].command,'bash');assert.ok(plan[0].args.some(s=>s.endsWith('cutover/test.sh')));
   for(const p of plan.slice(1,4))assert.ok(p.args.includes('--test-reporter=tap'));
+  for(const p of ['dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs'])assert.ok(plan[1].args.includes('tests/'+p));
   assert.throws(()=>runGate(f.options,f.runner),/EEXIST/);
+});
+test('both dualsite parity suites are mandatory and cannot disappear from release acceptance',()=>{
+  for(const name of ['dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs']){
+    const f=fixture(),file=join(f.options.front,'tests',name);
+    renameSync(file,file+'.unavailable');
+    assert.throws(()=>gatePlan(f.options.front,f.options.worker),/gate_missing_mandatory_suite/);
+  }
 });
 test('frontend mounts only fresh screenshots writable, keeps sources and evidence read-only and fixes the shot environment',()=>{
   const f=fixture(),shots=join(f.options.out,'shots'),calls=[];
@@ -100,7 +108,7 @@ test('missing evidence, failed or skipped tests never satisfy the publisher',()=
   }
 });
 test('commit, frontend, Worker, test and gate source changes invalidate acceptance',()=>{
-  for(const [kind,path] of [['front','assets/fixture.mjs'],['front','tests/fullrev-release.test.mjs'],['front','tools/fixture.mjs'],['worker','src/fixture.mjs'],['worker','cutover/fixture.mjs']]){
+  for(const [kind,path] of [['front','assets/fixture.mjs'],['front','shared/fixture.mjs'],['front','tests/fullrev-release.test.mjs'],['front','tools/fixture.mjs'],['worker','src/fixture.mjs'],['worker','cutover/fixture.mjs']]){
     const f=fixture(),evidence=runGate(f.options,f.runner);
     assert.throws(()=>verifyEvidence({...f.options,evidence,workerCommit:'c'.repeat(40)}),/gate_commit_mismatch/);
     f.put(f.options[kind],path,'changed');assert.throws(()=>f.verify(evidence),/gate_source_version_mismatch/);

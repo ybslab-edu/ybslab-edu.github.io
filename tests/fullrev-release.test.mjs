@@ -218,9 +218,9 @@ test('DF 60-second cooldown preserves changed draft, identical receipt is idempo
 test('synthetic changed acceptance list invalidates prior offline evidence through existing source binding',async()=>{
  const dir=await mkdtemp('/tmp/ybs-list-evidence-'),front=join(dir,'front'),worker=join(dir,'worker');
  const put=async(base,path,bytes='synthetic')=>{const file=join(base,path);await mkdir(join(file,'..'),{recursive:true});await writeFile(file,bytes);};
- for(const path of ['assets','115-g9','115-df','map','about','tests','tools','scripts'])await put(front,path+'/fixture.mjs');
+ for(const path of ['assets','shared','115-g9','115-df','map','about','tests','tools','scripts'])await put(front,path+'/fixture.mjs');
  for(const path of ['index.html','404.html'])await put(front,path);
- for(const name of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs'])await put(front,'tests/'+name);
+ for(const name of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs','dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs'])await put(front,'tests/'+name);
  for(const path of workerPaths)await put(worker,path==='package.json'?path:path+'/fixture.mjs');
  await put(worker,'tests/fixture.test.mjs');
  const listPath='tools/scan-accepted-hits.json',original=await readAcceptedHits();await put(front,listPath,original);

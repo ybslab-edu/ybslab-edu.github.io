@@ -12,6 +12,10 @@ import {checkConfig} from '../assets/fullrev-client.mjs';
 import {fullrevCsp,assertFullrevCsp} from './fullrev-csp.mjs';
 import {versionResources,releaseResources} from './release-resources.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
+// 移除此列後重新建置，即恢復原活動；不影響活動登記、地圖與進度。
+export const OLD_SITE_NOTICES=new Set([
+ '115-g9:8',
+]);
 const assets=[...PUBLIC_ACTIVITY_ASSETS,'activities.js','activities.json','curriculum.js','fullrev-config.js'];
 // Preserve the existing DF flow; only byte-identical public content is exempt from answer scanning.
 const legacyDFSources={
@@ -147,6 +151,10 @@ export async function buildSite({output,config,workerSource,source=root},testAcc
  for(const page of releasePaths().filter(p=>/^115-g9\/w[0-9]+\/index.html$/.test(p)))await write(page,csp(await readFile(join(output,page),'utf8'),config));
  for(const page of copiedPages)await write(page,csp(await readFile(join(source,page),'utf8'),config));
  const policy=(await readFile(join(output,'115-g9/u1-01/index.html'),'utf8')).match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+ for(const a of MANAGED_ACTIVITIES.filter(a=>OLD_SITE_NOTICES.has(`${a.course||'115-g9'}:${a.activity}`))){
+  const href='/ybs-old/'+a.file.replace(/index\.html$/,'');
+  await write(a.file,shell(policy,a.title,`<div class="wrap"><header class="top"><div class="header-bar"><a class="header-back" href="/map/">回學習地圖</a></div><h1>${a.title}</h1></header><main class="panel" aria-labelledby="notice-title"><h2 id="notice-title">這週的 u2-06 請到舊站完成</h2><p>請按下方按鈕，到舊站繼續作答。</p><div class="btns"><a class="btn primary" href="${href}">前往舊站 u2-06</a></div></main></div>`));
+ }
  for(const [page,mount] of Object.entries(mountedPages))await write(page,shell(policy,mount==='mountGrowth'?'我的成長紀錄':'教師紀錄與匯出',scripts+`<script>YBS.${mount}();</script>`));
  for(const [dest,src] of Object.entries(legacyDFSources)){
   const bytes=await readFile(join(source,src));if(digest(bytes)!==legacyDFHashes[dest])throw Error('release_legacy_df_source_changed');

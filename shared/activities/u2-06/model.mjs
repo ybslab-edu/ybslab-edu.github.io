@@ -7,10 +7,9 @@ export const SheetModel = (() => {
   const groups = ['動漫組','遊戲組'], slots = ['上午','下午'];
   const business = [1,2,3,4,5,6,7,8,9];
   const reasonOptions = ['未取得所需同意','必填欄位缺失','數值超出規定範圍','選填欄位空白'];
-  const flow = '停止接受回應 → 備份原始資料 → 清理工作副本';
-  const concept = '兩筆暫留並交窗口核對';
   const source = '本組清理、去重並篩選後的統計表';
-  const rationale = '比較有效回覆筆數與需求，優先補足最大缺口';
+  const conceptOptions = ['兩筆暫留並交窗口核對','只保留最新送出的一筆','只保留最早送出的一筆'];
+  const rationaleOptions = ['比較有效回覆筆數與需求，優先補足最大缺口','圓餅比例最高，所以最缺人','圓餅比例最低，所以一定最缺人'];
   const copy = x => JSON.parse(JSON.stringify(x));
   const ids = rows => rows.map(r => r.id);
   const sameSet = (a,b) => Array.isArray(a) && a.length === new Set(a).size && a.length === b.length && b.every(x=>a.includes(x));
@@ -47,5 +46,5 @@ export const SheetModel = (() => {
     s.chart={source:selectedSource,title:selectedTitle,filter:copy(s.filter),counts:s.stats.map(Number)};return true;
   }
   const percentages = counts => {const total=counts.reduce((a,b)=>a+b,0);return counts.map(n=>total?Math.round(n/total*1000)/10:0);};
-  return {VERSION,heads,jobs,groups,slots,business,reasonOptions,flow,concept,source,rationale,copy,ids,sameSet,dedup,filter,gaps,integers,title,range,marked,initial,applyFormat,exclude,restore,runDedup,invalidate,applyFilter,clearFilter,makeChart,percentages,same};
+  return {VERSION,heads,jobs,groups,slots,business,reasonOptions,conceptOptions,source,rationaleOptions,copy,ids,sameSet,dedup,filter,gaps,integers,title,range,marked,initial,applyFormat,exclude,restore,runDedup,invalidate,applyFilter,clearFilter,makeChart,percentages,same};
 })();

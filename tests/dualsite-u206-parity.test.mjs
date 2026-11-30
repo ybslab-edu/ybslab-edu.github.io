@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {SheetModel as Q,projectInstance,replaySubmission} from '../shared/activities/u2-06/generator-check.mjs';
 import {SheetModel as publicModel} from '../shared/activities/u2-06/model.mjs';
 import {encodeSubmission} from '../shared/activities/u2-06/submission.mjs';
@@ -11,6 +12,7 @@ import {baselineFile,exportDualsite,publicFiles,root} from '../tools/export-dual
 import {verifyExport} from '../tools/dualsite-parity-gate.mjs';
 import {releasePlan} from '../tools/dualsite-release-plan.mjs';
 import {createWorkerAdapter} from '../assets/dualsite-u206-worker.mjs';
+import {harness,response} from './fixtures/fullrev.mjs';
 const oldRepo='/home/teacher/projects/ybs-old',token='T'.repeat(22),plain=x=>JSON.parse(JSON.stringify(x));
 const html=baselineFile(oldRepo,'115-g9/u2-06/index.html').toString();
 const context=vm.createContext({});
@@ -86,4 +88,48 @@ test('Worker adapter discards late start/answer after identity change and preser
  const handle={submission:()=>encodeSubmission(remap(i),Q.initial(i),token)},reply=adapter.check(1,handle);identity={uid:'another'};resolveAnswer({correct:true,completed:true});await assert.rejects(reply,/identity_changed/);
  identity={uid:'synthetic'};const feedback=adapter.check(1,handle);resolveAnswer({correct:false,feedback:'指定列可能有多項原因，請逐項核對；選填空白不構成排除原因。'});assert.equal(await feedback,'指定列可能有多項原因，請逐項核對；選填空白不構成排除原因。');
  adapter.dispose();
+});
+
+test('new public artifact exports complete neutral choices without private answer identifiers or markers',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dualsite-public-')),output=join(dir,'export');await exportDualsite({output,oldRepo});
+ const {SheetModel:published}=await import(pathToFileURL(join(output,'new/shared/activities/u2-06/model.mjs')));
+ const privateChoices=[Q.solution(Q.generate(0,7)).flow,Q.solution(Q.generate(2,7)).concept,Q.solution(Q.generate(3,7)).rationale];
+ const exposesAnswer=value=>typeof value==='string'?privateChoices.includes(value):Array.isArray(value)?value.length<2&&value.some(exposesAnswer):value&&typeof value==='object'?Object.values(value).some(exposesAnswer):false;
+ assert.equal(exposesAnswer(published),false,'public exports must not single out a private answer');
+ assert.equal(['flow','concept','rationale','generate','solution','check'].some(key=>Object.hasOwn(published,key)),false);
+ for(const key of ['conceptOptions','rationaleOptions'])assert.equal(Array.isArray(published[key])&&published[key].length===3,true);
+ for(const file of publicFiles){
+  const source=await readFile(join(output,'new',file),'utf8');
+  assert.equal(/generator-check|dualsite-u206-local|Q\.solution|\b(?:const|let|var)\s+(?:flow|concept|rationale)\s*=|\b(?:correct|expected|answer)(?:Flow|Concept|Rationale)\b/.test(source),false,'public artifact must not identify private choices');
+ }
+ console.log('public answer identifier/marker exposure: false (artifact checks return booleans only)');
+});
+
+test('Worker adapter consumes automatic retry receipts before resubmission, including final completion',async()=>{
+ const h=await harness();h.state.owner=false;await h.login();
+ // Use the existing client and its real retry scheduler; only the Worker is mocked.
+ const adapter=createWorkerAdapter(h.client),events=[];
+ const unsubscribe=h.client.subscribe(value=>events.push(value.status));
+ let failed=false,expectedSlot=0;
+ h.state.fetcher=async(url,init)=>{
+  const body=JSON.parse(init.body),round=body.round;
+  const question=slot=>({slot,data:projectInstance(Q.generate(round,7+slot*6),String(slot).repeat(22))});
+  if(url.endsWith('/start'))return Response.json(response(0,{question:question(0)}));
+  assert.equal(body.slot,expectedSlot);assert.equal(body.answer.datasetToken,String(expectedSlot).repeat(22));
+  if(!failed){failed=true;throw Error('synthetic disconnect');}
+  expectedSlot++;
+  return Response.json(expectedSlot===2?{correct:true,completed:true,resultId:'synthetic-completion'}:response(1,{correct:true,nextSeq:body.seq+1,question:question(1)}));
+ };
+ try{
+  const instance=await adapter.start(0),handle={submission:()=>encodeSubmission(instance,Q.initial(instance),adapter.token())};
+  for(let slot=0;slot<2;slot++){
+   failed=false;await assert.rejects(adapter.check(0,handle),{code:'pending'});assert.equal(h.client.state().pending,true);
+   h.advance(2000);h.timers.at(-1).fn();
+   for(let k=0;k<100&&h.client.state().pending;k++)await new Promise(r=>setImmediate(r));
+   assert.equal(h.client.state().pending,false);const sent=h.requests.length;
+   assert.equal(await adapter.check(0,handle),true);assert.equal(h.requests.length,sent,'receipt consumption must not resubmit the old token');
+   if(slot===0){adapter.instance(0);assert.equal(adapter.slot(),1);assert.equal(adapter.token(),'1'.repeat(22));}
+  }
+  assert.equal(events.includes('restart-required'),false);assert.equal(expectedSlot,2);
+ }finally{unsubscribe();adapter.dispose();}
 });

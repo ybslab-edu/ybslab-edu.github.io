@@ -1,7 +1,10 @@
 // Canonical extraction: ybs-old a38519a, 115-g9/u2-06/index.html.
 // Local adapter / offline Worker import only. NEVER ship to the new public site.
 import {SheetModel as M} from './model.mjs';
-const {VERSION,heads,jobs,groups,slots,business,reasonOptions,flow,concept,source,rationale,copy,ids,sameSet,dedup,filter,gaps,integers,title,range,marked,initial,applyFormat,exclude,restore,runDedup,invalidate,applyFilter,clearFilter,makeChart,percentages,same}=M;
+const {VERSION,heads,jobs,groups,slots,business,reasonOptions,source,copy,ids,sameSet,dedup,filter,gaps,integers,title,range,marked,initial,applyFormat,exclude,restore,runDedup,invalidate,applyFilter,clearFilter,makeChart,percentages,same}=M;
+  const flow = '停止接受回應 → 備份原始資料 → 清理工作副本';
+  const concept = '兩筆暫留並交窗口核對';
+  const rationale = '比較有效回覆筆數與需求，優先補足最大缺口';
   function rng(seed) { let x = (seed >>> 0) || 0x9e3779b9; return () => {x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0)/4294967296;}; }
   function shuffle(rnd, list) { const out=[...list]; for(let k=out.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[out[k],out[j]]=[out[j],out[k]];} return out; }
   function reasons(row) {

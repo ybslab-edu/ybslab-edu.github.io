@@ -6,7 +6,7 @@ import {mkdtemp,readFile,mkdir} from 'node:fs/promises';
 import {join,resolve,extname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {exportDualsite} from '../tools/export-dualsite.mjs';
-import {SheetModel as Q,projectInstance} from '../shared/activities/u2-06/generator-check.mjs';
+import {SheetModel as Q,projectInstance,replaySubmission} from '../shared/activities/u2-06/generator-check.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const json=x=>JSON.parse(JSON.stringify(x));
 async function harness(t){
@@ -32,7 +32,7 @@ async function harness(t){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});t.after(()=>context.close());
   await context.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
-  await page.goto(base+'/'+site+'/115-g9/u2-06/index.html');
+  await page.goto(base+'/'+site+'/115-g9/u2-06/index.html',{timeout:30000});
   await page.waitForFunction(()=>window.syntheticXPReady===true);
   await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('1');await page.locator('#g-next').click();await page.locator('#g-go').click();await page.locator('.u206-sheet').waitFor();return page;
  }
@@ -128,4 +128,91 @@ test('shared view drafts replay controls, retain pending selections and reject a
  }
  await load(page,1);await page.locator('[data-rowpick]').first().check();const draft=await page.evaluate(()=>APP.handle.draft());await load(page,1);assert.equal(await page.evaluate(d=>APP.handle.restoreDraft(d),draft),true);assert.equal(await page.locator('[data-rowpick]').first().isChecked(),true);
  await load(page,2);await page.locator('[data-column="0"]').uncheck();const columns=await page.evaluate(()=>APP.handle.draft());await load(page,2);assert.equal(await page.evaluate(d=>APP.handle.restoreDraft(d),columns),true);assert.equal(await page.locator('[data-column="0"]').isChecked(),false);
+});
+
+test('new Worker candidate equals old candidate at 360/1280px in all four rounds: initial, wrong, demo, return and two groups',async t=>{
+ const h=await harness(t);
+ const originals=Array.from({length:4},(_,round)=>[7,13,19].map(seed=>Q.generate(round,seed)));
+ const projections=originals.map(instances=>instances.map((i,slot)=>projectInstance(i,String(slot).repeat(22))));
+ const localInstances=originals.map((instances,round)=>instances.map((i,slot)=>({...json(i),...projections[round][slot].instance,...(round===0?{examples:json(i.examples)}:{})})));
+ const question=(round,slot)=>({slot:Math.min(slot,1),data:projections[round][slot]});
+ const solutions=localInstances.map(items=>items.map(i=>Q.solution(i)));
+ const initial=round=>({question:question(round,0),hintExample:{question:question(round,2),answer:solutions[round][2]}});
+ for(const width of [360,1280]){
+  const a=await h.open('old',width),context=await h.browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});t.after(()=>context.close());
+  const external=[],errors=[];
+  await context.route('**/*',route=>{if(new URL(route.request().url()).origin===h.base)return route.continue();external.push(true);return route.abort();});
+  const b=await context.newPage();b.setDefaultTimeout(5000);b.on('pageerror',()=>errors.push(true));
+  await b.exposeFunction('mockStart',round=>initial(round));
+  let calls=0;
+  await b.exposeFunction('mockAnswer',(round,answer)=>{
+   calls++;const slot=projections[round].findIndex(p=>p.datasetToken===answer.datasetToken);
+   assert.equal(slot===0||slot===1,true);
+   const result=replaySubmission(originals[round][slot],answer.datasetToken,answer);
+   return {correct:result.correct,...(result.correct?{completed:slot===1,...(slot===0?{question:question(round,1)}:{})}:{feedback:result.feedback})};
+  });
+  await b.goto(h.base+'/new/115-g9/u2-06/index.html');
+  await b.evaluate(async()=>{
+   const {mountWorkerActivity}=await import('/new/assets/dualsite-u206-worker.mjs');
+   const profile={uid:'synthetic-student',provider:'password'};
+   window.app=await mountWorkerActivity({host:document.querySelector('main'),client:{session:()=>profile,start:async(_,round)=>mockStart(round),answer:async(_,round,answer)=>mockAnswer(round,answer)},onError:error=>{window.adapterError=error.message;}});
+  });
+  const snapshot=(page,phase)=>page.evaluate(phase=>{
+   const handle=(window.APP||window.app).handle;
+   const properties=['display','visibility','opacity','position','width','height','min-width','max-width','box-sizing','font-family','font-size','font-weight','font-style','line-height','letter-spacing','text-align','white-space','color','background-color','border-color','border-width','border-radius','padding','margin','gap','clip-path','box-shadow','outline-color','outline-style','outline-width','outline-offset','transform','overflow-x','overflow-y'];
+   const rendering=['task-instructions',phase==='demo'?'hint-demo':'original-work'].map(id=>{
+    const root=document.getElementById(id),origin=root.getBoundingClientRect();
+    return [root,...root.querySelectorAll('*')].map(el=>{
+     const box=el.getBoundingClientRect(),style=getComputedStyle(el);
+     return {box:el.getClientRects().length?[box.x-origin.x,box.y-origin.y,box.width,box.height]:null,style:properties.map(key=>style.getPropertyValue(key))};
+    });
+   });
+   return {dom:['task-instructions','original-work','hint-ladder','rounds','peek'].map(id=>document.getElementById(id).outerHTML),
+    controls:[...document.querySelectorAll('#stage input,#stage select')].map(el=>[el.id,el.value,el.checked,el.disabled]),
+    answer:handle.get(),draft:handle.draft(),focus:document.activeElement?.id,
+    rendering,overflow:document.documentElement.scrollWidth>innerWidth};
+  },phase);
+  const sameTeaching=async(round,phase)=>{
+   await a.mouse.move(0,0);await b.mouse.move(0,0);
+   const leftState=await snapshot(a,phase),rightState=await snapshot(b,phase);
+   const differences=Object.keys(leftState).filter(key=>JSON.stringify(leftState[key])!==JSON.stringify(rightState[key]));
+   if(differences.includes('dom'))differences.push(...leftState.dom.map((value,k)=>value===rightState.dom[k]?null:'dom['+k+']').filter(Boolean));
+   assert.equal(differences.length===0,true,`${width}px round ${round+1} ${phase}: DOM, rendered geometry/styles, values, draft, focus and overflow must match; differing fields: ${differences.join(',')}`);
+   assert.equal(await b.evaluate(()=>!!window.adapterError),false);assert.equal(external.length,0);assert.equal(errors.length,0);
+  };
+  for(const round of [3,0,2,1]){
+   // Both adapters receive the exact same public material and row identifiers.
+   await a.evaluate(({round,materials,instances})=>{
+    const r=APP.rounds[round],view=r.view;
+    r.gen=()=>structuredClone(instances[0]);window.demoInstance=instances[2];
+    // Supply identical wire metadata so draft envelopes also compare exactly.
+    // Local generation/checking and the shared view remain unchanged.
+    r.view=(i,el,api)=>view(i,el,{...api,datasetToken:materials.find(p=>JSON.stringify(p.instance.rows)===JSON.stringify(i.rows))?.datasetToken});
+   },{round,materials:projections[round],instances:localInstances[round]});
+   for(const page of [a,b]){await page.locator(`#rounds button[data-i="${round}"]`).click();await page.waitForFunction(round=>document.querySelector('#current-round-number').textContent===`第 ${round+1} 關`,round);}
+   await sameTeaching(round,'initial');assert.equal(await b.locator('#rounds button:disabled').count(),0);
+   for(const page of [a,b])await page.evaluate(({round,solution})=>{
+    (window.APP||window.app).handle.fill(solution);
+    const el=document.querySelector(['#flow','#format-range','[data-column="0"]','#percent'][round]);
+    if(round===2){el.checked=true;el.onchange();document.querySelector('#dedup-run').click();}
+    else{el.value=round===3?'99':round===1?el.options[2].value:'';if(round===3)el.oninput();else if(el.onchange)el.onchange();if(round===1)document.querySelector('#format-apply').click();}
+    document.querySelector('#b-send').onclick();
+   },{round,solution:solutions[round][0]});
+   await a.locator('.verdict.no').waitFor();
+   await b.waitForFunction(()=>document.querySelector('.verdict.no')||window.adapterError);
+   assert.equal(await b.evaluate(()=>window.adapterError||null),null,'mock Worker submission must succeed');await b.locator('.verdict.no').waitFor();await sameTeaching(round,'wrong');
+   await a.evaluate(round=>{APP.rounds[round].gen=()=>structuredClone(window.demoInstance);},round);
+   for(const page of [a,b]){await page.locator('#b-hint').click();await page.locator('#b-hint').click();await page.locator('#b-demo').click();}
+   await b.locator('#hint-demo').waitFor();await sameTeaching(round,'demo');
+   for(const page of [a,b])await page.locator('#b-demo-back').click();await sameTeaching(round,'return');
+   for(let slot=0;slot<2;slot++){
+    if(slot===1){await a.evaluate(({round,i})=>{APP.rounds[round].gen=()=>structuredClone(i);},{round,i:localInstances[round][1]});for(const page of [a,b])await page.locator('#b-next-group').click();}
+    for(const page of [a,b])await page.evaluate(solution=>{(window.APP||window.app).handle.fill(solution);document.querySelector('#b-send').onclick();},solutions[round][slot]);
+    for(const page of [a,b])await page.locator(slot===0?'#b-next-group':'.verdict.ok').waitFor();
+    await sameTeaching(round,slot===0?'next':'completed');
+   }
+  }
+  assert.equal(calls,12);await a.close();await b.close();
+ }
+ console.log('new/old parity: 2 widths × 4 rounds × initial/wrong/demo/return/next/completed; exact teaching DOM, rendered geometry/styles, drafts and controls; mock Worker replay; no external network');
 });

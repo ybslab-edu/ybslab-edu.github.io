@@ -1,6 +1,6 @@
 import {previewChart as privatePreview} from '../shared/activities/u2-06/generator-check.mjs';
 // Fixed O@a38519a vs generated local overlay; no production identity or network.
-import test from 'node:test';
+import {oldRepo,oldSourceTest} from './fixtures/dualsite-old-source.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,mkdir} from 'node:fs/promises';
@@ -11,7 +11,7 @@ import {SheetModel as Q,projectInstance,replaySubmission} from '../shared/activi
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const json=x=>JSON.parse(JSON.stringify(x));
 async function harness(t){
- const parent=await mkdtemp(join(tmpdir(),'dualsite-browser-')),output=join(parent,'export');await exportDualsite({output});
+ const parent=await mkdtemp(join(tmpdir(),'dualsite-browser-')),output=join(parent,'export');await exportDualsite({output,oldRepo});
  const server=createServer(async(req,res)=>{try{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   if(path==='/ybs-old/assets/warmup.js'){res.setHeader('Content-Type','text/javascript');return res.end('export function mountWarmup(){}');}
@@ -49,7 +49,7 @@ async function state(page){return page.evaluate(()=>({
  focus:document.activeElement?.id,scroll:scrollY,answer:APP.handle.get()
 }));}
 async function same(a,b){assert.deepEqual(await state(b),await state(a));}
-test('generated old candidate equals a38519a in DOM, controls, feedback, hints/demo, focus, scroll and two groups',async t=>{
+oldSourceTest('generated old candidate equals a38519a in DOM, controls, feedback, hints/demo, focus, scroll and two groups',async t=>{
  const h=await harness(t);
  for(const width of [360,768,1280]){
   const a=await h.open('baseline',width),b=await h.open('old',width);
@@ -90,7 +90,7 @@ test('generated old candidate equals a38519a in DOM, controls, feedback, hints/d
  console.log('behavioral parity: 3 widths × 4 rounds × initial/wrong/demo/return/next/completed; no DOM/control/focus/scroll differences');
 });
 
-test('Worker candidate uses the same view and flow; slow/offline/unconfirmed response cannot award completion',async t=>{
+oldSourceTest('Worker candidate uses the same view and flow; slow/offline/unconfirmed response cannot award completion',async t=>{
  const h=await harness(t),context=await h.browser.newContext();t.after(()=>context.close());const page=await context.newPage();page.setDefaultTimeout(5000);
  await page.goto(h.base+'/new/115-g9/u2-06/index.html');assert.match(await page.locator('main').innerText(),/請先使用舊站/);assert.equal(await page.locator('script').count(),0);
  const originals=[7,13,19].map(seed=>Q.generate(0,seed)),projections=originals.map((i,k)=>projectInstance(i,String(k).repeat(22))),solutions=originals.map(i=>Q.solution(i));
@@ -110,7 +110,7 @@ test('Worker candidate uses the same view and flow; slow/offline/unconfirmed res
  await page.evaluate(()=>{fixture.confirmed=true;document.querySelector('#b-send').onclick();});await page.locator('.verdict.ok').waitFor();assert.equal(await page.evaluate(()=>calls()),4);
 });
 
-test('shared view drafts replay controls, retain pending selections and reject another material instance',async t=>{
+oldSourceTest('shared view drafts replay controls, retain pending selections and reject another material instance',async t=>{
  const h=await harness(t),page=await h.open('old');
  for(let round=0;round<4;round++){
   await load(page,round);
@@ -131,7 +131,7 @@ test('shared view drafts replay controls, retain pending selections and reject a
  await load(page,2);await page.locator('[data-column="0"]').uncheck();const columns=await page.evaluate(()=>APP.handle.draft());await load(page,2);assert.equal(await page.evaluate(d=>APP.handle.restoreDraft(d),columns),true);assert.equal(await page.locator('[data-column="0"]').isChecked(),false);
 });
 
-test('new Worker candidate equals old candidate at 360/1280px in all four rounds: initial, wrong, demo, return and two groups',async t=>{
+oldSourceTest('new Worker candidate equals old candidate at 360/1280px in all four rounds: initial, wrong, demo, return and two groups',async t=>{
  const h=await harness(t);
  const originals=Array.from({length:4},(_,round)=>[7,13,19].map(seed=>Q.generate(round,seed)));
  const projections=originals.map(instances=>instances.map((i,slot)=>projectInstance(i,String(slot).repeat(22))));
@@ -218,7 +218,7 @@ test('new Worker candidate equals old candidate at 360/1280px in all four rounds
  console.log('new/old parity: 2 widths × 4 rounds × initial/wrong/demo/return/next/completed; exact teaching DOM, rendered geometry/styles, drafts and controls; mock Worker replay; no external network');
 });
 
-test('worker_preview_pending_drafts_demo_and_stale_responses',async t=>{
+oldSourceTest('worker_preview_pending_drafts_demo_and_stale_responses',async t=>{
  const h=await harness(t),context=await h.browser.newContext({viewport:{width:360,height:900}});t.after(()=>context.close());
  const page=await context.newPage();page.setDefaultTimeout(10000);
  const originals=Array.from({length:4},(_,round)=>[Q.generate(round,901),Q.generate(round,902)]);

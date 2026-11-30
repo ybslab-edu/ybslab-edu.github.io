@@ -14,11 +14,8 @@ import {verifyExport} from '../tools/dualsite-parity-gate.mjs';
 import {releasePlan} from '../tools/dualsite-release-plan.mjs';
 import {createWorkerAdapter} from '../assets/dualsite-u206-worker.mjs';
 import {harness,response} from './fixtures/fullrev.mjs';
-const oldRepo='/home/teacher/projects/ybs-old',token='T'.repeat(22),plain=x=>JSON.parse(JSON.stringify(x));
-const html=baselineFile(oldRepo,'115-g9/u2-06/index.html').toString();
-const context=vm.createContext({});
-vm.runInContext(html.slice(html.indexOf('const SheetModel ='),html.indexOf('/* 僅 u2-06 使用')),context);
-const O=vm.runInContext('SheetModel',context);
+import {oldRepo,oldSourceTest} from './fixtures/dualsite-old-source.mjs';
+const token='T'.repeat(22),plain=x=>JSON.parse(JSON.stringify(x));
 function remap(i){const x=plain(i),ids=new Map(x.rows.map((r,k)=>[r.id,'row-'+k]));x.rows.forEach(r=>r.id=ids.get(r.id));if(x.reasonRow)x.reasonRow=ids.get(x.reasonRow);return x;}
 function negatives(i,a){
  const mutate=fn=>{const s=plain(a);fn(s);return s;};
@@ -29,7 +26,11 @@ function negatives(i,a){
   [s=>s.filter=null,s=>s.stats=['0','0','0'],s=>s.chart=null,s=>s.chart.source='',s=>s.chart.title='',s=>s.chart.counts=[0,0,0],s=>s.percent='1,000',s=>s.priority='']
  ][i.round];return changes.map(mutate);
 }
-test('a38519a extraction: 32 seeds per round, full generated facts, solutions, each feedback branch and input acceptance',()=>{
+oldSourceTest('a38519a extraction: 32 seeds per round, full generated facts, solutions, each feedback branch and input acceptance',()=>{
+ const html=baselineFile(oldRepo,'115-g9/u2-06/index.html').toString();
+ const context=vm.createContext({});
+ vm.runInContext(html.slice(html.indexOf('const SheetModel ='),html.indexOf('/* 僅 u2-06 使用')),context);
+ const O=vm.runInContext('SheetModel',context);
  const branches=new Set();let cases=0;
  for(let round=0;round<4;round++)for(let seed=1;seed<=32;seed++){
   const i=Q.generate(round,seed),original=plain(O.generate(round,seed));assert.deepEqual(i,original);
@@ -70,14 +71,14 @@ test('snapshot operation limits permit repeated restore, dedup undo and chart in
  assert.equal(encodeSubmission(i,s,token).ops.length,1);
  const j=Q.generate(3,7),a=Q.solution(j);for(const change of [()=>Q.clearFilter(a),()=>Q.invalidate(a)]){change();assert.equal(encodeSubmission(j,a,token).ops.some(o=>o.op==='chart'),false);}
 });
-test('two overlays share exact public bytes; output reuse, private injection and canonical drift fail closed',async()=>{
+oldSourceTest('two overlays share exact public bytes; output reuse, private injection and canonical drift fail closed',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'dualsite-unit-')),output=join(dir,'export');
- await exportDualsite({output,oldRepo});const value=await verifyExport(output);assert.equal(value.status,'passed');
+ await exportDualsite({output,oldRepo});const value=await verifyExport(output,{oldRepo});assert.equal(value.status,'passed');
  for(const file of publicFiles)assert.deepEqual(await readFile(join(output,'old',file)),await readFile(join(output,'new',file)));
- const plan=await releasePlan(output);assert.equal(plan.activation,false);assert.equal(plan.noticeRequired,true);
+ const plan=await releasePlan(output,{oldRepo});assert.equal(plan.activation,false);assert.equal(plan.noticeRequired,true);
  await assert.rejects(exportDualsite({output,oldRepo}),/must_be_new/);
- const file=join(output,'new',publicFiles[0]),original=await readFile(file);await writeFile(file,original+'\n// drift');await assert.rejects(verifyExport(output),/generated_drift/);await writeFile(file,original);
- await writeFile(join(output,'new/leak.mjs'),'private');await assert.rejects(verifyExport(output),/allowlist/);
+ const file=join(output,'new',publicFiles[0]),original=await readFile(file);await writeFile(file,original+'\n// drift');await assert.rejects(verifyExport(output,{oldRepo}),/generated_drift/);await writeFile(file,original);
+ await writeFile(join(output,'new/leak.mjs'),'private');await assert.rejects(verifyExport(output,{oldRepo}),/allowlist/);
  assert.equal((await readFile(join(root,'shared/activities/u2-06/activity.css'),'utf8')),baselineFile(oldRepo,'115-g9/u2-06/activity.css').toString());
 });
 test('Worker adapter discards late start/answer after identity change and preserves exact feedback',async()=>{
@@ -91,7 +92,7 @@ test('Worker adapter discards late start/answer after identity change and preser
  adapter.dispose();
 });
 
-test('new public artifact exports complete neutral choices without private answer identifiers or markers',async()=>{
+oldSourceTest('new public artifact exports complete neutral choices without private answer identifiers or markers',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'dualsite-public-')),output=join(dir,'export');await exportDualsite({output,oldRepo});
  const {SheetModel:published}=await import(pathToFileURL(join(output,'new/shared/activities/u2-06/model.mjs')));
  const instances=Array.from({length:4},(_,round)=>Array.from({length:32},(_,k)=>Q.generate(round,7001+k))).flat();

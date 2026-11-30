@@ -5,9 +5,9 @@ import {spawnSync} from 'node:child_process';
 import {join,resolve,relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {exportDualsite,root,publicFiles,localFiles,sha} from './export-dualsite.mjs';
-export async function verifyExport(output){
+export async function verifyExport(output,{oldRepo=process.env.YBS_OLD_SOURCE}={}){
  const regenerated=await mkdtemp(join(tmpdir(),'dualsite-verify-'));
- const {output:_,...expected}=await exportDualsite({output:join(regenerated,'export')}),actual=JSON.parse(await readFile(join(output,'manifest.json'),'utf8'));
+ const {output:_,...expected}=await exportDualsite({output:join(regenerated,'export'),oldRepo}),actual=JSON.parse(await readFile(join(output,'manifest.json'),'utf8'));
  if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('dualsite_canonical_drift');
  const artifacts=[];
  async function all(dir){for(const entry of await readdir(dir)){const path=join(dir,entry),stat=await lstat(path);if(stat.isSymbolicLink())throw Error('dualsite_symlink');if(stat.isDirectory())await all(path);else artifacts.push(relative(output,path));}}

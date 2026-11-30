@@ -6,7 +6,7 @@ import {readFile,mkdtemp,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildSite} from '../tools/build-fullrev-site.mjs';
+import {buildSite,OLD_SITE_NOTICES} from '../tools/build-fullrev-site.mjs';
 import {MANAGED_ACTIVITIES,BATCH8,ROUND_COPY} from '../assets/fullrev-activities.mjs';
 import {config} from './fixtures/fullrev.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -116,7 +116,9 @@ test('PR6 真實切換頁 × PR5 client × Worker：118 關均可錯答修正、
     page.setDefaultTimeout(6000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
     try {
-      await page.goto(base+'/'+a.file);await page.getByRole('button',{name:'登入',exact:true}).waitFor();
+      await page.goto(base+'/'+a.file);
+      if(OLD_SITE_NOTICES.has(`${a.course||'115-g9'}:${a.activity}`)){await assertNotice(page);assert.equal(current.requests.length,0);return;}
+      await page.getByRole('button',{name:'登入',exact:true}).waitFor();
       assert.equal(current.requests.length,0);assert.equal(await page.locator('#ybs-lock,#t-open').count(),0);
       await page.getByLabel('帳號',{exact:true}).fill('9990001');await page.getByLabel('密碼',{exact:true}).fill('synthetic-password');
       await page.evaluate(({activity,round})=>sessionStorage.setItem(`ybs:fullrev:round:synthetic-ybs-pr5:115-g9:${activity}:fake-uid-a`,String(round)),{activity:a.activity,round});
@@ -339,7 +341,9 @@ test('release：30 活動／121 關 360px 字級下限、B 版與同步頁首；
    await reset(a.activity,round,{recording:true});const context=await browser.newContext({viewport:{width:360,height:900}}),page=await context.newPage();page.setDefaultTimeout(6000);
    await page.clock.setFixedTime(allActivitiesOpenAt);await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
    try{
-    await page.goto(base+'/'+a.file);await page.getByRole('button',{name:'登入',exact:true}).waitFor();
+    await page.goto(base+'/'+a.file);
+    if(OLD_SITE_NOTICES.has(`${a.course||'115-g9'}:${a.activity}`)){await assertNotice(page);assert.equal(current.requests.length,0);return;}
+    await page.getByRole('button',{name:'登入',exact:true}).waitFor();
     assert.equal(await page.locator('#activity-title').textContent(),a.title);assert.match(await page.locator('#activity-week').textContent(),/^第 \d+ 週$/);
     assert.equal(await page.locator('#activity-header').isVisible(),true,'未登入共用頁首');
     assert.deepEqual(await shellportMetrics(page),{small:[],overflow:false},'登入前字級與頁寬');
@@ -395,4 +399,33 @@ test('release：公開入口、成長與 DF 相容頁的 17px 與 360px 無水�
    }
   }finally{await context.close();}
  }
+});
+
+async function assertNotice(page){
+ assert.equal(await page.locator('#notice-title').textContent(),'這週的 u2-06 請到舊站完成');
+ assert.equal(await page.getByRole('link',{name:'前往舊站 u2-06'}).getAttribute('href'),'/ybs-old/115-g9/u2-06/');
+ assert.equal(await page.locator('script,input,button,#stage,[data-question-type]').count(),0);
+ assert.deepEqual(await shellportMetrics(page),{small:[],overflow:false});
+}
+test('u2-06 靜態告示：未登入、既有登入與本機草稿都不載入作答流程',{timeout:30000},async t=>{
+ if(workerSkip){t.skip(workerSkip);return;}
+ for(const state of ['anonymous','signed-in','draft'])for(const width of [360,1280])await t.test(`${state} ${width}px`,async()=>{
+  await reset(8);const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage(),requests=[],errors=[];
+  page.on('request',r=>requests.push(new URL(r.url()).pathname));page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await page.addInitScript(state=>{
+   if(state==='anonymous')return;
+   sessionStorage.setItem('ybs:fullrev:synthetic-ybs-pr5:115-g9',JSON.stringify({uid:'fake-uid-a'}));
+   sessionStorage.setItem('ybs:fullrev:round:synthetic-ybs-pr5:115-g9:8:fake-uid-a','2');
+   if(state==='draft')localStorage.setItem('ybs:fullrev:work:synthetic-ybs-pr5:115-g9:8:2:fake-uid-a',JSON.stringify({v:1,savedAt:Date.now(),d:{uid:'fake-uid-a',project:'synthetic-ybs-pr5',course:'115-g9',activity:8,round:2,sid:'synthetic-session',expiresAt:new Date(Date.now()+600000).toISOString(),input:{savedAt:Date.now(),value:{text:'合成草稿'}}}}));
+  },state);
+  try{
+   await page.goto(base+'/115-g9/u2-06/');await page.evaluate(()=>document.fonts.ready);await assertNotice(page);
+   await page.reload();await assertNotice(page);
+   assert.deepEqual(errors,[]);assert.equal(current.requests.length,0);
+   assert.deepEqual(requests.filter(p=>/\/(?:start|resume|answer)(?:\/|$)|\/ticket\//.test(p)),[]);
+   assert.deepEqual(requests.filter(p=>/\.(?:m?js)(?:$|\?)/.test(p)),[],'靜態告示不得啟動登入或 renderer');
+   if(state==='anonymous')await page.screenshot({path:join(shots,`u2-06-notice-${width}.png`),fullPage:true});
+  }finally{await context.close();}
+ });
 });

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {workerSource,workerCISkip} from './helpers/worker-source.mjs';
-import {buildSite,releasePaths} from '../tools/build-fullrev-site.mjs';
+import {buildSite,releasePaths,OLD_SITE_NOTICES} from '../tools/build-fullrev-site.mjs';
 import {MANAGED_ACTIVITIES,ROUND_COPY} from '../assets/fullrev-activities.mjs';
 import {config} from './fixtures/fullrev.mjs';
 
@@ -130,6 +130,11 @@ for(const width of [360,1280])test(`${width}px：30 活動 121 關一致性`,{ti
   const {context,page,errors,external}=await open(a,round,width);
   try{
    await page.goto(base+'/'+a.file);
+   if(OLD_SITE_NOTICES.has(`${a.course||'115-g9'}:${a.activity}`)){
+    assert.equal(await page.getByRole('link',{name:'前往舊站 u2-06'}).getAttribute('href'),'/ybs-old/115-g9/u2-06/');
+    assert.equal(await page.locator('script,#stage').count(),0);
+    const m=await metrics(page);assert.deepEqual(m.small,[]);assert.equal(m.overflow,false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);checked++;return;
+   }
    await page.getByRole('button',{name:'登入',exact:true}).waitFor();
    assert.equal(await page.locator('#activity-header').isVisible(),true,'未登入新版頁首');
    const gate=await metrics(page);assert.deepEqual(gate.small,[],'未登入可見文字低於 17px');assert.equal(gate.overflow,false,'未登入水平溢出');

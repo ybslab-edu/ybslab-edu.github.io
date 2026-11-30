@@ -253,7 +253,10 @@ test('照片與排卡兩槽：第一槽後重整可自動續傳，第二槽回�
     await page.clock.setFixedTime(allActivitiesOpenAt);
     page.setDefaultTimeout(6000);await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
     try{
-      await page.goto(base+(photo?'/115-g9/u2-01/':'/115-g9/u1-05/'));await page.getByLabel('帳號',{exact:true}).fill('9990001');await page.getByLabel('密碼',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'登入',exact:true}).click();await page.locator('#g-isme').click();
+      await page.goto(base+(photo?'/115-g9/u2-01/':'/115-g9/u1-05/'));
+      // load 不等待動態匯入的登入外框；初始化另等可見狀態，後續操作維持六秒上限。
+      await page.getByRole('button',{name:'登入',exact:true}).waitFor({state:'visible',timeout:30000});
+      await page.getByLabel('帳號',{exact:true}).fill('9990001');await page.getByLabel('密碼',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'登入',exact:true}).click();await page.locator('#g-isme').click();
       await page.locator('[data-question-type]').waitFor();
       const order=modules.privateAnswer(current.db);
       if(mode==='resume-first'){
@@ -293,7 +296,10 @@ test('送出停用回饋：觸控、鍵盤、漏 input、格式與額度失敗�
   await reset();const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true}),page=await context.newPage();
   t.after(()=>context.close());await page.clock.setFixedTime(allActivitiesOpenAt);page.setDefaultTimeout(6000);
   await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
-  await page.goto(base+'/115-g9/u2-05/index.html');await page.getByLabel('帳號',{exact:true}).fill('9990001');
+  await page.goto(base+'/115-g9/u2-05/index.html');
+  // load 不等待動態匯入的登入外框；初始化另等可見狀態，後續操作維持六秒上限。
+  await page.getByRole('button',{name:'登入',exact:true}).waitFor({state:'visible',timeout:30000});
+  await page.getByLabel('帳號',{exact:true}).fill('9990001');
   await page.getByLabel('密碼',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'登入',exact:true}).click();
   await page.locator('#g-isme').click();await page.locator('[data-question-type]').waitFor();
   const send=page.locator('#b-send'),control=page.locator('#send-control'),hint=page.locator('#send-hint');

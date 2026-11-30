@@ -670,6 +670,33 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(!validItemHealth(value,{project,course,classKey,activity}))throw fail('health-unconfirmed');return clone(value);
     }finally{clearTimeout(timeout);aborters.delete(controller);}
   }
+  // Ephemeral chart preview: never touches pending, receipts, retry timers, or progress.
+  async function previewChart(activity,round,operation){
+    const m=mark(),d=drafts[scopeKey(activity,round)],stamp=view&&questionStamp(view);
+    if(activity!==8||round!==3||profile.owner||!d?.ticketMode||!d.ticket||d.pending||d.blocked
+      ||!view?.question||view.activity!==activity||view.round!==round||stamp!==d.stamp||workExpiresAt(d)<=now())throw fail("restart-required");
+    const ticket=d.ticket,datasetToken=view.question.data?.datasetToken,slot=view.question.slot;
+    const preview={schema:1,datasetToken,operation:clone(operation)};
+    if(new TextEncoder().encode(JSON.stringify(preview)).length>8192)throw fail("invalid-answer");
+    const body=JSON.stringify({course,classKey:d.context.classKey,activity,round,requestId:requestId(),sid:d.sid,slot,ticket,preview});
+    if(new TextEncoder().encode(body).length>70000)throw fail("answer-too-large");
+    const controller=new AbortController();aborters.add(controller);let timeout;
+    try{
+      const bearer=await token(m);active(m);
+      const result=await Promise.race([(async()=>{
+        const response=await fetcher(config.workerOrigin+"/ticket/preview",{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal,
+          headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body});
+        const value=await response.json();active(m);
+        if(!response.ok)throw fail(value?.error==="rate_limited"?"rate-limited":ticketErrors.has(value?.error)?value.error.replaceAll("_","-"):"connection-failed");
+        return value;
+      })(),new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(fail("request-timeout"));},requestTimeoutMs);}),
+      new Promise((_,reject)=>controller.signal.addEventListener("abort",()=>reject(fail("identity-changed")),{once:true}))]);
+      active(m);
+      if(drafts[scopeKey(activity,round)]!==d||d.ticket!==ticket||d.pending||!view||questionStamp(view)!==stamp)throw fail("identity-changed");
+      if(!result||Object.keys(result).join()!=="code"||!["filter_required","source_invalid","title_invalid","stats_invalid","chart_ready"].includes(result.code))throw fail("response-invalid");
+      return clone(result);
+    }finally{clearTimeout(timeout);aborters.delete(controller);}
+  }
   function saveInput(activity,round,value){
     mark();const d=drafts[scopeKey(activity,round)];
     if(!d||d.pending||d.blocked||!d.stamp||profile.owner||!view?.question||view.activity!==activity||view.round!==round||questionStamp(view)!==d.stamp||!(Date.parse(d.expiresAt)>now()))return false;
@@ -702,7 +729,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       ||!['pub','enc-b2','enc-rv'].every(k=>typeof value.scripts[k]==='string'))throw fail('context-unconfirmed');
     return clone(value.scripts);
   }
-  return Object.freeze({project,course,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,whoami:reports.whoami,submitReport:reports.submitReport,submitManual,dfContent,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,saveInput,loadInput,savedRound,
+  return Object.freeze({project,course,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,whoami:reports.whoami,submitReport:reports.submitReport,submitManual,dfContent,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
     state:()=>({profile:profile&&{...profile},status,snapshot:clone(snapshot),readingRetry,ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});

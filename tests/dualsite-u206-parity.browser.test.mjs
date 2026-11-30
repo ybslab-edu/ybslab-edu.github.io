@@ -1,3 +1,4 @@
+import {previewChart as privatePreview} from '../shared/activities/u2-06/generator-check.mjs';
 // Fixed O@a38519a vs generated local overlay; no production identity or network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -155,7 +156,7 @@ test('new Worker candidate equals old candidate at 360/1280px in all four rounds
   await b.evaluate(async()=>{
    const {mountWorkerActivity}=await import('/new/assets/dualsite-u206-worker.mjs');
    const profile={uid:'synthetic-student',provider:'password'};
-   window.app=await mountWorkerActivity({host:document.querySelector('main'),client:{session:()=>profile,start:async(_,round)=>mockStart(round),answer:async(_,round,answer)=>mockAnswer(round,answer)},onError:error=>{window.adapterError=error.message;}});
+   window.app=await mountWorkerActivity({host:document.querySelector('main'),client:{session:()=>profile,start:async(_,round)=>mockStart(round),previewChart:async(_,round,operation)=>({code:await mockPreview(round,operation)}),answer:async(_,round,answer)=>mockAnswer(round,answer)},onError:error=>{window.adapterError=error.message;}});
   });
   const snapshot=(page,phase)=>page.evaluate(phase=>{
    const handle=(window.APP||window.app).handle;
@@ -215,4 +216,64 @@ test('new Worker candidate equals old candidate at 360/1280px in all four rounds
   assert.equal(calls,12);await a.close();await b.close();
  }
  console.log('new/old parity: 2 widths × 4 rounds × initial/wrong/demo/return/next/completed; exact teaching DOM, rendered geometry/styles, drafts and controls; mock Worker replay; no external network');
+});
+
+test('worker_preview_pending_drafts_demo_and_stale_responses',async t=>{
+ const h=await harness(t),context=await h.browser.newContext({viewport:{width:360,height:900}});t.after(()=>context.close());
+ const page=await context.newPage();page.setDefaultTimeout(10000);
+ const originals=Array.from({length:4},(_,round)=>[Q.generate(round,901),Q.generate(round,902)]);
+ const projections=originals.map(items=>items.map((i,k)=>projectInstance(i,String(k).repeat(22))));
+ const solutions=originals.map(items=>items.map(i=>Q.solution({...i,...projectInstance(i,'T'.repeat(22)).instance,...(i.round===0?{examples:i.examples}:{})})));
+ await page.exposeFunction('mockPreview',(round,operation)=>privatePreview(originals[round][0],operation));
+ await page.goto(h.base+'/new/115-g9/u2-06/index.html');
+ await page.evaluate(async({projections,solutions})=>{
+  const {mountWorkerActivity}=await import('/new/assets/dualsite-u206-worker.mjs');
+  window.fixture={profile:{uid:'synthetic-preview',provider:'password'},slow:false,calls:0,demoAnswer:solutions[3][1]};
+  const {ROUNDS}=await import('/new/shared/activities/u2-06/presentation.mjs'),roundView=ROUNDS[3].view;
+  ROUNDS[3].view=(i,el,api)=>{if(api.demonstration)fixture.demoPreview=api.previewChart;return roundView(i,el,api);};
+  const client={session:()=>fixture.profile,start:async(_,round)=>({question:{slot:0,data:projections[round][0]},hintExample:{question:{slot:0,data:projections[round][1]},answer:solutions[round][1]}}),
+   previewChart:async(_,round,operation)=>{fixture.calls++;if(fixture.offline)throw Error('synthetic-offline');const code=await mockPreview(round,operation);if(fixture.slow)await new Promise(r=>fixture.release=r);return {code};},
+   saveInput:(_activity,_round,value)=>{fixture.saved=structuredClone(value);},
+   answer:async()=>({correct:false,feedback:'synthetic-feedback'})};
+  window.app=await mountWorkerActivity({host:document.querySelector('main'),client});await app.load(3);
+  window.fillChart=()=>app.handle.fill(solutions[3][0]);
+ },{projections,solutions});
+ await page.evaluate(()=>{fillChart();fixture.slow=true;document.querySelector('#chart-make').click();});
+ await page.waitForFunction(()=>!!fixture.release);assert.equal(await page.locator('#chart-make').isDisabled(),true);
+ // Any edit to a chart input invalidates the captured operation, even if its value is unchanged.
+ await page.locator('#stat-0').dispatchEvent('input');await page.evaluate(()=>fixture.release());
+ await page.waitForFunction(()=>!document.querySelector('#chart-make').disabled);assert.equal(await page.evaluate(()=>app.handle.get().chart===null),true);
+ await page.evaluate(()=>{fixture.slow=false;document.querySelector('#chart-make').click();});
+ await page.waitForFunction(()=>!!app.handle.get().chart);
+ const saved=await page.evaluate(()=>({draft:app.handle.draft(),state:app.handle.get(),calls:fixture.calls}));
+ assert.equal(await page.evaluate(()=>fixture.saved.preview?.code==='chart_ready'),true);
+ await page.evaluate(()=>app.load(3));assert.equal(await page.evaluate(d=>app.handle.restoreDraft(d),saved.draft),true);
+ assert.deepEqual(await page.evaluate(()=>app.handle.get()),saved.state);assert.equal(await page.evaluate(()=>fixture.calls),saved.calls);
+ const altered=json(saved.draft);altered.preview.snapshot.stats[0]='invalid';assert.equal(await page.evaluate(d=>app.handle.restoreDraft(d),altered),false);
+ const numeric=await page.locator('#stat-0').inputValue();await page.locator('#stat-0').fill('0'+numeric);await page.locator('#chart-make').click();
+ await page.waitForFunction(()=>!!app.handle.get().chart);
+ const leading=await page.evaluate(()=>({draft:app.handle.draft(),state:app.handle.get()}));await page.evaluate(()=>app.load(3));
+ assert.equal(await page.evaluate(d=>app.handle.restoreDraft(d),leading.draft),true);assert.deepEqual(await page.evaluate(()=>app.handle.get()),leading.state);
+ await page.evaluate(()=>{fillChart();document.querySelector('#b-send').onclick();});
+ await page.locator('#verdict').waitFor();await page.locator('#b-hint').click();await page.locator('#b-hint').click();await page.locator('#b-demo').click();await page.locator('#hint-demo').waitFor();
+ const demoCalls=await page.evaluate(()=>fixture.calls),formalState=await page.evaluate(()=>app.handle.get());
+ const demoCode=await page.evaluate(()=>{
+  const a=fixture.demoAnswer;
+  return fixture.demoPreview({op:'chart',filter:{group:a.filter.group,slot:a.filter.slot},stats:a.stats,source:a.chart.source,title:a.chart.title});
+ });
+ assert.equal(demoCode,'chart_ready');
+ assert.equal(await page.evaluate(()=>fixture.calls),demoCalls);assert.deepEqual(await page.evaluate(()=>app.handle.get()),formalState);
+ await page.locator('#b-demo-back').click();
+ await page.evaluate(()=>{fillChart();fixture.offline=true;document.querySelector('#chart-make').click();});
+ await page.waitForFunction(()=>!document.querySelector('#chart-make').disabled);
+ assert.equal(await page.evaluate(()=>app.handle.get().chart===null),true);
+ assert.equal(await page.locator('#send-hint').evaluate(el=>el.textContent.length>0),true);
+ await page.evaluate(()=>fixture.offline=false);
+ // A fresh question and disposal both invalidate an in-flight reply.
+ for(const action of ['load','identity','dispose']){
+  await page.evaluate(()=>{fillChart();fixture.slow=true;delete fixture.release;document.querySelector('#chart-make').click();});await page.waitForFunction(()=>!!fixture.release);
+  await page.evaluate(async action=>{if(action==='load')await app.load(2);if(action==='identity')fixture.profile={uid:'another'};if(action==='dispose')app.dispose();fixture.release();},action);
+  if(action==='load'){assert.equal(await page.evaluate(()=>app.inst.round),2);await page.evaluate(()=>app.load(3));}
+  if(action==='identity'){assert.equal(await page.evaluate(()=>app.handle.get().chart===null),true);await page.evaluate(async()=>{fixture.profile={uid:'synthetic-preview',provider:'password'};await app.load(3);});}
+ }
 });

@@ -6,7 +6,7 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 export const root=fileURLToPath(new URL('..',import.meta.url));
 export const BASELINE='a38519a';
-export const publicFiles=['shared/activity-flow.mjs','shared/activity-shell.mjs','shared/activity-shell.css',...['model.mjs','view.mjs','presentation.mjs','submission.mjs','activity.css'].map(p=>'shared/activities/u2-06/'+p),'assets/dualsite-u206-worker.mjs'];
+export const publicFiles=['shared/activity-flow.mjs','shared/activity-shell.mjs','shared/activity-shell.css',...['model.mjs','view.mjs','presentation.mjs','submission.mjs','preview.mjs','activity.css'].map(p=>'shared/activities/u2-06/'+p),'assets/dualsite-u206-worker.mjs'];
 export const localFiles=['shared/activities/u2-06/generator-check.mjs','assets/dualsite-u206-local.mjs'];
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function baselineFile(repo,path){return execFileSync('git',['-C',repo,'show',BASELINE+':'+path],{maxBuffer:4*1024*1024});}

@@ -1,3 +1,4 @@
+import {scanU206Public} from './fixtures/u206-public-scan.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -93,16 +94,16 @@ test('Worker adapter discards late start/answer after identity change and preser
 test('new public artifact exports complete neutral choices without private answer identifiers or markers',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'dualsite-public-')),output=join(dir,'export');await exportDualsite({output,oldRepo});
  const {SheetModel:published}=await import(pathToFileURL(join(output,'new/shared/activities/u2-06/model.mjs')));
- const privateChoices=[Q.solution(Q.generate(0,7)).flow,Q.solution(Q.generate(2,7)).concept,Q.solution(Q.generate(3,7)).rationale];
- const exposesAnswer=value=>typeof value==='string'?privateChoices.includes(value):Array.isArray(value)?value.length<2&&value.some(exposesAnswer):value&&typeof value==='object'?Object.values(value).some(exposesAnswer):false;
- assert.equal(exposesAnswer(published),false,'public exports must not single out a private answer');
- assert.equal(['flow','concept','rationale','generate','solution','check'].some(key=>Object.hasOwn(published,key)),false);
- for(const key of ['conceptOptions','rationaleOptions'])assert.equal(Array.isArray(published[key])&&published[key].length===3,true);
- for(const file of publicFiles){
-  const source=await readFile(join(output,'new',file),'utf8');
-  assert.equal(/generator-check|dualsite-u206-local|Q\.solution|\b(?:const|let|var)\s+(?:flow|concept|rationale)\s*=|\b(?:correct|expected|answer)(?:Flow|Concept|Rationale)\b/.test(source),false,'public artifact must not identify private choices');
- }
- console.log('public answer identifier/marker exposure: false (artifact checks return booleans only)');
+ const instances=Array.from({length:4},(_,round)=>Array.from({length:32},(_,k)=>Q.generate(round,7001+k))).flat();
+ const scan=()=>scanU206Public(join(output,'new'),instances,Q);
+ const result=await scan();assert.equal(result.leaks,0,'public_value_leak');assert.equal(result.instances,128);
+ assert.ok(result.files>=publicFiles.length);assert.ok(result.calls>0);
+ // Putting a single private criterion back into the public model must be detected.
+ const file=join(output,'new/shared/activities/u2-06/model.mjs'),source=await readFile(file,'utf8');
+ await writeFile(file,source+'\nexport const restoredCriterion='+JSON.stringify(Q.business)+';\n');
+ assert.ok((await scan()).leaks>0,'restored_criterion_must_fail');
+ await writeFile(file,source);
+ console.log('public_scan_counts',JSON.stringify(result));
 });
 
 test('Worker adapter consumes automatic retry receipts before resubmission, including final completion',async()=>{
@@ -132,4 +133,37 @@ test('Worker adapter consumes automatic retry receipts before resubmission, incl
   }
   assert.equal(events.includes('restart-required'),false);assert.equal(expectedSlot,2);
  }finally{unsubscribe();adapter.dispose();}
+});
+
+test('preview_client_ephemeral_signed_ticket_and_no_answer_queue',async()=>{
+ const h=await harness({answerTickets:true});h.state.owner=false;await h.login();
+ const i=Q.generate(3,901),p=projectInstance(i,token),ticket='ybs-answer-v1.synthetic-preview-only';
+ h.state.fetcher=async(url,init)=>url.endsWith('/start')?Response.json(response(0,{ticketVersion:1,ticket,question:{slot:0,data:p}})):Response.json({code:'filter_required'});
+ await h.client.start(8,3);const before=JSON.stringify([...h.shared.map]),timers=h.timers.length;
+ const operation={op:'chart',filter:null,stats:['','',''],source:'',title:''};
+ assert.equal((await h.client.previewChart(8,3,operation)).code,'filter_required');
+ const sent=h.requests.at(-1);assert.ok(sent.url.endsWith('/ticket/preview'));assert.equal(sent.body.ticket,ticket);assert.equal(sent.body.preview.datasetToken,token);
+ assert.equal(Object.hasOwn(sent.body,'answer'),false);assert.equal(Object.hasOwn(sent.body,'seq'),false);
+ assert.equal(JSON.stringify([...h.shared.map]),before);assert.equal(h.timers.length,timers);assert.equal(h.client.state().pending,false);
+ h.state.fetcher=async()=>{throw Error('synthetic-offline');};
+ await assert.rejects(h.client.previewChart(8,3,operation));assert.equal(h.client.state().pending,false);assert.equal(h.timers.length,timers);assert.equal(JSON.stringify([...h.shared.map]),before);
+});
+test('preview_adapter_discards_late_group_identity_and_dispose',async()=>{
+ const i=Q.generate(3,22),p=projectInstance(i,token);let profile={uid:'synthetic'},release;
+ const client={session:()=>profile,start:async()=>({question:{slot:0,data:p}}),previewChart:()=>new Promise(r=>release=r)};
+ const adapter=createWorkerAdapter(client);await adapter.start(3);
+ const operation={op:'chart',filter:null,stats:['','',''],source:'',title:''};
+ let pending=adapter.previewChart(operation);await adapter.start(3);release({code:'filter_required'});await assert.rejects(pending);
+ pending=adapter.previewChart(operation);profile={uid:'another'};release({code:'filter_required'});await assert.rejects(pending);
+ profile={uid:'synthetic'};pending=adapter.previewChart(operation);adapter.dispose();release({code:'filter_required'});await assert.rejects(pending);
+});
+
+test('isolated_demonstration_preview_is_local_and_matches_private_order',async()=>{
+ const formal=projectInstance(Q.generate(3,902),token),example=projectInstance(Q.generate(3,903),'E'.repeat(22));let remoteCalls=0;
+ const answer=Q.solution(example.instance),adapter=createWorkerAdapter({session:()=>({uid:'synthetic'}),start:async()=>({question:{slot:0,data:formal},hintExample:{question:{slot:0,data:example},answer}}),previewChart:async()=>{remoteCalls++;throw Error('unexpected_remote_demo');}});
+ await adapter.start(3);const demonstration=await adapter.demonstration(3);
+ const snapshot={op:'chart',filter:{group:answer.filter.group,slot:answer.filter.slot},stats:[...answer.stats],source:answer.chart.source,title:answer.chart.title};
+ const cases=[{...snapshot,filter:null},{...snapshot,source:'synthetic-invalid'},{...snapshot,title:'synthetic-invalid'},{...snapshot,stats:['','','']},snapshot];
+ const codes=cases.map(operation=>demonstration.previewChart(operation));
+ assert.deepEqual(codes,['filter_required','source_invalid','title_invalid','stats_invalid','chart_ready']);assert.equal(remoteCalls,0);adapter.dispose();
 });

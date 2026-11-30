@@ -1,4 +1,4 @@
-import {inputState} from './fullrev-answer-ui.mjs?v=20261124summary';
+import {inputState} from './fullrev-answer-ui.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
 // 通用取樣／量化示意；只顯示目前選擇的觀察，不判題、不產生完成。
 const SR=[8,16,32,64], QL=[4,8,16,32], RES=[16,32,64,128], COLORS=[4,16,64], FPS=[4,8,12,24,30];
 const QUALITY=[{name:'基本',rate:100},{name:'清晰',rate:250},{name:'精細',rate:400}];
@@ -48,6 +48,9 @@ export function renderRecording(question,host,api){
   const d=question.data,seen=new Set(),numbers=[];let controls=[],get,update=()=>{},dispose=()=>{};
   const select=(id,label,values,format)=>{const el=selectControl(host,id,label,values,format);controls.push(el);return el;};
   const num=(id,label)=>{const el=numberControl(host,id,label);controls.push(el);numbers.push(el);return el;};
+  const requirement=document.createElement('p');
+  requirement.textContent=d.mode==='recording-sound'?`本組接近度：至少 ${d.target}%。`:d.mode==='recording-image'?`本組用途：${d.use}；至少 ${d.minRes} × ${d.minRes} 像素、${d.minColors} 色。`:`本組需求：至少 ${d.target} fps。`;
+  host.append(requirement);
   const stat=document.createElement('p');stat.className='lab-stat';stat.setAttribute('aria-live','polite');stat.textContent=d.mode==='recording-movie'?'選擇 fps 開始看。':'先選兩個設定。';
   if(d.mode==='recording-sound'){
     const c=canvas(host,'灰色原始連續波形與橘色取樣點、階梯還原波形');c.style.maxWidth='100%';

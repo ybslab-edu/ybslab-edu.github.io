@@ -1,4 +1,4 @@
-import {fail,sameVersions} from './fullrev-progress.mjs?v=20261124summary';
+import {fail,sameVersions} from './fullrev-progress.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
 
 const copy=value=>JSON.parse(JSON.stringify(value));
 export const roundKey=r=>`a${r.activity}_r${r.round}`;

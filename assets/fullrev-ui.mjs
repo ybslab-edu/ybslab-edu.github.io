@@ -1,9 +1,11 @@
-import {mountGuestLogin} from './fullrev-guest.mjs?v=20261124summary';
-import {growth,exportRows} from './fullrev-progress.mjs?v=20261124summary';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
+import {growth,exportRows} from './fullrev-progress.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
-const messages={'capacity-deferred':'訪客本次課堂已達開始作答次數上限（最多四次，切關或重置也計次），請找老師確認；目前無法開始新作答。','request-timeout':'連線逾時，請重新讀取或稍後重試。','report/rate-limited':'報告已保留，請在上一份交件滿 60 秒後重試。',pending:'尚未確認，答案已保留，稍後可重試。','retry-later':'請稍候再重試。',
+// 教師訊息沿用既有文案，不附加學生的答案保留狀態或作答指引。
+const teacherMessages={'capacity-deferred':'目前暫時無法開始作答，請稍後重試或找老師確認開收狀態。','request-timeout':'連線逾時，請重新讀取或稍後重試。','report/rate-limited':'報告已保留，請在上一份交件滿 60 秒後重試。',pending:'尚未確認，答案已保留，稍後可重試。','retry-later':'請稍候再重試。',
   'invalid-answer':'答案格式不符，已保留同一題與填寫內容，請修改後再送出。',
   'ticket-expired':'作答票已過期，請按「活動工具 → 重新開始」取得新題。',
   'ticket-invalid':'作答票驗證失敗，請按「活動工具 → 重新開始」。',
@@ -20,19 +22,93 @@ const messages={'capacity-deferred':'訪客本次課堂已達開始作答次數�
   'restart-required':'授權或作答版本已變更，請重新開始這一關。','identity-changed':'身分已變更，請重新登入。',
   'binding-pending':'尚待老師核發身分；目前只能本機練習。','read-model-pending':'雲端紀錄尚未確認，請稍後重新讀取。',
   'owner-required':'只有此課程擁有者可以使用。','configuration-pending':'新登入服務尚未就緒，請找老師。',
+  'health-class-incomplete':'班級分組或名冊未完整確認，請找老師核對。','health-read-budget':'本次讀取已達上限，請稍後手動重試。','health-unconfirmed':'統計尚未確認，請稍後手動重試。',
   'guest-xp-policy-pending':'班座紀錄尚待老師確認。','guest-pending':'已存待審，尚未採計。','guest-seat-required':'請填三位數班級及 1–60 號座號。','guest-seat-unavailable':'查無這個班座，請確認或找老師。','not-open':'這個活動還沒開放。','xp-snapshot-missing':'準時 XP 尚待確認。'};
-const explain=e=>messages[e?.code||e?.reason]||'尚未完成，請重新讀取或找老師。';
+const explainTeacher=error=>{const code=error?.code||error?.reason;return Object.hasOwn(teacherMessages,code)?teacherMessages[code]:'尚未完成，請重新讀取或找老師。';};
+const messages={
+  'capacity-deferred':'目前暫時無法開始作答，請稍後重試或找老師確認開收狀態。',
+  'invalid-answer':'答案格式不符，請修改後再按「送出」。',
+  'answer-too-large':'答案太長，請縮短後再按「送出」。',
+  'ticket-expired':'作答票已過期，請按「{restart}」取得新題。',
+  'ticket-invalid':'作答票驗證失敗，請按「{restart}」。',
+  'ticket-not-owned':'作答票與目前帳號或關卡不符，請按「{restart}」。',
+  'ticket-out-of-order':'作答順序已變更，請按「{restart}」。',
+  'ticket-attempt-limit':'這次作答已達嘗試上限，請按「{restart}」。',
+  'ticket-stale':'老師已重置或調整授權，請按「{restart}」。',
+  'ticket-replayed':'這份作答已由另一份完成紀錄取代，請按「{restart}」並確認進度。',
+  'tickets-disabled':'老師已關閉作答票，請重新整理頁面後重新開始。',
+  'ticket-secret-required':'作答服務尚未設定完成，請找老師。',
+  'ticket-scope-not-supported':'這個身分或課程尚未開放作答，請找老師。',
+  'summary-unconfirmed':'進度待確認，目前暫停採計，請找老師。',
+  'summary-capacity':'進度待確認，目前暫停採計，請找老師。',
+  'storage-quota':'伺服器儲存額度不足，請找老師；稍後可按「{retry}」。',
+  'restart-required':'授權或作答版本已變更，請按「{restart}」。',
+  'binding-pending':'身分尚待核發，請找老師確認後按「老師已核發，重新確認」。',
+  'owner-required':'這項操作需要課程擁有者身分，請找老師。',
+  'configuration-pending':'作答服務尚未就緒，請找老師。',
+  'guest-xp-policy-pending':'班座紀錄尚待核定，請找老師確認。',
+  'guest-pending':'作答已存待審，尚未採計，請等老師確認後按「重新讀取」。',
+  'guest-seat-required':'請填三位數班級及 1–60 號座號，再按「用班級＋座號開始」。',
+  'guest-seat-unavailable':'查無這個班座，請確認班級座號後再登入，或找老師。',
+  'not-open':'這個活動還沒開放，請找老師確認後按「{restart}」。',
+  'xp-snapshot-missing':'準時 XP 尚待核定，請找老師確認後按「重新讀取」。',
+  'nothing-pending':'目前沒有待送作答，請按「重新讀取」確認進度。',
+  'report/rate-limited':'請在上一份交件滿 60 秒後重試。'
+};
+for(const code of ['pending','answer-pending','request-in-flight','retry-later','request-timeout','response-invalid','connection-failed','rate-limited'])
+  messages[code]='送出狀態尚未確認，請稍候按「{retry}」。';
+for(const code of ['read-model-pending','context-unconfirmed','control-unconfirmed','control-changed','read-superseded','page-unconfirmed','cursor-invalid','page-capacity','progress-unsupported','legacy-unconfirmed','history-unconfirmed'])
+  messages[code]='進度尚未確認，請按「重新讀取」；仍無法確認時請找老師。';
+for(const code of ['class-not-found','invalid-class','invalid-course','invalid-scope','grading-not-supported','wrong-project','read-model-origin','sdk-unavailable','demonstration-only'])
+  messages[code]='目前無法使用這項作答功能，請找老師確認。';
+for(const code of ['subject-mismatch','validity-unconfirmed','legacy-invalid','guest-invalid','result-invalid','completion-collision'])
+  messages[code]='進度尚未確認，目前暫停採計，請找老師。';
+for(const code of ['login-required','identity-changed','provider-invalid','auth/user-token-expired','auth/invalid-user-token'])
+  messages[code]='身分尚未確認，請重新登入；仍無法登入時請找老師。';
+messages['browser-cookie-required']='請允許此網站使用 Cookie，再重新登入；仍無法登入時請找老師。';
+for(const code of ['invalid-account','auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found','auth/invalid-email'])
+  messages[code]='帳號或密碼不對，請確認後再登入；仍無法登入時請找老師。';
+messages['auth/user-disabled']='帳號目前無法使用，請找老師。';
+for(const code of ['auth/network-request-failed','auth/too-many-requests','auth/popup-closed-by-user','auth/cancelled-popup-request','auth/popup-blocked'])
+  messages[code]='登入尚未完成，請確認連線及登入視窗後再登入；仍無法登入時請找老師。';
+const cannotResume=new Set(['restart-required','not-open','capacity-deferred','ticket-expired','ticket-invalid','ticket-not-owned','ticket-out-of-order',
+  'ticket-attempt-limit','ticket-stale','ticket-replayed','tickets-disabled','ticket-secret-required','ticket-scope-not-supported']);
+// pending 只表示本機仍持有原請求，不代表伺服器已採計；讀取錯誤也不能推論草稿有保存。
+export function explain(error,{pending=false,answerState,retryLabel=pending?'重試上傳':'重新讀取',restartLabel='活動工具 → 重新開始'}={}) {
+  const code=error?.code||error?.reason;
+  const saved=cannotResume.has(code)?'lost':['invalid-answer','answer-too-large'].includes(code)?'page':answerState||(pending?'saved':'unknown');
+  const retention={saved:'你的答案已保留。',page:'你填的答案仍在本頁。',lost:'你的答案無法接續。',unknown:'你的答案是否保留尚未確認。'};
+  const fallback=saved==='lost'?'尚未完成，請按「{restart}」或找老師。':pending?'尚未完成，請稍候按「{retry}」或找老師。':'尚未完成，請按「重新讀取」或找老師。';
+  return (retention[saved]||retention.unknown)+(Object.hasOwn(messages,code)?messages[code]:fallback).replaceAll('{retry}',retryLabel).replaceAll('{restart}',restartLabel);
+}
+let activePage;
+function pageLife() {
+  activePage?.dispose();
+  let disposed=false;
+  // 同頁重建及離頁共用一次性清理；晚到回呼仍須檢查 active。
+  const cleanups=[];
+  const life={active:()=>!disposed,cleanup(fn){if(disposed)fn?.();else cleanups.push(fn);},
+    listen(target,type,fn){target.addEventListener(type,fn);life.cleanup(()=>target.removeEventListener?.(type,fn));},
+    subscribe(client,fn){life.cleanup(client.subscribe(state=>{if(!disposed)fn(state);}));},
+    dispose(){if(disposed)return;disposed=true;for(const fn of cleanups.splice(0))fn?.();if(activePage===life)activePage=null;}};
+  activePage=life;
+  // BFCache 會連同 DOM 與 JS 狀態保存；保留生命週期，返回時才能繼續操作。
+  life.listen(window,'pagehide',event=>{if(!event?.persisted)life.dispose();});
+  return life;
+}
 function layout(title) {
+  const life=pageLife();
   const root=node('main');root.className='wrap paper fullrev';
   root.style.cssText='max-width:960px;margin:24px auto;padding:16px;overflow-wrap:anywhere';
   const back=node('a','← YBS Lab');back.href='/';root.append(back,node('h1',title));
   const status=node('p','請先登入。');status.setAttribute('role','status');status.dataset.fullrevStatus='';
   const login=node('section'), tools=node('section'), content=node('section');
   root.append(status,login,tools,content);document.body.replaceChildren(root);
-  return {root,status,login,tools,content};
+  return {root,status,login,tools,content,...life};
 }
-export async function mountLogin({client,host,onLogin=()=>{},ownerOnly=false,oldlook=false}) {
-  if(oldlook)return (await import('./fullrev-shell.mjs?v=20261124summary')).mountStudentLogin({client,host,onLogin,explain});
+export async function mountLogin({client,host,onLogin=()=>{},ownerOnly=false,oldlook=false,active=()=>true}) {
+  if(!active())return;
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7');if(active())return mountStudentLogin({client,host,onLogin,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -41,10 +117,11 @@ export async function mountLogin({client,host,onLogin=()=>{},ownerOnly=false,old
   const submit=button('帳號登入');submit.type='submit';
   const actions=[];
   async function run(kind,guest) {
+    if(!active())return;
     actions.forEach(b=>b.disabled=true);alert.textContent='登入中…';
-    try{const value=await client.login(kind,guest||account.value,password.value);password.value='';alert.textContent='已登入。';await onLogin(value);}
-    catch(e){password.value='';alert.textContent=explain(e);}
-    finally{actions.forEach(b=>b.disabled=false);}
+    try{const value=await client.login(kind,guest||account.value,password.value);if(!active())return;resetLoginForms(host);await onLogin(value);}
+    catch(e){if(active()){password.value='';alert.textContent=(kind==='owner'?explainTeacher:explain)(e);}}
+    finally{if(active())actions.forEach(b=>b.disabled=false);}
   }
   if(!ownerOnly){form.append(label('帳號',account),label('密碼',password),submit);form.onsubmit=e=>{e.preventDefault();run('password');};actions.push(submit);host.append(form);}
   for(const [text,kind] of ownerOnly?[['教師 Google 登入','owner']]:[...(client.studentGoogleLogin===true?[['學生 Google 登入','google']]:[]),['教師 Google 登入','owner']]) {
@@ -55,28 +132,31 @@ export async function mountLogin({client,host,onLogin=()=>{},ownerOnly=false,old
 }
 async function setup(promise,title,{ownerOnly=false}={}) {
   const page=layout(title);
+  const explainPage=ownerOnly?explainTeacher:explain;
   try {
-    const client=await promise;
-    const logout=button('登出／換人',async()=>{await client.logout().catch(e=>{page.status.textContent=explain(e);});});
+    const client=await promise;if(!page.active())return page;
+    const logout=button('登出／換人',async()=>{if(page.active())await client.logout().catch(e=>{if(page.active())page.status.textContent=explainPage(e);});});
     page.tools.append(logout);
-    client.subscribe(state=>{
-      if(!state.profile){page.content.replaceChildren();page.login.hidden=false;page.status.textContent='請先登入。';}
+    page.subscribe(client,state=>{
+      if(!state.profile){resetLoginForms(page.login);page.content.replaceChildren();page.login.hidden=false;page.status.textContent='請先登入。';}
       else page.login.hidden=true;
       logout.hidden=!state.profile;
-      if(state.status==='pending')page.status.textContent=messages.pending;
-      if(state.status==='restart-required')page.status.textContent=messages['restart-required'];
+      if(state.status==='pending')page.status.textContent=explainPage({code:'pending'},state);
+      if(state.status==='restart-required')page.status.textContent=explainPage({code:'restart-required'},state);
       if(state.status==='stale'){page.content.replaceChildren();page.status.textContent='紀錄待重新確認。';}
     });
-    await mountLogin({client,host:page.login,ownerOnly,onLogin:()=>page.refresh?.()});
-    if(!ownerOnly)await client.restore();
+    await mountLogin({client,host:page.login,active:page.active,ownerOnly,onLogin:()=>page.refresh?.()});
+    // 還原登入的暫時錯誤不應停用已建立的手動登入與訂閱。
+    if(!ownerOnly)try{await client.restore();}catch(e){if(page.active())page.status.textContent=explainPage(e);}
+    if(!page.active())return page;
     return {...page,client};
-  }catch(e){page.status.textContent=explain(e);return page;}
+  }catch(e){if(page.active())page.status.textContent=explainPage(e);page.dispose();return page;}
 }
 const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=20261124summary';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -117,7 +197,7 @@ const growthCSS=String.raw`
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 var(--body);font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body,18px)/1.7 var(--body);font-variant-numeric:tabular-nums}
 h1,h2,h3,p,dl,dd{margin:0}
 h1,h2,h3{font-family:var(--display);line-height:1.4}
 h1{font-size:32px}
@@ -138,60 +218,60 @@ button:hover,a:hover{color:var(--purple)}
 .brand i:first-child{color:var(--purple)}
 .brand i:nth-child(2){color:#2C67AE}
 .brand i:nth-child(3){color:var(--orange)}
-.brand>span{font-size:14px;color:var(--muted)}
-.site-inner nav{display:flex;gap:24px;font-size:14px}
+.brand>span{font-size:var(--text-min,17px);color:var(--muted)}
+.site-inner nav{display:flex;gap:24px;font-size:var(--text-min,17px)}
 .site-inner nav a{display:grid;align-items:center;min-height:44px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent}
 .site-inner nav [aria-current]{color:var(--purple);border-bottom-color:var(--purple)}
 .paper{max-width:1180px;padding:0 36px;margin:auto;background:var(--surface);border-inline:1px solid var(--line)}
 .page-heading{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:24px 0}
-.eyebrow{font-size:14px;color:var(--muted);margin-bottom:6px}
+.eyebrow{font-size:var(--text-min,17px);color:var(--muted);margin-bottom:6px}
 .eyebrow span{margin:0 10px;color:var(--muted)}
-.term{font-size:14px;color:var(--muted);text-align:right}
-.term span{display:block;font-size:13px}
+.term{font-size:var(--text-min,17px);color:var(--muted);text-align:right}
+.term span{display:block;font-size:var(--text-min,17px)}
 .next-step{border-top:3px solid var(--orange);background:var(--orange-soft);padding:19px 24px 22px}
-.current-context{display:flex;align-items:center;gap:10px;color:var(--orange);font-size:14px;font-weight:500}
+.current-context{display:flex;align-items:center;gap:10px;color:var(--orange);font-size:var(--text-min,17px);font-weight:500}
 .status-mark{width:8px;height:8px;background:var(--orange);border-radius:50%}
-.current-context .mono{margin-left:3px;font-size:13px}
+.current-context .mono{margin-left:3px;font-size:var(--text-min,17px)}
 .current-content{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:8px}
 .current-content h2{font-size:27px}
-.current-content p{font-size:15px;color:var(--muted);margin-top:5px}
+.current-content p{font-size:var(--text-min,17px);color:var(--muted);margin-top:5px}
 .continue-action{display:flex;align-items:center;gap:22px;flex:none}
-.continue-action>span{font-size:15px}
+.continue-action>span{font-size:var(--text-min,17px)}
 .continue-action b{color:var(--orange);font-size:23px;margin:0 4px;font-weight:500}
-.continue-link{display:flex;align-items:center;justify-content:center;gap:15px;background:var(--purple);color:var(--surface);text-decoration:none;padding:11px 19px;min-height:48px;font-size:16px;font-weight:500;border:1px solid var(--purple);border-radius:6px}
+.continue-link{display:flex;align-items:center;justify-content:center;gap:15px;background:var(--purple);color:var(--surface);text-decoration:none;padding:11px 19px;min-height:48px;font-size:var(--text-min,17px);font-weight:500;border:1px solid var(--purple);border-radius:6px}
 .continue-link svg{height:19px;width:19px;stroke:currentColor;stroke-width:1.6;fill:none}
 .continue-link:hover{background:var(--surface);color:var(--purple)}
 .overview{display:grid;grid-template-columns:250px minmax(0,1fr);gap:36px;margin-top:32px;align-items:start}
 .level-panel{border-top:2px solid var(--purple);background:var(--bg);padding:20px 22px 22px}
-.level-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px}
+.level-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:var(--text-min,17px)}
 .level-number{color:var(--purple);font-size:24px;font-weight:500}
 .level-panel h2{font-size:25px;margin-top:13px}
-.level-next{font-size:14px;line-height:1.9;margin-top:9px;color:var(--muted)}
+.level-next{font-size:var(--text-min,17px);line-height:1.9;margin-top:9px;color:var(--muted)}
 .level-next b{color:var(--purple);font-weight:500}
 progress{display:block;appearance:none;width:100%;height:5px;border:0;background:var(--line);color:var(--purple);border-radius:0;overflow:hidden;margin-top:16px}
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:var(--purple)}
 progress::-moz-progress-bar{background:var(--purple)}
-.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
+.progress-label{display:flex;justify-content:space-between;font-size:var(--text-min,17px);color:var(--muted);margin-top:8px}
 .level-totals{margin-top:21px;padding-top:17px;border-top:1px solid var(--line)}
 .level-totals>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
-.level-totals dt{color:var(--muted);font-size:14px}
-.level-totals dd{font-size:14px}
+.level-totals dt{color:var(--muted);font-size:var(--text-min,17px)}
+.level-totals dd{font-size:var(--text-min,17px)}
 .level-totals b{font-weight:500;font-size:19px}
-.level-totals .xp-number{font-size:16px;color:var(--muted)}
-.level-footnote{margin-top:20px;font-size:14px;color:var(--muted)}
+.level-totals .xp-number{font-size:var(--text-min,17px);color:var(--muted)}
+.level-footnote{margin-top:20px;font-size:var(--text-min,17px);color:var(--muted)}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .section-heading h2{display:flex;align-items:baseline;gap:12px;font-size:24px}
-.section-number{font-size:13px;color:var(--purple);font-weight:500}
+.section-number{font-size:var(--text-min,17px);color:var(--purple);font-weight:500}
 .chart-switch{display:flex;border:1px solid var(--grid);border-radius:5px;padding:2px;flex:none}
-.chart-switch button{background:none;border:0;border-radius:3px;padding:7px 11px;min-height:40px;font-size:14px;color:var(--muted)}
+.chart-switch button{background:none;border:0;border-radius:3px;padding:7px 11px;min-height:40px;font-size:var(--text-min,17px);color:var(--muted)}
 .chart-switch button[aria-pressed=true]{background:var(--purple);color:var(--surface)}
 .learning-summary{display:flex;align-items:center;gap:28px;padding-top:16px}
 .learning-summary p:first-child{display:flex;align-items:center;gap:13px}
 .learning-summary strong{font-size:32px;color:var(--purple);font-weight:500;line-height:1.4;letter-spacing:-.04em}
 .learning-summary strong span{font-size:19px}
-.learning-summary p:first-child>span{font-size:14px;white-space:nowrap;line-height:1.5}
-.learning-summary p:last-child{font-size:14px;line-height:1.8}
+.learning-summary p:first-child>span{font-size:var(--text-min,17px);white-space:nowrap;line-height:1.5}
+.learning-summary p:last-child{font-size:var(--text-min,17px);line-height:1.8}
 .chart-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;align-items:center;margin-top:8px}
 .radar{display:block;width:100%;height:auto;max-width:420px;margin:auto}
 .radar .gridline,.radar .spoke{fill:none;stroke:var(--grid);stroke-width:1}
@@ -201,7 +281,7 @@ progress::-moz-progress-bar{background:var(--purple)}
 .plot-dot{fill:var(--purple)}
 .radar text{font-family:var(--body);fill:var(--muted)}
 .axes{list-style:none;margin:0;padding:0}
-.axes li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.axes li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-size:var(--text-min,17px)}
 .axis-title{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .axis-color{width:4px;height:14px;display:inline-block;flex:none}
 .axis-A{background:#D9480F}
@@ -212,11 +292,11 @@ progress::-moz-progress-bar{background:var(--purple)}
 .axis-H{background:#C2255C}
 .axis-value{display:flex;flex-direction:column;text-align:right;line-height:1.7}
 .axis-value>.mono{color:var(--purple)}
-.axis-value .muted{font-size:12px;white-space:nowrap}
-.chart-note{color:var(--muted);font-size:14px;margin-top:13px;line-height:1.8}
+.axis-value .muted{font-size:var(--text-min,17px);white-space:nowrap}
+.chart-note{color:var(--muted);font-size:var(--text-min,17px);margin-top:13px;line-height:1.8}
 .route{margin-top:36px}
-.route-caption{font-size:14px;color:var(--muted)}
-.route-legend{display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:16px}
+.route-caption{font-size:var(--text-min,17px);color:var(--muted)}
+.route-legend{display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:var(--text-min,17px);color:var(--muted);margin-top:16px}
 .route-legend>span{display:flex;gap:8px;align-items:center}
 .legend-dot{width:12px;height:12px;border:1.6px solid var(--purple);border-radius:50%;display:inline-block}
 .complete-dot{background:var(--purple)}
@@ -234,28 +314,28 @@ progress::-moz-progress-bar{background:var(--purple)}
 .route-node svg{width:15px;height:15px;fill:none;stroke:var(--surface);stroke-width:1.8}
 .current .route-node{border-color:var(--orange);background:var(--orange-soft);outline:3px solid var(--surface);outline-offset:0}
 .locked .route-node{border-color:var(--muted);border-style:dashed}
-.week-label{display:flex;gap:12px;background:var(--surface);font-size:14px;font-weight:500;padding-right:8px;line-height:1.5}
-.week-label>span{font-size:12px;color:var(--muted);align-self:center}
-.station-state{font-size:12px;color:var(--muted);background:var(--surface);padding-left:8px;white-space:nowrap}
+.week-label{display:flex;gap:12px;background:var(--surface);font-size:var(--text-min,17px);font-weight:500;padding-right:8px;line-height:1.5}
+.week-label>span{font-size:var(--text-min,17px);color:var(--muted);align-self:center}
+.station-state{font-size:var(--text-min,17px);color:var(--muted);background:var(--surface);padding-left:8px;white-space:nowrap}
 .current .station-state{color:var(--orange);font-weight:500}
 .station-body{padding:13px 7px 0 27px;background:var(--surface)}
 .station h3{font-size:19px}
-.learned{font-size:14px;line-height:1.8;margin-top:10px;min-height:51px;color:var(--muted)}
-.station-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px;font-size:14px}
-.badge{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--orange);white-space:nowrap}
+.learned{font-size:var(--text-min,17px);line-height:1.8;margin-top:10px;min-height:51px;color:var(--muted)}
+.station-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px;font-size:var(--text-min,17px)}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:var(--text-min,17px);color:var(--orange);white-space:nowrap}
 .badge svg{width:20px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6}
-.station-count{font-size:13px;color:var(--muted);white-space:nowrap}
+.station-count{font-size:var(--text-min,17px);color:var(--muted);white-space:nowrap}
 .route-continue{display:inline-flex;align-items:center;gap:9px;font-weight:500;color:var(--purple);min-height:44px}
 .locked .station h3{color:var(--muted)}
-.future-weeks{border-top:1px solid var(--line);margin-top:23px;font-size:14px;color:var(--muted)}
+.future-weeks{border-top:1px solid var(--line);margin-top:23px;font-size:var(--text-min,17px);color:var(--muted)}
 .future-weeks summary{padding:14px 0;cursor:pointer;min-height:48px}
-.future-weeks summary span{float:right;font-size:13px}
+.future-weeks summary span{float:right;font-size:var(--text-min,17px)}
 .future-weeks p{padding:0 0 16px}
 .xp-details{margin-top:24px;border-block:1px solid var(--ink)}
 .xp-details>summary{display:flex;align-items:center;gap:18px;list-style:none;cursor:pointer;padding:19px 0;min-height:66px}
 .xp-details summary::-webkit-details-marker{display:none}
 .xp-heading{display:flex;align-items:baseline;gap:12px;font:22px var(--display)}
-.xp-brief{margin-left:auto;font-size:14px;color:var(--muted)}
+.xp-brief{margin-left:auto;font-size:var(--text-min,17px);color:var(--muted)}
 .xp-brief b{font-weight:500}
 .expand-icon{width:14px;height:14px;position:relative;flex:none;margin-left:5px}
 .expand-icon::before,.expand-icon::after{content:'';position:absolute;background:var(--muted)}
@@ -263,14 +343,14 @@ progress::-moz-progress-bar{background:var(--purple)}
 .expand-icon::after{height:14px;width:1.5px;left:6px;top:0}
 details[open]>summary>.expand-icon::after{display:none}
 .xp-content{padding:0 0 18px}
-.xp-content>p{font-size:14px;color:var(--muted);margin-bottom:15px}
+.xp-content>p{font-size:var(--text-min,17px);color:var(--muted);margin-bottom:15px}
 .xp-item{border-top:1px solid var(--line)}
-.xp-item summary{display:flex;align-items:center;gap:18px;padding:14px 0;font-size:15px;min-height:50px;list-style:none;cursor:pointer}
-.xp-item summary b{margin-left:auto;font-size:14px;font-weight:500;white-space:nowrap}
-.xp-breakdown{display:flex;gap:36px;margin:0 0 19px;padding-left:24px;font-size:14px}
+.xp-item summary{display:flex;align-items:center;gap:18px;padding:14px 0;font-size:var(--text-min,17px);min-height:50px;list-style:none;cursor:pointer}
+.xp-item summary b{margin-left:auto;font-size:var(--text-min,17px);font-weight:500;white-space:nowrap}
+.xp-breakdown{display:flex;gap:36px;margin:0 0 19px;padding-left:24px;font-size:var(--text-min,17px)}
 .xp-breakdown div{display:flex;gap:12px}
 .xp-breakdown dt{color:var(--muted)}
-footer{display:flex;justify-content:space-between;gap:16px;margin-top:30px;border-top:1px solid var(--line);padding:22px 0 25px;font-size:13px;color:var(--muted)}
+footer{display:flex;justify-content:space-between;gap:16px;margin-top:30px;border-top:1px solid var(--line);padding:22px 0 25px;font-size:var(--text-min,17px);color:var(--muted)}
 
 @media(prefers-color-scheme:dark){.brand i:nth-child(2){color:#82B2EC}
 .axis-A{background:#FF8A4C}
@@ -290,7 +370,7 @@ footer{display:flex;justify-content:space-between;gap:16px;margin-top:30px;borde
 .learning-summary{gap:18px;flex-wrap:wrap}
 .section-heading{gap:10px}
 .section-heading h2{font-size:23px}
-.chart-switch button{font-size:13px;padding-inline:9px}
+.chart-switch button{font-size:var(--text-min,17px);padding-inline:9px}
 .current-content{gap:16px}
 .continue-action{gap:15px}
 .stations{gap:25px 20px}
@@ -300,111 +380,111 @@ footer{display:flex;justify-content:space-between;gap:16px;margin-top:30px;borde
 .xp-breakdown{gap:18px;flex-wrap:wrap}
 }
 
-@media(max-width:700px){body{font-size:15px}
+@media(max-width:700px){body{font-size:var(--text-min,17px)}
 .site-inner{padding:10px 18px;gap:12px}
 .brand b{font-size:22px}
 .brand>span{display:none}
-.site-inner nav{gap:17px;font-size:14px}
+.site-inner nav{gap:17px;font-size:var(--text-min,17px)}
 .paper{padding:0 20px;border:0;margin:0 9px}
 .page-heading{padding:18px 0}
-.eyebrow{font-size:13px;margin-bottom:5px}
+.eyebrow{font-size:var(--text-min,17px);margin-bottom:5px}
 .eyebrow span{margin:0 5px}
 .page-heading h1{font-size:28px}
 .term{display:none}
 .next-step{padding:15px 17px 18px}
-.current-context{font-size:14px;gap:8px}
+.current-context{font-size:var(--text-min,17px);gap:8px}
 .current-content{display:block;margin-top:7px}
 .current-content h2{font-size:24px}
-.current-content p{font-size:14px;margin-top:7px;line-height:1.8}
+.current-content p{font-size:var(--text-min,17px);margin-top:7px;line-height:1.8}
 .continue-action{justify-content:space-between;gap:12px;margin-top:15px}
-.continue-action>span{font-size:14px}
+.continue-action>span{font-size:var(--text-min,17px)}
 .continue-action b{font-size:20px}
-.continue-link{padding:10px 14px;font-size:15px;gap:14px;min-height:46px}
+.continue-link{padding:10px 14px;font-size:var(--text-min,17px);gap:14px;min-height:46px}
 .overview{display:block;margin-top:23px}
 .level-panel{padding:15px 16px 17px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 17px}
 .level-top{display:contents}
-.level-top>span:first-child{font-size:13px;align-self:center}
+.level-top>span:first-child{font-size:var(--text-min,17px);align-self:center}
 .level-number{font-size:21px;grid-column:2;grid-row:1/3;align-self:start}
 .level-panel h2{font-size:23px;grid-column:1;margin:0}
-.level-next{font-size:14px;margin:0;grid-column:1/-1}
+.level-next{font-size:var(--text-min,17px);margin:0;grid-column:1/-1}
 .level-next br{display:none}
 .level-panel progress{grid-column:1/-1;margin-top:8px}
-.progress-label{grid-column:1/-1;font-size:12px;margin-top:2px}
+.progress-label{grid-column:1/-1;font-size:var(--text-min,17px);margin-top:2px}
 .level-totals{grid-column:1/-1;margin:8px 0 0;padding-top:8px;display:flex;flex-wrap:wrap;gap:7px 18px;justify-content:space-between}
 .level-totals>div{margin:0;gap:6px}
-.level-totals dt{font-size:12px}
-.level-totals dd{font-size:13px}
-.level-totals b{font-size:15px}
-.level-totals .xp-number{font-size:13px}
+.level-totals dt{font-size:var(--text-min,17px)}
+.level-totals dd{font-size:var(--text-min,17px)}
+.level-totals b{font-size:var(--text-min,17px)}
+.level-totals .xp-number{font-size:var(--text-min,17px)}
 .level-footnote{display:none}
 .mobile-tabs{display:flex;margin-top:22px;border-bottom:1px solid var(--grid)}
-.mobile-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;min-height:48px;padding:10px 4px;font-size:15px;color:var(--muted)}
+.mobile-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;min-height:48px;padding:10px 4px;font-size:var(--text-min,17px);color:var(--muted)}
 .mobile-tabs button[aria-selected=true]{color:var(--purple);border-bottom-color:var(--purple);font-weight:500}
 .exploration{margin-top:22px}
 .section-heading{align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px}
 .section-heading h2{font-size:23px;gap:9px}
-.section-number{font-size:12px}
+.section-number{font-size:var(--text-min,17px)}
 .chart-switch{padding:1px}
-.chart-switch button{padding:7px 9px;font-size:14px;min-height:40px}
+.chart-switch button{padding:7px 9px;font-size:var(--text-min,17px);min-height:40px}
 .learning-summary{display:block;padding-top:15px}
 .learning-summary p:first-child{gap:12px}
-.learning-summary p:first-child>span{max-width:none;font-size:14px}
+.learning-summary p:first-child>span{max-width:none;font-size:var(--text-min,17px)}
 .learning-summary strong{font-size:30px}
-.learning-summary p:last-child{margin-top:8px;font-size:14px}
+.learning-summary p:last-child{margin-top:8px;font-size:var(--text-min,17px)}
 .chart-layout{display:block;margin-top:8px}
 .radar{width:100%;max-width:420px;overflow:visible}
 .axes{display:block;margin-top:7px}
-.axes li{padding:10px 0;font-size:15px}
+.axes li{padding:10px 0;font-size:var(--text-min,17px)}
 .axis-title{gap:9px}
 .axis-value{flex-direction:row;gap:14px;align-items:baseline}
-.axis-value .muted{font-size:14px}
-.chart-note{font-size:14px;margin-top:17px;line-height:1.9}
+.axis-value .muted{font-size:var(--text-min,17px)}
+.chart-note{font-size:var(--text-min,17px);margin-top:17px;line-height:1.9}
 .route{margin-top:23px}
-.route-caption{font-size:14px;display:block;flex-basis:100%;padding-left:29px}
-.route-legend{font-size:14px;gap:14px;margin-top:14px}
-.route-direction{flex-basis:100%;margin-left:0;font-size:14px}
+.route-caption{font-size:var(--text-min,17px);display:block;flex-basis:100%;padding-left:29px}
+.route-legend{font-size:var(--text-min,17px);gap:14px;margin-top:14px}
+.route-direction{flex-basis:100%;margin-left:0;font-size:var(--text-min,17px)}
 .timeline{padding:0;margin-top:22px}
 .stations{display:flex;flex-direction:column;gap:23px}
 .station{padding:0 0 20px}
 .week-line{min-height:30px;gap:11px}
 .route-node{width:19px;height:19px;outline:3px solid var(--surface)}
-.week-label{font-size:14px;gap:16px;padding-right:10px}
-.week-label span{font-size:13px}
-.station-state{font-size:13px;margin-left:auto;padding-left:8px}
+.week-label{font-size:var(--text-min,17px);gap:16px;padding-right:10px}
+.week-label span{font-size:var(--text-min,17px)}
+.station-state{font-size:var(--text-min,17px);margin-left:auto;padding-left:8px}
 .station-body{padding:13px 0 0 30px;background:none}
 .station h3{font-size:21px;min-height:30px;background:var(--surface)}
-.learned{font-size:15px;min-height:0;margin-top:10px;background:var(--surface);line-height:1.9}
+.learned{font-size:var(--text-min,17px);min-height:0;margin-top:10px;background:var(--surface);line-height:1.9}
 .station-bottom{margin-top:13px;background:var(--surface);gap:10px}
-.station-count{font-size:14px}
-.badge{font-size:14px;gap:7px}
+.station-count{font-size:var(--text-min,17px)}
+.badge{font-size:var(--text-min,17px);gap:7px}
 .badge svg{width:19px;height:23px}
-.route-continue{font-size:15px;min-height:44px}
-.future-weeks{font-size:14px;margin-top:18px}
-.future-weeks summary span{font-size:13px}
+.route-continue{font-size:var(--text-min,17px);min-height:44px}
+.future-weeks{font-size:var(--text-min,17px);margin-top:18px}
+.future-weeks summary span{font-size:var(--text-min,17px)}
 .xp-details{margin-top:26px}
 .xp-details>summary{gap:10px;padding:17px 0;min-height:62px}
 .xp-heading{font-size:21px;gap:9px}
-.xp-brief{font-size:13px}
+.xp-brief{font-size:var(--text-min,17px)}
 .expand-icon{margin-left:2px;width:12px}
-.xp-content>p{font-size:14px;line-height:1.9}
-.xp-item summary{gap:10px;font-size:14px;padding:15px 0}
-.xp-item summary b{font-size:13px}
-.xp-breakdown{flex-direction:column;gap:6px;padding-left:0;font-size:14px}
+.xp-content>p{font-size:var(--text-min,17px);line-height:1.9}
+.xp-item summary{gap:10px;font-size:var(--text-min,17px);padding:15px 0}
+.xp-item summary b{font-size:var(--text-min,17px)}
+.xp-breakdown{flex-direction:column;gap:6px;padding-left:0;font-size:var(--text-min,17px)}
 .xp-breakdown div{justify-content:space-between}
-footer{flex-direction:column;gap:8px;padding:20px 0;font-size:13px}
+footer{flex-direction:column;gap:8px;padding:20px 0;font-size:var(--text-min,17px)}
 }
 
 @media(max-width:360px){.paper{margin:0 5px;padding-inline:15px}
-.site-inner nav{gap:12px;font-size:13px}
+.site-inner nav{gap:12px;font-size:var(--text-min,17px)}
 .current-content h2{font-size:22px}
 .level-totals{justify-content:start;gap:6px 13px}
 .level-totals>div:last-child{flex-basis:100%;justify-content:space-between}
 .chart-switch button{padding-inline:7px}
 .section-heading h2{font-size:22px}
-.station-state{font-size:12px}
+.station-state{font-size:var(--text-min,17px)}
 .station h3{font-size:20px}
 .xp-heading{font-size:20px}
-.xp-brief{font-size:12px}
+.xp-brief{font-size:var(--text-min,17px)}
 }
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -416,7 +496,7 @@ footer{flex-direction:column;gap:8px;padding:20px 0;font-size:13px}
 @media(prefers-color-scheme:dark){:root{--green:#6FC995;--passed-ink:#6FC995;--green-soft:#1A3325;--track:#978BA3;--theme-A:#FF8A4C;--theme-P:#5AA9F0;--theme-S:#5CC977;--theme-D:#A08BFF;--theme-T:#3BC0D6;--theme-H:#F06595}
 }
 
-body{font-size:16px;line-height:1.55}
+body{font-size:var(--text-min,17px);line-height:1.55}
 .level-inline{display:none}
 .next-step{border-radius:14px;padding:18px 22px 21px}
 .level-panel{border-radius:14px;padding:19px 22px}
@@ -430,9 +510,9 @@ body{font-size:16px;line-height:1.55}
 .radar{max-width:340px;width:100%;margin:0 auto}
 .radar text{font-family:var(--mono);fill:var(--muted)}
 .axes li{padding:9px 0}
-.axis-key{font-size:12px;color:var(--muted);font-weight:500}
-.axis-value{font-size:14px}
-.chart-note{font-size:14px;margin-top:13px}
+.axis-key{font-size:var(--text-min,17px);color:var(--muted);font-weight:500}
+.axis-value{font-size:var(--text-min,17px)}
+.chart-note{font-size:var(--text-min,17px);margin-top:13px}
 .complete-dot{background:var(--green);border-color:var(--green)}
 progress,progress::-webkit-progress-bar{background:var(--track)}
 progress::-webkit-progress-value{background:var(--purple)}
@@ -450,35 +530,35 @@ progress::-moz-progress-bar{background:var(--purple)}
 .station-state{padding-inline:7px}
 .station-body{padding:15px 16px 16px;margin:10px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;min-height:0;display:flex;flex-direction:column;gap:0}
 .station h3{font-size:22px}
-.learned{min-height:0;font-size:15px;color:var(--ink);line-height:1.7;margin-top:11px}
-.topic-label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.learned{min-height:0;font-size:var(--text-min,17px);color:var(--ink);line-height:1.7;margin-top:11px}
+.topic-label{display:block;font-size:var(--text-min,17px);color:var(--muted);margin-bottom:4px}
 .station-bottom{margin-top:17px;padding-top:13px;border-top:1px solid var(--line);align-items:center}
 .badge{color:var(--ink);white-space:normal;gap:9px}
 .badge svg{width:29px;height:29px;padding:3px;border:1px solid currentColor;border-radius:7px;stroke-width:1.5;flex:none}
-.badge small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.badge small{display:block;font-size:var(--text-min,17px);color:var(--muted);margin-top:3px}
 .badge.theme-S svg{color:var(--theme-S)}
 .badge.theme-D svg{color:var(--theme-D)}
 .badge.theme-A svg{color:var(--theme-A)}
 .badge.theme-P svg{color:var(--theme-P)}
 .badge.theme-T svg{color:var(--theme-T)}
 .badge.theme-H svg{color:var(--theme-H)}
-.row-break{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:9px;color:var(--muted);font-size:13px;min-height:26px;padding:0 2px 8px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.row-break{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:9px;color:var(--muted);font-size:var(--text-min,17px);min-height:26px;padding:0 2px 8px;border-bottom:1px solid var(--line);margin-bottom:3px}
 .row-break svg{width:23px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.5;flex:none}
 .station.locked{grid-column:1/-1;display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;gap:20px;padding:15px 18px 17px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
 .station.locked::before,.station.locked::after{display:none}
 .station.locked .week-label,.station.locked .station-state{background:var(--bg)}
-.station.locked .station-state{white-space:normal;font-size:13px}
+.station.locked .station-state{white-space:normal;font-size:var(--text-min,17px)}
 .station.locked .station-body{padding:0;margin:0;border:0;background:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px}
 .station.locked .learned{margin:0}
 .station.locked .station-bottom{display:none}
 .station.locked h3{color:var(--ink);font-size:21px}
-.available-weeks{border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--muted)}
+.available-weeks{border-top:1px solid var(--line);margin-top:20px;font-size:var(--text-min,17px);color:var(--muted)}
 .available-weeks summary{padding:14px 0;min-height:48px;cursor:pointer}
 .available-weeks summary span{float:right}
 .available-weeks ul{padding:0;list-style:none;margin:0 0 18px}
 .available-weeks li{display:flex;align-items:baseline;gap:18px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink)}
 .available-weeks li>span:last-child{margin-left:auto}
-.route-source{color:var(--muted);font-size:13px;line-height:1.8;margin-top:6px}
+.route-source{color:var(--muted);font-size:var(--text-min,17px);line-height:1.8;margin-top:6px}
 .xp-heading{font-size:23px}
 .progress-label{gap:10px}
 .xp-item summary{flex-wrap:wrap}
@@ -490,7 +570,7 @@ progress::-moz-progress-bar{background:var(--purple)}
 .station-state{white-space:normal}
 .route-legend .route-direction{flex-wrap:wrap}
 .learning-summary{flex-wrap:wrap}
-footer{font-size:13px}
+footer{font-size:var(--text-min,17px)}
 
 @media(min-width:701px) and (max-width:1080px){.overview{grid-template-columns:210px minmax(0,1fr);gap:24px}
 .chart-layout{display:block}
@@ -519,18 +599,18 @@ footer{font-size:13px}
 .page-heading h1{font-size:27px}
 .next-step{padding:12px 15px 14px;border-radius:14px}
 .current-content h2{font-size:24px}
-.current-content p{font-size:14px;margin-top:5px}
-.current-context{font-size:13px}
+.current-content p{font-size:var(--text-min,17px);margin-top:5px}
+.current-context{font-size:var(--text-min,17px)}
 .continue-action{margin-top:11px;gap:12px}
-.continue-link{font-size:15px;padding:9px 14px;min-height:44px}
+.continue-link{font-size:var(--text-min,17px);padding:9px 14px;min-height:44px}
 .overview{margin-top:14px}
 .level-panel{display:block;padding:12px 13px;border-top:0;border:1px solid var(--line);border-radius:9px}
 .level-panel>:not(.level-inline){display:none}
-.level-inline{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;line-height:1.7}
+.level-inline{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:var(--text-min,17px);line-height:1.7}
 .level-inline b{font-weight:500;color:var(--purple)}
 .level-inline>span{min-width:0}
 .mobile-tabs{margin-top:12px}
-.mobile-tabs button{font-size:15px;min-height:46px}
+.mobile-tabs button{font-size:var(--text-min,17px);min-height:46px}
 .exploration{margin-top:19px}
 .learning-summary{display:flex;gap:8px 16px}
 .learning-summary p:first-child>span{max-width:none}
@@ -538,14 +618,14 @@ footer{font-size:13px}
 .chart-layout{display:block;margin-top:8px}
 .radar{max-width:300px}
 .axes{display:block;margin-top:0}
-.axes li{font-size:15px;padding:9px 0;flex-wrap:wrap;gap:6px 10px}
+.axes li{font-size:var(--text-min,17px);padding:9px 0;flex-wrap:wrap;gap:6px 10px}
 .axis-title{white-space:normal}
 .axis-value{gap:12px;flex-wrap:wrap}
-.axis-key{font-size:13px}
-.chart-note{font-size:14px}
+.axis-key{font-size:var(--text-min,17px)}
+.chart-note{font-size:var(--text-min,17px)}
 .route{margin-top:19px}
-.route-caption{padding-left:0;font-size:13px}
-.route-legend{gap:12px;font-size:14px}
+.route-caption{padding-left:0;font-size:var(--text-min,17px)}
+.route-legend{gap:12px;font-size:var(--text-min,17px)}
 .route-direction{display:none!important}
 .timeline{margin-top:19px}
 .stations{gap:18px}
@@ -554,15 +634,15 @@ footer{font-size:13px}
 .station::before{left:8.5px;right:auto;top:15px;bottom:-33px;height:auto;width:1.5px}
 .station.row-end::before{right:auto}
 .station::after,.station.row-end::after{display:none}
-.station .week-label{font-size:14px}
+.station .week-label{font-size:var(--text-min,17px)}
 .week-line{padding-right:0}
-.station-state{font-size:13px;margin-left:auto}
+.station-state{font-size:var(--text-min,17px);margin-left:auto}
 .station-body{margin:11px 0 0 29px;padding:13px 14px 14px;border-radius:14px;background:var(--bg)}
 .station h3{background:none;font-size:22px;min-height:0}
-.learned{background:none;font-size:15px;line-height:1.8}
+.learned{background:none;font-size:var(--text-min,17px);line-height:1.8}
 .station-bottom{background:none;gap:9px;flex-wrap:wrap}
-.badge{font-size:14px}
-.badge small{font-size:12px}
+.badge{font-size:var(--text-min,17px)}
+.badge small{font-size:var(--text-min,17px)}
 .badge svg{height:29px;width:29px}
 .station.locked{display:block;margin:0;padding:13px 14px 15px;border-radius:14px}
 .station.locked .week-line{align-items:start}
@@ -570,13 +650,13 @@ footer{font-size:13px}
 .station.locked .station-body{display:block;padding:0;margin:14px 0 0 29px}
 .station.locked .learned{margin-top:9px}
 .station.locked h3{font-size:21px}
-.available-weeks{margin-top:15px;font-size:14px}
+.available-weeks{margin-top:15px;font-size:var(--text-min,17px)}
 .available-weeks summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;list-style:inside}
-.available-weeks summary::before{content:'▸';font-size:12px}
+.available-weeks summary::before{content:'▸';font-size:var(--text-min,17px)}
 .available-weeks[open] summary::before{content:'▾'}
 .available-weeks summary span{float:none;margin-left:auto}
 .available-weeks li{gap:11px;flex-wrap:wrap}
-.route-source{font-size:13px}
+.route-source{font-size:var(--text-min,17px)}
 .xp-heading{font-size:22px}
 .level-inline .mono{white-space:nowrap}
 .xp-brief{white-space:normal}
@@ -584,13 +664,13 @@ footer{font-size:13px}
 
 @media(max-width:360px){.paper{margin:0 5px;padding-inline:15px}
 .next-step{padding-inline:12px}
-.level-inline{font-size:13px;gap:7px}
-.level-inline>span:last-child{font-size:12px}
+.level-inline{font-size:var(--text-min,17px);gap:7px}
+.level-inline>span:last-child{font-size:var(--text-min,17px)}
 .level-panel{padding-inline:10px}
 .current-content h2{font-size:23px}
 .station-body{margin-left:27px;padding-inline:12px}
 .station h3{font-size:21px}
-.xp-brief{font-size:12px}
+.xp-brief{font-size:var(--text-min,17px)}
 .xp-heading{font-size:21px}
 .section-heading h2{font-size:23px}
 .site-inner nav{gap:13px}
@@ -609,13 +689,13 @@ button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
 #signin{padding:28px 16px;text-align:center;border-block:1px solid var(--line)}
 #signin>p{color:var(--muted);margin-top:12px}
 #login{margin:24px 0 8px}
-.notice{font-size:13px;color:var(--muted);padding:0 0 16px}
-.notice button{font-size:13px;min-height:36px;padding:4px 10px;margin-left:8px}
+.notice{font-size:var(--text-min,17px);color:var(--muted);padding:0 0 16px}
+.notice button{font-size:var(--text-min,17px);min-height:36px;padding:4px 10px;margin-left:8px}
 
-.collapsed-group{border-top:1px solid var(--line);font-size:14px;color:var(--muted);margin-top:16px}
+.collapsed-group{border-top:1px solid var(--line);font-size:var(--text-min,17px);color:var(--muted);margin-top:16px}
 .collapsed-group>summary{cursor:pointer;min-height:48px;padding:14px 0}
 .collapsed-group .timeline{margin-bottom:20px}
-.xp-rounds{font-size:14px;color:var(--muted);padding-left:24px}
+.xp-rounds{font-size:var(--text-min,17px);color:var(--muted);padding-left:24px}
 .xp-rounds li{margin:6px 0}
 .available-weeks a{flex:1}
 .available-weeks .mono{white-space:nowrap}
@@ -624,7 +704,7 @@ button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
 
 @media(max-width:700px){.notice{padding-bottom:12px}
 .level-inline{flex-wrap:wrap}
-.level-inline>span:last-child{font-size:13px}
+.level-inline>span:last-child{font-size:var(--text-min,17px)}
 .available-weeks li{align-items:start}
 .available-weeks a{min-width:7em}
 }
@@ -685,19 +765,23 @@ button:hover,a:hover,.site-inner nav [aria-current]{color:var(--text)}
 .continue-link:focus-visible,.chart-switch button:focus-visible{outline:3px solid var(--frost);outline-offset:-5px}
 .continue-link:focus-visible{outline-color:var(--on-ember)}
 `;
-function growthLayout() {
+function growthLayout(teacherTarget=null) {
+  const life=pageLife();
   for(const link of document.querySelectorAll('link[rel="stylesheet"]'))if(/\/assets\/shell\.css(?:[?]|$)/.test(link.href))link.disabled=true;
   const style=node('style',growthCSS);document.head.append(style);
   const font=node('link');font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap';document.head.append(font);
   document.body.innerHTML=growthMarkup;
-  const $ = id => document.body.querySelector('#'+id);
+  const root=document.body;
+  const $ = id => root.querySelector('#'+id);
+  $('signin-title').textContent='登入後查看你的成長';
+  $('signin').querySelector('p').textContent='你可以查看自己的等級、探索進度與 XP；用班座登入時，從 0 開始累積這次的成長。';
   // 登入前也沿用原帳密表單；樣式限於登入區，不套用活動頁外框。
   $('login').className='growth-login';
   document.head.append(node('style',`
     .growth-login{--u:.5rem}
     .growth-login .ybs-login{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;margin:0 auto;text-align:left}
-    .growth-login .ybs-login label{font-size:15px;font-weight:700}
-    .growth-login .ybs-login input:not([type="button"]){display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:18px;padding:calc(var(--u)*1.25) calc(var(--u)*1.5);border:2px solid var(--edge);background:var(--panel-hi);color:var(--text)}
+    .growth-login .ybs-login label{font-size:var(--text-min,17px);font-weight:700}
+    .growth-login .ybs-login input:not([type="button"]){display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:var(--text-body,18px);padding:calc(var(--u)*1.25) calc(var(--u)*1.5);border:2px solid var(--edge);background:var(--panel-hi);color:var(--text)}
     .growth-login .ybs-login input::placeholder{color:var(--dim);opacity:1}
     .growth-login .ybs-login .btn{width:100%;min-height:44px;font:inherit;font-weight:700;padding:calc(var(--u)*1.25) calc(var(--u)*3);border:0;background:var(--ember);color:var(--on-ember);clip-path:polygon(var(--slant) 0,100% 0,calc(100% - var(--slant)) 100%,0 100%)}
     .growth-login .ybs-login .btn:focus-visible{outline:3px solid var(--on-ember);outline-offset:-6px}
@@ -705,13 +789,13 @@ function growthLayout() {
     .growth-login .ybs-password{position:relative}
     .growth-login .ybs-password input[name="password"]{padding-right:92px}
     .growth-login .ybs-password-icon{position:absolute;right:59px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--text)}
-    .growth-login .ybs-password-toggle{position:absolute;right:3px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:80px;min-height:44px;padding:4px 4px 4px 26px;font:inherit;font-size:14px;border:0;background:transparent;color:var(--text);cursor:pointer}
+    .growth-login .ybs-password-toggle{position:absolute;right:3px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:80px;min-height:44px;padding:4px 4px 4px 26px;font:inherit;font-size:var(--text-min,17px);border:0;background:transparent;color:var(--text);cursor:pointer}
     .growth-login .tlogin{margin-top:12px;text-align:center}
-    .growth-login .tlogin summary{font-size:14px;color:var(--dim);cursor:pointer;text-decoration:underline}
+    .growth-login .tlogin summary{font-size:var(--text-min,17px);color:var(--dim);cursor:pointer;text-decoration:underline}
     .growth-login .tlogin .linkbtn{display:block;margin:12px auto}
   `));
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const teacherTarget = null;
+
   const mobile = matchMedia('(max-width:700px)');
   const panels = ['exploration','route'];
   let selectedPanel = 'exploration', scope = 'open', confirmed = null;
@@ -739,7 +823,7 @@ function growthLayout() {
       event.preventDefault(); selectedPanel = next; syncTabs(); $(next + '-tab').focus();
     };
   }
-  mobile.addEventListener('change', syncTabs);
+  life.listen(mobile,'change',syncTabs);
   syncTabs();
 
   function radar(result) {
@@ -840,7 +924,8 @@ function growthLayout() {
     for(const id of ['level','level-number','mobile-level','mobile-next','floor','ceiling','total','xp-total','next','completed','radar','axes','route','badge-count','details','current-title','current-week','current-description','remaining','completion-rate','completion-label','completion-detail','chart-note'])$(id).textContent='';
     $('progress').value=0;$('progress').setAttribute('aria-label','升級進度');$('continue-link').removeAttribute('href');
   };
-  return {$,render,clear,status:$('status'),login:$('login'),logout:$('logout'),retry:$('retry')};
+  life.cleanup(clear);
+  return {$,render,clear,status:$('status'),login:$('login'),logout:$('logout'),retry:$('retry'),...life};
 }
 // 公開登記處沒有 Worker 的提早開放投影；依既有日期呈現，連結仍由 Worker 守門。
 export function growthActivities() {
@@ -857,60 +942,72 @@ export function growthJourney(result,activities) {
   return {...result,stations,badges:stations.filter(a=>a.complete)};
 }
 export async function mountGrowth({client:promise}) {
+  if(new URLSearchParams(location.search).has('subject')||new URLSearchParams(location.search).has('classKey'))return mountTeacherGrowth({client:promise});
   if(location.search.includes('cls=')||location.search.includes('seat='))return mountTeacher({client:promise});
   const p=growthLayout();let reading=0,shownUID=null;
-  try{p.client=await promise;}catch(e){p.status.textContent=explain(e);return;}
-  mountHistory({client:p.client,host:p.$('growth'),scope:()=>({})});
+  try{p.client=await promise;if(!p.active())return p.dispose;}catch(e){if(p.active())p.status.textContent=explain(e);p.dispose();return p.dispose;}
+  mountHistory({client:p.client,host:p.$('growth'),scope:()=>({}),life:p});
   p.refresh=async()=>{
+    if(!p.active())return;
     const n=++reading,uid=p.client.state().profile?.uid;if(!uid)return;
-    p.status.textContent='正在確認自己的雲端紀錄…';p.retry.hidden=true;
+    const local=p.client.state().profile.provider==='anonymous';
+    p.status.textContent=local?'正在整理你這次的成長…':'正在確認自己的雲端紀錄…';p.retry.hidden=true;
     try{
       const activities=growthActivities();
-      const snapshot=await p.client.progress({activities}),xp=await xpCore();
-      if(n!==reading||p.client.state().profile?.uid!==uid)return;
-      const result=growth(snapshot,{project:p.client.project,course:p.client.course,subject:snapshot.subject,
+      const snapshot=local?null:await p.client.progress({activities}),xp=await xpCore();
+      if(!p.active()||n!==reading||p.client.state().profile?.uid!==uid)return;
+      const result=local?p.client.guestGrowth({activities,xp}):growth(snapshot,{project:p.client.project,course:p.client.course,subject:snapshot.subject,
         provider:snapshot.provider,activities},xp);
-      if(result.state!=='confirmed'&&result.reason!=='guest-xp-policy-pending'){p.clear();p.status.textContent=explain(result);}
-      else{p.render(activities,growthJourney(result,activities));p.status.textContent=result.reason==='guest-xp-policy-pending'?'訪客紀錄待老師確認；其餘進度已顯示。':'已確認自己的雲端紀錄。';}
-    }catch(e){if(n===reading){p.clear();p.status.textContent=explain(e);}}
-    finally{if(n===reading)p.retry.hidden=false;}
+      if(result.state!=='confirmed'&&!result.local&&result.reason!=='guest-xp-policy-pending'){p.clear();p.status.textContent=explain(result);}
+      else{p.render(activities,growthJourney(result,activities));p.status.textContent=local?'這是你這次登入的成長；登出或換人後從 0 開始。'+(result.totalXP?'已存待審，尚未採計。':'完成挑戰後，就能看見自己的進步。'):result.reason==='guest-xp-policy-pending'?'訪客紀錄待老師確認；其餘進度已顯示。':'已確認自己的雲端紀錄。';}
+    }catch(e){if(p.active()&&n===reading){p.clear();p.status.textContent=explain(e);}}
+    finally{if(p.active()&&n===reading)p.retry.hidden=false;}
   };
-  p.client.subscribe(state=>{
+  p.subscribe(p.client,state=>{
     const signedIn=!!state.profile;p.$('signin').hidden=signedIn;p.logout.hidden=!signedIn;
+    if(!signedIn)resetLoginForms(p.login);
+    document.body.querySelector('.page-heading h1').textContent='我的成長紀錄'+(state.profile?.provider==='anonymous'?'（待審）':'');
     if(!signedIn||state.profile.uid!==shownUID||state.status==='stale'){
       reading++;p.clear();p.retry.hidden=!signedIn;
       p.status.textContent=signedIn?'紀錄待重新確認。':'請先登入帳號。';
     }
     shownUID=state.profile?.uid||null;
   });
-  p.logout.onclick=async()=>{reading++;p.clear();try{await p.client.logout();}catch(e){p.status.textContent=explain(e);}};
+  p.logout.onclick=async()=>{if(!p.active())return;reading++;p.clear();try{await p.client.logout();}catch(e){if(p.active())p.status.textContent=explain(e);}};
   p.retry.onclick=p.refresh;
-  await mountLogin({client:p.client,host:p.login,onLogin:p.refresh,oldlook:true});
+  await mountLogin({client:p.client,host:p.login,onLogin:p.refresh,oldlook:true,active:p.active});
   eventsRefresh(p,p.refresh);
-  try{await p.client.restore();if(p.client.state().profile)await p.refresh();}
-  catch(e){p.status.textContent=explain(e);}
+  if(!p.active())return p.dispose;
+  try{await p.client.restore();if(p.active()&&p.client.state().profile)await p.refresh();}
+  catch(e){if(p.active())p.status.textContent=explain(e);}
+  return p.dispose;
 }
 function eventsRefresh(p,refresh) {
-  window.addEventListener('focus',()=>{if(p.client.state().profile)refresh();});
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&p.client.state().profile)refresh();});
+  p.listen(window,'focus',()=>{if(p.active()&&p.client.state().profile)refresh();});
+  p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.client.state().profile)refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=20261124summary')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
+  const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');
-  p.tools.append(nav);let round=0,handle=null,lastView=null,read=0,viewKey='',pairTimer=null,generation=0;
+  p.tools.append(nav);let round=0,handle=null,lastView=null,read=0,viewKey='',pairTimer=null,generation=0,renderVersion=0;
   const send=button('送出',async()=>{
-    if(!handle||send.disabled||handle.ready&&!handle.ready())return;send.disabled=true;
-    try{const value=await p.client.answer(cfg.week,round,handle.get());await receive(value);}
-    catch(e){p.status.textContent=explain(e);}finally{send.disabled=!handle||!next.hidden||(!!lastView?.completed||!!lastView?.awaitingTeacher)
+    if(!p.active()||!handle||send.disabled||handle.ready&&!handle.ready())return;send.disabled=true;
+    const current=generation;
+    try{const value=await p.client.answer(cfg.week,round,handle.get());if(current===generation)await receive(value);}
+    catch(e){if(p.active()&&current===generation)p.status.textContent=activityError(e);}finally{if(p.active()&&current===generation)send.disabled=!handle||!next.hidden||(!!lastView?.completed||!!lastView?.awaitingTeacher)
       ||!!pairAnswer(lastView)&&lastView?.question?.slot===1||p.client.state().pending||p.client.state().status==='restart-required'||!!handle?.ready&&!handle.ready();}
   });
-  const next=button('下一組',()=>{next.hidden=true;render(lastView);});next.hidden=true;
+  const next=button('下一組',()=>{if(!p.active()||next.hidden||!lastView)return;next.hidden=true;return render(lastView);});next.hidden=true;
   async function render(value) {
+    if(!p.active())return;
+    const version=++renderVersion;
     const carry=handle?.carry?.();handle?.dispose?.();stage.replaceChildren();handle=null;send.disabled=true;
     if(typeof cfg.renderQuestion!=='function'){stage.append(node('p','此關介面尚未備妥，請找老師。'));return;}
     send.textContent=value.question.data?.mode==='photo'?'拍下來傳出去':'送出';
     handle=cfg.renderQuestion(value.question,stage,{changed(){
+      if(!p.active()||version!==renderVersion)return;
       const state=p.client.state();
       send.disabled=!handle?.get||!next.hidden||(!!lastView?.completed||!!lastView?.awaitingTeacher)||state.pending
         ||!!pairAnswer(lastView)&&lastView?.question?.slot===1||state.status==='sending'||state.status==='restart-required'||!!handle.ready&&!handle.ready();
@@ -918,140 +1015,175 @@ export async function mountActivity({client:promise,cfg,now}) {
     send.disabled=!handle?.get||!!pairAnswer(value)&&value.question.slot===1||!!handle.ready&&!handle.ready();
   }
   async function receive(value) {
+    if(!p.active())return;
     if(value.activity!==undefined&&(value.activity!==cfg.week||value.round!==round))return;
     const key=JSON.stringify([value.sid,value.nextSeq,value.completed,value.correct]);
     if(key===viewKey)return;viewKey=key;
+    const current=generation,valid=()=>p.active()&&current===generation&&lastView===value;
     const previous=lastView;lastView=value;
-    if(value.photo&&!handle)await render({...value.photo,photoAnswer:value.photoAnswer});
+    if(value.photo&&!handle){await render({...value.photo,photoAnswer:value.photoAnswer});if(!valid())return;}
     if(value.performance){
-      if(!handle&&value.performance.question)await render({question:value.performance.question});
+      if(!handle&&value.performance.question){await render({question:value.performance.question});if(!valid())return;}
       handle?.feedback?.(value.performance);
     }
-    if(value.awaitingTeacher){handle?.dispose?.();stage.replaceChildren();handle=null;next.hidden=true;send.disabled=true;p.status.textContent='等待老師確認';return;}
-    if(value.completed){if(!value.performance&&!value.photo)stage.replaceChildren();if(previous?.question?.data?.learning)stage.append(node('p',previous.question.data.learning));if(!value.performance&&!value.photo)handle=null;send.disabled=true;p.status.textContent='作答已送達，正在確認有效過關紀錄。';await refresh();return;}
+    if(value.awaitingTeacher){renderVersion++;handle?.dispose?.();stage.replaceChildren();handle=null;next.hidden=true;send.disabled=true;p.status.textContent='等待老師確認';return;}
+    if(value.completed){if(!value.performance&&!value.photo){renderVersion++;handle?.dispose?.();stage.replaceChildren();}if(previous?.question?.data?.learning)stage.append(node('p',previous.question.data.learning));if(!value.performance&&!value.photo)handle=null;send.disabled=true;p.status.textContent='作答已送達，正在確認有效過關紀錄。';await refresh();return;}
     if(value.question.slot===1&&!!pairAnswer(value)){
-      next.hidden=true;await render(value);send.disabled=true;p.status.textContent=value.photoAnswer?'兩張照片成立，正在確認過關。':'第一組成立，正在驗證同一排卡的第二組資料。';
+      next.hidden=true;await render(value);if(!valid())return;send.disabled=true;p.status.textContent=value.photoAnswer?'兩張照片成立，正在確認過關。':'第一組成立，正在驗證同一排卡的第二組資料。';
       continuePair(value);
     }else if(value.correct===true&&value.question.slot===1){if(previous?.question?.data?.learning)stage.append(node('p',previous.question.data.learning));next.hidden=false;send.disabled=true;p.status.textContent='第一組答對，請按「下一組」。';}
     else{
       // 錯答沿用原 renderer 與已填欄位，讓學生只修改錯誤處。
       if(!(value.correct===false&&handle&&previous?.sid===value.sid&&previous.question?.slot===value.question.slot))await render(value);
+      if(!valid())return;
       send.disabled=!handle||!!handle.ready&&!handle.ready();
       p.status.textContent=value.correct===false?(value.feedback||'再修改同一題，不扣分。'):'作答中。';
     }
   }
   function continuePair(value){
-    if(pairTimer)return;
+    if(pairTimer!==null)return;
     const current=generation,scopeRound=round;
     // 下一個事件迴圈再送，讓 client 釋放第一槽鎖；自動重試的回應也走同一路徑。
     pairTimer=setTimeout(async()=>{
       pairTimer=null;
-      if(current!==generation||lastView?.sid!==value.sid||lastView?.completed)return;
-      try{await receive(await p.client.answer(cfg.week,scopeRound,pairAnswer(value)));}
-      catch(e){if(current===generation)p.status.textContent=explain(e);}
+      if(!p.active()||current!==generation||lastView?.sid!==value.sid||lastView?.completed)return;
+      try{const result=await p.client.answer(cfg.week,scopeRound,pairAnswer(value));if(current===generation)await receive(result);}
+      catch(e){if(p.active()&&current===generation)p.status.textContent=activityError(e);}
     },0);
   }
-  function stopPair(){generation++;clearTimeout(pairTimer);pairTimer=null;}
+  function stopPair(){generation++;renderVersion++;read++;clearTimeout(pairTimer);pairTimer=null;}
   async function refresh() {
+    if(!p.active())return;
     const n=++read;summary.replaceChildren();
-    try{const snapshot=await p.client.progress({activities:catalog()});const xp=await xpCore();if(n!==read)return;
+    try{const snapshot=await p.client.progress({activities:catalog()});const xp=await xpCore();if(!p.active()||n!==read)return;
       showGrowth(summary,snapshot,p.client,xp);}
-    catch(e){if(n===read)p.status.textContent=explain(e);}
+    catch(e){if(p.active()&&n===read)p.status.textContent=activityError(e);}
   }
   const start=async(restart=false)=>{
-    stopPair();handle?.dispose?.();stage.replaceChildren();handle=null;viewKey='';next.hidden=true;send.disabled=true;
+    if(!p.active())return;
+    stopPair();const current=generation;handle?.dispose?.();stage.replaceChildren();handle=null;lastView=null;viewKey='';next.hidden=true;send.disabled=true;
     if(cfg.rounds[round]?.managed===false){p.status.textContent='這一關尚待老師確認，請選其他關卡。';return;}
-    try{await receive(await p.client.start(cfg.week,round,{restart}));}catch(e){p.status.textContent=explain(e);}
+    try{const value=await p.client.start(cfg.week,round,{restart});if(current===generation)await receive(value);}catch(e){if(p.active()&&current===generation)p.status.textContent=activityError(e);}
   };
-  for(let i=0;i<cfg.rounds.length;i++)nav.append(button(cfg.rounds[i].name,()=>{round=i;start();}));
+  for(let i=0;i<cfg.rounds.length;i++)nav.append(button(cfg.rounds[i].name,()=>{if(!p.active())return;round=i;return start();}));
   const begin=button('開始這一關',()=>start());
   const restart=button('重新開始',()=>start(true));
-  const retry=button('重試送出',async()=>{try{const values=await p.client.retry();if(values.length)await receive(values.at(-1));}catch(e){p.status.textContent=explain(e);}});
-  const refreshClaims=button('老師已核發，重新確認',async()=>{try{await p.client.refreshClaims();await start(true);}catch(e){p.status.textContent=explain(e);}});
+  const retry=button('重試送出',async()=>{if(!p.active())return;const current=generation;try{const values=await p.client.retry();if(p.active()&&current===generation&&values.length)await receive(values.at(-1));}catch(e){if(p.active()&&current===generation)p.status.textContent=activityError(e);}});
+  const refreshClaims=button('老師已核發，重新確認',async()=>{if(!p.active())return;const current=generation;try{await p.client.refreshClaims();if(p.active()&&current===generation)await start(true);}catch(e){if(p.active()&&current===generation)p.status.textContent=activityError(e);}});
   const practice=button('本機練習／示範',()=>{
-    stopPair();handle?.dispose?.();stage.replaceChildren();send.disabled=true;handle=null;
+    if(!p.active())return;
+    stopPair();handle?.dispose?.();stage.replaceChildren();send.disabled=true;handle=null;lastView=null;viewKey='';next.hidden=true;
     if(typeof cfg.demonstrate==='function')cfg.demonstrate(stage);
     else stage.append(node('p','此活動的練習介面尚未備妥。'));
     p.status.textContent='本機練習／教師示範，不送出成績。';
   });
   p.tools.append(begin,restart,retry,refreshClaims,practice);
   function clearView(){read++;stopPair();handle?.dispose?.();stage.replaceChildren();summary.replaceChildren();handle=null;lastView=null;viewKey='';next.hidden=true;send.disabled=true;}
-  p.client.subscribe(state=>{
+  p.subscribe(p.client,state=>{
     if(!state.profile){clearView();return;}
     p.content.replaceChildren(stage,send,next,summary);
     begin.disabled=restart.disabled=!!state.profile.owner||typeof cfg.renderQuestion!=='function';
     refreshClaims.hidden=!!state.profile.owner;
-    if(state.status==='stale')clearView();
+    if(state.status==='stale'||state.status==='restart-required'&&state.ticketTiming?.state==='expired'&&!state.view)clearView();
     if(['ready','confirmation-pending','teacher-pending'].includes(state.status)&&state.view?.activity===cfg.week&&state.view.round===round)receive(state.view);
   });
-  p.login.replaceChildren();await mountLogin({client:p.client,host:p.login,onLogin:profile=>{
+  p.login.replaceChildren();await mountLogin({client:p.client,host:p.login,active:p.active,onLogin:profile=>{
     p.status.textContent=profile.owner?'教師示範不送成績。':profile.provider==='anonymous'?'訪客識別：'+profile.uid+'；請老師核發後重新確認。':'已登入，請選擇關卡。';
     if(!profile.owner)refresh();
   }});
-  window.addEventListener('pagehide',clearView);
+  p.cleanup(clearView);
   eventsRefresh(p,refresh);
+  return p.dispose;
 }
 // Audit pages are requested explicitly and never enter the grading projection.
-export function mountHistory({client,host,scope}){
+export function mountHistory({client,host,scope,life,explainError=explain}){
   const box=node('section'),rows=node('div'),status=node('p'),kind=node('select');
   kind.setAttribute('aria-label','歷史來源');
   for(const [value,label] of [['formal','正式紀錄'],['legacy','舊站封存']]){const option=node('option',label);option.value=value;kind.append(option);}
   kind.value='formal';let serial=0,next=null,saved=null;
   const clear=()=>{serial++;next=null;saved=null;rows.replaceChildren();status.textContent='';more.hidden=true;client.cancelHistory?.();};
   async function read(advance=false){
+    if(life&&!life.active())return;
     const target={...scope(),kind:kind.value},key=JSON.stringify(target),n=++serial;
     if(!advance||saved!==key){next=null;rows.replaceChildren();}saved=key;
     more.hidden=true;status.textContent='正在查閱歷史…';
-    try{const page=await client.history({...target,after:next});if(n!==serial)return;
-      for(const r of page.records)rows.append(node('p',`活動 ${r.activity}／第 ${r.round+1} 關 · ${r.completedAt||'時間未留存'} · ${r.validity?.state==='effective'?'目前有效':'封存紀錄'}`));
-      next=page.next;more.hidden=next===null;status.textContent='歷史僅供查閱，不會新增採計。';
-    }catch(e){if(n===serial)status.textContent=explain(e);}
+    try{const page=await client.history({...target,after:next});if(life&&!life.active()||n!==serial)return;
+      for(const r of page.records)rows.append(node('p',`活動 ${r.activity}／第 ${r.round+1} 關 · ${r.completedAt||'時間未留存'} · ${page.local?'已存待審，尚未採計':r.validity?.state==='effective'?'目前有效':'封存紀錄'}`));
+      next=page.next;more.hidden=next===null;status.textContent=page.local?'這裡只顯示你這次登入的紀錄，已存待審，尚未採計。':'歷史僅供查閱，不會新增採計。';
+    }catch(e){if((!life||life.active())&&n===serial)status.textContent=explainError(e);}
   }
   const more=button('下一頁',()=>read(true));more.hidden=true;
   box.append(button('查閱歷史',()=>read()),kind,status,rows,more);host.append(box);kind.onchange=clear;
-  client.subscribe(state=>{if(!state.profile||['stale','binding-changed','context-changed'].includes(state.status))clear();});
+  const onState=state=>{if(!state.profile||['stale','binding-changed','context-changed'].includes(state.status))clear();};
+  if(life){life.subscribe(client,onState);life.cleanup(clear);}else client.subscribe(onState);
   return {clear};
 }
 export async function mountTeacher({client:promise}) {
   const p=await setup(promise,'教師紀錄與匯出',{ownerOnly:true});if(!p.client)return;
-  const classKey=node('input');classKey.placeholder='例如 c901';classKey.setAttribute('aria-label','班級代碼');
-  p.tools.append(node('label','班級代碼'),classKey);
-  const subject=node('select');subject.setAttribute('aria-label','查閱歷史的學生');p.tools.append(subject);
-  const history=mountHistory({client:p.client,host:p.tools,scope:()=>({classKey:subject.selectedOptions?.[0]?.dataset.classKey||classKey.value.trim(),subject:subject.value.trim()})});
-  subject.oninput=history.clear;
-  let reading=0;
-  async function refresh(download=false) {
-    const n=++reading;p.content.replaceChildren();
-    try {
-      const snapshots=await teacherSnapshots(p.client,classKey.value.trim(),catalog());
-      const snapshot={people:snapshots.flatMap(s=>(s.people||[]).map(p=>({...p,classKey:s.classKey})))};
-      subject.replaceChildren();for(const person of snapshot.people||[]){const option=node('option',`${person.cls} 班 ${person.seat} 號`);option.value=person.subject;option.dataset.classKey=person.classKey;subject.append(option);}
-      const xp=await xpCore();
-      const tables=snapshots.map(s=>exportRows(s,{project:p.client.project,course:p.client.course,activities:catalog()},xp));
-      const rows=[tables[0][0],...tables.flatMap(t=>t.slice(1))];
-      if(n!==reading||!p.client.state().profile)return;
-      const table=node('table');for(const row of rows){const tr=node('tr');for(const cell of row)tr.append(node('td',String(cell)));table.append(tr);}
-      const scroll=node('div');scroll.style.cssText='max-width:100%;overflow-x:auto';scroll.tabIndex=0;scroll.setAttribute('aria-label','有效紀錄表');scroll.append(table);p.content.append(scroll);
-      p.status.textContent='已確認目前有效紀錄。';
-      if(download){
-        if(typeof XLSX==='undefined')throw new Error('xlsx-unavailable');
-        const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(rows),'有效紀錄');
-        const url=URL.createObjectURL(new Blob([XLSX.write(book,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-        const a=node('a');a.href=url;a.download='YBS_有效紀錄.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-      }
-    }catch(e){if(n===reading){p.content.replaceChildren();p.status.textContent=explain(e);}}
-  }
-  p.tools.append(button('讀取有效紀錄',()=>refresh()),button('重新確認並下載 Excel',()=>refresh(true)));
-  classKey.oninput=()=>{history.clear();reading++;p.content.replaceChildren();p.status.textContent='請重新讀取所選班級。';};
-  p.client.subscribe(state=>{if(!state.profile||state.status==='stale'){reading++;p.content.replaceChildren();}});
-  eventsRefresh(p,()=>{p.content.replaceChildren();p.status.textContent='請重新確認紀錄後匯出。';});
+  return mountTeacherPanel(p,{catalog,xpCore,teacherSnapshots,mountHistory:options=>mountHistory({...options,explainError:explainTeacher}),eventsRefresh,explain:explainTeacher});
 }
 
-export async function teacherSnapshots(client,classKey,activities) {
+export async function teacherSnapshots(client,classKey,activities,{signal}={}) {
+  const current=()=>{if(signal?.aborted)throw Object.assign(new Error('read-superseded'),{code:'read-superseded'});};
+  const read=async key=>{current();const value=await client.progress({teacher:true,classKey:key,activities,...(signal?{signal}:{})});current();return value;};
   // 班級代碼也可能是完整 gate；只有 owner 確認原 gate 不存在才展開分組。
-  try{return [await client.progress({teacher:true,classKey,activities})];}
-  catch(e){if(e.code!=='class-not-found'||client.course!=='115-g9'||!/^c[1-9][0-9]{2}$/.test(classKey))throw e;}
+  try{return [await read(classKey)];}
+  catch(e){
+    current();
+    if(e.code!=='class-not-found'||client.course!=='115-g9'||!/^c[1-9][0-9]{2}$/.test(classKey)){
+      if(/^c[1-9][0-9]{2}_[12]$/.test(classKey))throw Object.assign(new Error(e.message,{cause:e}),{code:e.code,classKey});
+      throw e;
+    }
+  }
   const values=[];
-  for(const key of [classKey+'_1',classKey+'_2'])values.push(await client.progress({teacher:true,classKey:key,activities}));
+  for(const key of [classKey+'_1',classKey+'_2']){
+    try{values.push(await read(key));}
+    catch(e){throw Object.assign(new Error(e.message,{cause:e}),{code:e.code,classKey:key});}
+  }
   return values;
+}
+
+// Owner projection only; no additional API, saved roster, or writable student actions.
+async function mountTeacherGrowth({client:promise}) {
+  let target;try{target=teacherTarget(location.search);}catch{return mountTeacher({client:promise});}
+  const p=growthLayout(target);let reading=0,shownUID;
+  document.body.classList.add('teacher-growth');
+  const teacherStyle=node('style','.teacher-growth :is(p,a,span,small,b,label,button,summary,li,dt,dd,text){font-size:max(17px,1em)}');document.head.append(teacherStyle);
+  p.cleanup(()=>{document.body.classList.remove('teacher-growth');teacherStyle.remove();});
+  const heading=document.body.querySelector('.page-heading h1');
+  heading.textContent=`${target.cls} 班 ${target.seat} 號成長紀錄（唯讀）`;
+  function forgetTarget(){
+    target=null;heading.textContent='學生成長紀錄（唯讀）';resetLoginForms(p.login);
+    const url=new URL(location.href);
+    for(const key of ['classKey','subject','cls','seat'])url.searchParams.delete(key);
+    history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+  }
+  p.$('signin-title').textContent='教師登入後查看學生成長';
+  p.$('signin').querySelector('p').textContent='僅限課程擁有者查閱；這裡不提供學生作答操作。';
+  const back=node('a','← 返回教師紀錄');back.href='/115-g9/teacher/';heading.after(back);
+  try{p.client=await promise;if(!p.active())return p.dispose;}catch(e){p.status.textContent=explainTeacher(e);return p.dispose;}
+  async function refresh(){
+    if(!p.active())return;const n=++reading;p.clear();p.status.textContent='正在確認學生的雲端紀錄…';
+    if(!target){p.status.textContent='請返回教師紀錄重新選擇學生。';return;}
+    try{
+      const activities=growthActivities(),snapshots=await teacherSnapshots(p.client,target.classKey,activities),xp=await xpCore();
+      if(!p.active()||n!==reading||!p.client.state().profile)return;
+      const snapshot=snapshots.find(s=>s.classKey===target.classKey),person=snapshot?.people?.find(v=>v.subject===target.subject&&String(v.cls)===target.cls&&String(v.seat)===target.seat);
+      if(!person)throw Error('student-not-found');
+      // Validate the entire owner projection before selecting a student.
+      exportRows(snapshot,{project:p.client.project,course:p.client.course,activities},xp);
+      const own={...snapshot,records:snapshot.records.filter(r=>r.subject===target.subject)};
+      const result=growth(own,{project:p.client.project,course:p.client.course,subject:target.subject,provider:person.provider,activities},xp);
+      if(result.state!=='confirmed'&&result.reason!=='guest-xp-policy-pending')throw result;
+      p.render(activities,growthJourney(result,activities));p.status.textContent=result.totalXP===null?'訪客紀錄待老師確認；唯讀檢視。':'已確認學生的雲端紀錄；唯讀檢視。';
+    }catch(e){if(p.active()&&n===reading){p.clear();if(['owner-required','reauth-required','login-required','identity-changed'].includes(e.code))forgetTarget();p.status.textContent=explainTeacher(e);}}
+  }
+  p.subscribe(p.client,state=>{const signed=!!state.profile;p.$('signin').hidden=signed;p.logout.hidden=!signed;p.retry.hidden=!signed;
+    if(shownUID&&state.profile?.uid!==shownUID)forgetTarget();
+    if(!signed||state.profile.uid!==shownUID||['stale','binding-changed','context-changed'].includes(state.status)){reading++;p.clear();p.status.textContent='請教師登入並重新確認紀錄。';}shownUID=state.profile?.uid;});
+  p.logout.onclick=async()=>{reading++;p.clear();forgetTarget();try{await p.client.logout();}catch(e){if(p.active())p.status.textContent=explainTeacher(e);}};
+  p.retry.onclick=refresh;
+  await mountLogin({client:p.client,host:p.login,ownerOnly:true,onLogin:refresh,active:p.active});
+  eventsRefresh(p,()=>{reading++;p.clear();p.status.textContent='請重新確認學生紀錄。';});
+  return p.dispose;
 }

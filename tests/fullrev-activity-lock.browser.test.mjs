@@ -27,7 +27,8 @@ test('日期鎖攔截作答；台灣週日邊界恢復開始；owner 示範與�
   return route.fulfill({contentType:path.endsWith('.css')?'text/css':'text/javascript',body:await readFile(new URL('../'+path,import.meta.url))});
  });
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.clock.install({time:new Date(before)});
+ // 固定 Date，避免載入與登入耗時跨過僅差一秒的開放邊界；保留真實計時器。
+ await page.clock.setFixedTime(new Date(before));
  await page.goto(base+'/115-g9/u2-03/');await page.waitForFunction(()=>window.ready);
  const lock=page.locator('#activity-lock');await lock.waitFor({state:'visible'});
  assert.equal(await page.locator('#gate').isVisible(),false);

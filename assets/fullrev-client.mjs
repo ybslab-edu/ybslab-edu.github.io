@@ -1,17 +1,22 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {createAccountSession} from './fullrev-account-session.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {createDFReports} from './fullrev-df.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
-import {validItemHealth} from './fullrev-item-health.mjs?v=bff9ffe7e8410fa994a5ea103b2bf4fe02f4f0f30d61657dbdcf53b487132ea7';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {createAccountSession} from './fullrev-account-session.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {createDFReports} from './fullrev-df.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
+import {validItemHealth} from './fullrev-item-health.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
 const ticketErrors=new Set(['ticket_expired','ticket_invalid','ticket_not_owned','ticket_out_of_order','ticket_attempt_limit',
   'ticket_stale','ticket_replayed','tickets_disabled','ticket_secret_required','ticket_scope_not_supported']);
 const ticketValid=v=>v?.ticketVersion===1&&typeof v.ticket==='string'&&v.ticket.startsWith('ybs-answer-v1.')&&v.ticket.length<=60000;
+const previewKeys=['previewTicketVersion','previewTicket','previewExpiresAt'];
+const hasPreview=v=>previewKeys.some(k=>Object.hasOwn(v,k));
+const previewValid=v=>v.previewTicketVersion===1&&typeof v.previewTicket==='string'
+  &&v.previewTicket.startsWith('ybs-guest-preview-v1.')&&v.previewTicket.length<=60000
+  &&typeof v.previewExpiresAt==='string'&&Number.isFinite(Date.parse(v.previewExpiresAt))&&Date.parse(v.previewExpiresAt)<=workExpiresAt(v);
 const validContext = c => isGuestContext(c) || c && id(c.subject) && /^[\w-]{1,40}$/.test(c.classKey)
   && versions(c.controlVersions) && epochKeys.every((k,i) => int(c[k],i<2?1:0));
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -210,6 +215,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   function restorable(value){
     const entries=Object.entries(value).filter(([key,d])=>inProgress(d)&&validContext(d.context)&&d.uid===profile.uid
+          &&(isGuestContext(d.context)?profile.provider==='anonymous'&&profile.guest?.classKey===d.context.classKey
+            &&profile.guest?.cls===d.context.cls&&profile.guest?.seat===d.context.seat&&!d.ticketMode&&d.ticket===undefined:profile.provider!=='anonymous')
+          &&(!hasPreview(d)||isGuestContext(d.context)&&d.activity===8&&d.round===3&&previewValid(d)
+            &&Date.parse(d.previewExpiresAt)<=now()+WORK_TTL)
           &&(!d.ticketMode||config.answerTickets===true)
           &&d.project===project&&d.course===course&&key===scopeKey(d.activity,d.round)&&int(d.activity,1)&&d.activity<=30
           &&int(d.round)&&d.round<=4&&(!d.pending||['start','answer','resume'].includes(d.pending.op)));
@@ -365,6 +374,11 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       }
       const value=data;active(m);
       if(!value)throw fail('response-invalid');
+      const guest=isGuestContext(d.context),previewAttached=hasPreview(value);
+      if(guest&&(value.ticket!==undefined||value.ticketVersion!==undefined))throw fail('response-invalid');
+      if(previewAttached&&(!guest||profile.provider!=='anonymous'||d.activity!==8||d.round!==3
+        ||value.completed||value.awaitingTeacher||!value.question||!previewValid(value)
+        ||Date.parse(value.previewExpiresAt)<=now()||Date.parse(value.previewExpiresAt)>now()+WORK_TTL))throw fail('response-invalid');
       if(d.ticketMode&&!value.completed&&!value.awaitingTeacher&&!ticketValid(value)
         &&!(pending.op==='start'&&value.ticketVersion===undefined&&value.ticket===undefined))throw fail('response-invalid');
       if(typeof value.completed!=='boolean'||(value.awaitingTeacher===true?value.completed||! /^[\w-]{22}$/.test(value.sid):value.completed ? (isGuestContext(d.context)?!guestCompletion(value):!id(value.resultId))
@@ -377,6 +391,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(ticketValid(value)){d.ticketMode=true;d.ticket=value.ticket;}
       // A pre-existing legacy session keeps its original protocol after opt-in.
       else if(pending.op==='start'){delete d.ticketMode;delete d.ticket;}
+      for(const k of previewKeys){delete d[k];if(previewAttached)d[k]=value[k];}
       if(value.completed||value.awaitingTeacher)delete drafts[scopeKey(d.activity,d.round)];
       const output={activity:d.activity,round:d.round,...clone(value)};
       // 完成回條的有效範圍取自此作答的已驗證 context，不信任回應自帶的欄位。
@@ -670,6 +685,42 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(!validItemHealth(value,{project,course,classKey,activity}))throw fail('health-unconfirmed');return clone(value);
     }finally{clearTimeout(timeout);aborters.delete(controller);}
   }
+  // Preview requests stay outside the answer queue; guest renewal uses the existing resume.
+  async function previewChart(activity,round,operation){
+    const m=mark(),d=drafts[scopeKey(activity,round)],stamp=view&&questionStamp(view);
+    const guest=isGuestContext(d?.context),ticketKey=guest?'previewTicket':'ticket';
+    if(activity!==8||round!==3||profile.owner||!d||d.pending||d.blocked
+      ||!view?.question||view.activity!==activity||view.round!==round||stamp!==d.stamp||workExpiresAt(d)<=now()
+      ||(guest?profile.provider!=='anonymous'||!previewValid(d):profile.provider==='anonymous'||!d.ticketMode||!d.ticket))throw fail("restart-required");
+    // Renew only the guest preview capability through the existing stateful resume.
+    // send preserves input when the returned question stamp is unchanged.
+    if(guest&&Date.parse(d.previewExpiresAt)<=now()){
+      await resume(activity,round);active(m);
+      if(drafts[scopeKey(activity,round)]!==d||d.pending||d.blocked||!view?.question||questionStamp(view)!==stamp
+        ||!previewValid(d)||Date.parse(d.previewExpiresAt)<=now())throw fail('identity-changed');
+    }
+    const ticket=d[ticketKey],datasetToken=view.question.data?.datasetToken,slot=view.question.slot;
+    const preview={schema:1,datasetToken,operation:clone(operation)};
+    if(new TextEncoder().encode(JSON.stringify(preview)).length>8192)throw fail("invalid-answer");
+    const body=JSON.stringify({course,classKey:d.context.classKey,...guestFields(d.context),activity,round,requestId:requestId(),sid:d.sid,slot,ticket,preview});
+    if(new TextEncoder().encode(body).length>70000)throw fail("answer-too-large");
+    const controller=new AbortController();aborters.add(controller);let timeout;
+    try{
+      const bearer=await token(m);active(m);
+      const result=await Promise.race([(async()=>{
+        const response=await fetcher(config.workerOrigin+(guest?"/guest/preview":"/ticket/preview"),{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal,
+          headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body});
+        const value=await response.json();active(m);
+        if(!response.ok)throw fail(value?.error==="rate_limited"?"rate-limited":ticketErrors.has(value?.error)?value.error.replaceAll("_","-"):"connection-failed");
+        return value;
+      })(),new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(fail("request-timeout"));},requestTimeoutMs);}),
+      new Promise((_,reject)=>controller.signal.addEventListener("abort",()=>reject(fail("identity-changed")),{once:true}))]);
+      active(m);
+      if(drafts[scopeKey(activity,round)]!==d||d[ticketKey]!==ticket||d.pending||d.blocked||!view||questionStamp(view)!==stamp)throw fail("identity-changed");
+      if(!result||Object.keys(result).join()!=="code"||!["filter_required","source_invalid","title_invalid","stats_invalid","chart_ready"].includes(result.code))throw fail("response-invalid");
+      return clone(result);
+    }finally{clearTimeout(timeout);aborters.delete(controller);}
+  }
   function saveInput(activity,round,value){
     mark();const d=drafts[scopeKey(activity,round)];
     if(!d||d.pending||d.blocked||!d.stamp||profile.owner||!view?.question||view.activity!==activity||view.round!==round||questionStamp(view)!==d.stamp||!(Date.parse(d.expiresAt)>now()))return false;
@@ -702,7 +753,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       ||!['pub','enc-b2','enc-rv'].every(k=>typeof value.scripts[k]==='string'))throw fail('context-unconfirmed');
     return clone(value.scripts);
   }
-  return Object.freeze({project,course,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,whoami:reports.whoami,submitReport:reports.submitReport,submitManual,dfContent,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,saveInput,loadInput,savedRound,
+  return Object.freeze({project,course,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,whoami:reports.whoami,submitReport:reports.submitReport,submitManual,dfContent,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
     state:()=>({profile:profile&&{...profile},status,snapshot:clone(snapshot),readingRetry,ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});

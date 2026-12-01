@@ -15,7 +15,7 @@ test('browser warm cache → frontend update → reload loads the new client, ru
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
  const dir=await mkdtemp('/tmp/ybs-release-cache-');t.after(()=>rm(dir,{recursive:true,force:true}));
  const source=await snapshotReleaseSource(join(dir,'source'));
- const config={...fixtureConfig,readModelModule:'/assets/fullrev-read-model.mjs'};
+ const config={...fixtureConfig,answerTickets:true,readModelModule:'/assets/fullrev-read-model.mjs'};
  await appendFile(join(source,'assets/fullrev-read-model.mjs'),'\nglobalThis.__syntheticReleaseProbe="old";\n');
  await appendFile(join(source,'assets/shell.css'),'\n:root{--synthetic-release-probe:old}\n');
  const a=await buildSite({output:join(dir,'a'),config,workerSource,source});

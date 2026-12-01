@@ -25,7 +25,8 @@ test('offline dry-runs: identical inputs give identical release/tree; one source
  assert.match(a.releaseId,/^[a-f0-9]{64}$/);assert.equal(a.releaseId,b.releaseId);assert.deepEqual(a.scan,b.scan);
  await appendFile(join(source,'assets/fullrev-read-model.mjs'),'\n// synthetic release change\n');const c=await build('c');
  assert.notEqual(a.releaseId,c.releaseId);assert.notEqual(a.scan.sha256,c.scan.sha256);
- await writeFile(configPath,JSON.stringify({...config,answerTickets:false}));const d=await build('d');
+ // Keep answer tickets enabled for shared U206 while varying a public flag.
+ await writeFile(configPath,JSON.stringify({...config,studentGoogleLogin:true}));const d=await build('d');
  assert.notEqual(c.releaseId,d.releaseId);
  for(const result of [a,b,c,d]){
   const resource=result.scan.resources.find(r=>r.path==='assets/fullrev-read-model.mjs');

@@ -10,7 +10,7 @@ import {scanPrivateAnswers as scanLegacyPrivateAnswers} from '../tools/scan-priv
 import {buildSite} from '../tools/build-fullrev-site.mjs';
 import {config} from './fixtures/fullrev.mjs';
 test('release command always requires private sources even when CI acceptance is skipped',async()=>{
- await assert.rejects(buildSite({output:'/tmp/unused-pr8',config:{...config,readModelModule:'/assets/fullrev-read-model.mjs'}}),/worker_source_required/);
+ await assert.rejects(buildSite({output:'/tmp/unused-pr8',config:{...config,answerTickets:true,readModelModule:'/assets/fullrev-read-model.mjs'}}),/worker_source_required/);
 });
 test('normalized private arrays catch numeric/string elements, whitespace and serialized arrays',()=>{
  const answers=[[17,29,43,61],[7,19],'短答案',37];

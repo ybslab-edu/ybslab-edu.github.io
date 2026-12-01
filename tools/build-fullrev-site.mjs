@@ -11,11 +11,15 @@ import {publicAnswerRemainder} from './public-answer-allowlist.mjs';
 import {checkConfig} from '../assets/fullrev-client.mjs';
 import {fullrevCsp,assertFullrevCsp} from './fullrev-csp.mjs';
 import {versionResources,releaseResources} from './release-resources.mjs';
+import {publicFiles as u206PublicFiles} from './export-dualsite.mjs';
+import {scanU206Public} from './scan-u206-public.mjs';
+import {SheetModel as u206PrivateModel} from '../shared/activities/u2-06/generator-check.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
-// 移除此列後重新建置，即恢復原活動；不影響活動登記、地圖與進度。
-export const OLD_SITE_NOTICES=new Set([
- '115-g9:8',
-]);
+// Only Console changes this after the reviewed policy cutover and the teacher's OPEN.
+export const U206_SHARED_ENABLED=false;
+export const OLD_SITE_NOTICES=new Set(U206_SHARED_ENABLED?[]:['115-g9:8']);
+const u206ReleaseFiles=u206PublicFiles.filter(path=>path.startsWith('shared/'));
+let u206ScanCache;
 const assets=[...PUBLIC_ACTIVITY_ASSETS,'activities.js','activities.json','curriculum.js','fullrev-config.js'];
 // Preserve the existing DF flow; only byte-identical public content is exempt from answer scanning.
 const legacyDFSources={
@@ -43,7 +47,7 @@ async function earlyOpenSource(source=root){
 const copiedPages=['index.html','404.html','map/index.html','about/index.html','115-g9/index.html'];
 const mountedPages={'115-g9/me/index.html':'mountGrowth','115-g9/teacher/index.html':'mountTeacher','115-g9/teacher/report/index.html':'mountTeacher'};
 const extraPages=Object.keys(legacyDFSources).concat('assets/legacy-df/config.js');
-export const releasePaths=()=>[...assets.map(a=>'assets/'+a),...copiedPages,...Object.keys(mountedPages),...extraPages,...new Set([...MANAGED_ACTIVITIES,...BATCH8].filter(a=>a.course!=='115-df').map(a=>a.file)),...Array.from({length:30},(_,i)=>`115-g9/w${String(i+1).padStart(2,'0')}/index.html`),'.nojekyll'].sort();
+export const releasePaths=()=>[...assets.map(a=>'assets/'+a),...u206ReleaseFiles,...copiedPages,...Object.keys(mountedPages),...extraPages,...new Set([...MANAGED_ACTIVITIES,...BATCH8].filter(a=>a.course!=='115-df').map(a=>a.file)),...Array.from({length:30},(_,i)=>`115-g9/w${String(i+1).padStart(2,'0')}/index.html`),'.nojekyll'].sort();
 const csp=(html,config)=>html.replace(/(http-equiv="Content-Security-Policy" content=")([^"]+)(")/,(_,a,value,z)=>a+fullrevCsp(value,config)+z);
 const shell=(policy,title,body)=>`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><title>${title}｜YBS Lab</title><link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/shell.css"></head><body>${body}</body></html>`;
 const scripts=['curriculum.js','activities.js','fullrev-config.js','login.js','vendor/xlsx-0.20.3.full.min.js'].map(a=>`<script src="/assets/${a}"></script>`).join('');
@@ -87,10 +91,27 @@ export async function scanRelease({output,workerSource},testAcceptedHits){
   }
   if(file.path==='assets/legacy-df/config.js'&&file.bytes.toString('utf8')!==legacyDFConfig)throw Error('release_legacy_df_config');
  }
- // Exempt only pinned bytes already public at gh-pages 3f132ee. New teacher code is scanned.
- const scanned=text.map(file=>({...file,bytes:publicAnswerRemainder(file.path,file.bytes)}));
- const all=scanned.map(t=>t.bytes.toString('utf8')).join('\n');
- for(const {path,bytes} of scanned){
+ // F1's public projection contains complete choices, empty control arrays and wire
+ // limits, which the legacy bank-literal scanner cannot distinguish from answers.
+ // Require exact canonical bytes AND F1's criterion/derived-value scan, with no
+ // path-only exemption or accepted-hit addition. Release glue stays in both scans.
+ for(const path of u206PublicFiles){
+  const canonical=versionResources(path,await readFile(join(root,path),'utf8'),releaseId,pinned);
+  if(text.find(f=>f.path===path)?.bytes.toString('utf8')!==canonical)throw Error('release_u206_canonical_drift:'+path);
+ }
+ const u206Key=digest(Buffer.from(text.filter(f=>u206PublicFiles.includes(f.path)).map(f=>f.bytes.toString('utf8')).join('\n')));
+ if(u206ScanCache?.key!==u206Key){
+  const instances=Array.from({length:4},(_,round)=>Array.from({length:32},(_,k)=>u206PrivateModel.generate(round,7001+k))).flat();
+  const result=await scanU206Public(output,instances,u206PrivateModel,{paths:u206PublicFiles});
+  if(result.leaks||result.instances!==128||result.files!==u206PublicFiles.length||!result.calls)throw Error('release_u206_public_leak');
+  u206ScanCache={key:u206Key,result};
+ }
+ const u206Public=u206ScanCache.result;
+ // Other exemptions are pinned bytes already public at gh-pages 3f132ee.
+ const checked=text.map(file=>({...file,bytes:publicAnswerRemainder(file.path,file.bytes)}));
+ const scanned=checked.map(file=>u206PublicFiles.includes(file.path)?{...file,bytes:Buffer.alloc(0)}:file);
+ const all=checked.map(t=>t.bytes.toString('utf8')).join('\n');
+ for(const {path,bytes} of checked){
   const legacy=Object.hasOwn(legacyDFSources,path);
   // 瀏覽器固定時鐘只能存在 tests；拒絕測試控制碼混入正式腳本或 HTML。
   if(/\b(?:setFixedTime|__YBS_TEST_CLOCK__|clock\.(?:install|setSystemTime))\b|\bDate\.now\s*=(?!=)|\b(?:window|globalThis)\.Date\s*=(?!=)/.test(bytes.toString('utf8')))throw Error('release_test_clock:'+path);
@@ -118,7 +139,7 @@ export async function scanRelease({output,workerSource},testAcceptedHits){
   function scan(value){if(typeof value==='string'&&value.length>100){
    if(all.includes(value))throw Error('release_private_material');
    if(/^(?:H4sI|data:[^,]+;base64,)/.test(value)){const data=Buffer.from(value.replace(/^data:[^,]+;base64,/,''),'base64');
-    if(data.length>64&&scanned.some(file=>file.bytes.includes(data)))throw Error('release_private_binary_material');}
+    if(data.length>64&&checked.some(file=>file.bytes.includes(data)))throw Error('release_private_binary_material');}
   }
    if(value&&typeof value==='object')for(const v of Object.values(value))scan(v);}
   scan(materials);
@@ -129,10 +150,12 @@ export async function scanRelease({output,workerSource},testAcceptedHits){
  catch(error){if(error.scan)error.scan={files:found.length,privateCases:cases,releaseId,...error.scan};throw error;}
  const sha256=createHash('sha256');for(const f of text.sort((a,b)=>a.path.localeCompare(b.path))){sha256.update(f.path+'\0');sha256.update(f.bytes);}
  const resources=releaseResources(text,{releaseId,readModelModule:config.readModelModule,pinned});
- return {files:found.length,privateCases:cases,...answerScan,sha256:sha256.digest('hex'),releaseId,resources};
+ return {files:found.length,privateCases:cases,...answerScan,u206Public,sha256:sha256.digest('hex'),releaseId,resources};
 }
-export async function buildSite({output,config,workerSource,source=root},testAcceptedHits){
+export async function buildSite({output,config,workerSource,source=root,u206Shared=U206_SHARED_ENABLED},testAcceptedHits){
  releaseConfig(config);
+ if(typeof u206Shared!=='boolean')throw Error('release_u206_flag_invalid');
+ if(u206Shared&&config.answerTickets!==true)throw Error('release_u206_answer_tickets_required');
  // Validate mandatory private-source dependency before writing anything.
  if(!workerSource)throw Error('worker_source_required_for_release_scan');
  // Keep the public contract's object fields before answerTickets so the existing
@@ -141,6 +164,7 @@ export async function buildSite({output,config,workerSource,source=root},testAcc
  config=Object.fromEntries(['enabled','firebase','workerOrigin','readModelModule','courses','studentGoogleLogin','answerTickets']
   .filter(key=>Object.hasOwn(publicConfig,key)).map(key=>[key,canonical(publicConfig[key])]));
  const result=await buildBatches({output,config,source,courses:['115-g9']});
+ for(const file of u206ReleaseFiles){await mkdir(dirname(join(output,file)),{recursive:true});await copyFile(join(source,file),join(output,file));}
  if(result.rounds!==121||result.activities!==30)throw Error('release_coverage_incomplete');
  // 新外框不載入舊遮罩與通行碼；僅帶入同一份公開 OPEN 清單。
  const configPath=join(output,'assets/fullrev-config.js');
@@ -151,7 +175,11 @@ export async function buildSite({output,config,workerSource,source=root},testAcc
  for(const page of releasePaths().filter(p=>/^115-g9\/w[0-9]+\/index.html$/.test(p)))await write(page,csp(await readFile(join(output,page),'utf8'),config));
  for(const page of copiedPages)await write(page,csp(await readFile(join(source,page),'utf8'),config));
  const policy=(await readFile(join(output,'115-g9/u1-01/index.html'),'utf8')).match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
- for(const a of MANAGED_ACTIVITIES.filter(a=>OLD_SITE_NOTICES.has(`${a.course||'115-g9'}:${a.activity}`))){
+ for(const a of MANAGED_ACTIVITIES.filter(a=>(a.course||'115-g9')==='115-g9'&&a.activity===8)){
+  if(u206Shared){
+   await write(a.file,shell(policy,a.title,scripts+`<script>YBS.mountActivity({week:8,course:'115-g9',title:${JSON.stringify(a.title)},sharedU206:true});</script>`).replace('<link rel="stylesheet" href="/assets/shell.css">','').replace('</head>','<link rel="stylesheet" href="/assets/fullrev-shell.css"><link rel="stylesheet" href="/shared/activity-shell.css"><link rel="stylesheet" href="/shared/activities/u2-06/activity.css"></head>'));
+   continue;
+  }
   const href='/ybs-old/'+a.file.replace(/index\.html$/,'');
   await write(a.file,shell(policy,a.title,`<div class="wrap"><header class="top"><div class="header-bar"><a class="header-back" href="/map/">回學習地圖</a></div><h1>${a.title}</h1></header><main class="panel" aria-labelledby="notice-title"><h2 id="notice-title">這週的 u2-06 請到舊站完成</h2><p>請按下方按鈕，到舊站繼續作答。</p><div class="btns"><a class="btn primary" href="${href}">前往舊站 u2-06</a></div></main></div>`));
  }

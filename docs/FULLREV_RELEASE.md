@@ -34,8 +34,19 @@ node tools/release-offline-gate.mjs verify --worker /path/to/fixed-classscore/wo
   --front-commit FRONT_SHA40 --worker-commit WORKER_SHA40 --evidence /tmp/ybs-offline-NEW/evidence.json
 ```
 
-入口按順序執行既有 Worker `cutover/test.sh` 全部 tests、前端 `tests/*.test.mjs`（序列，包含四項必要私有來源驗收）、兩份 DF CJS 及 `tools/dev/check-pages.py` 全站 mock 回歸。Worker wrapper 沿用既有共用鎖；執行時不要併跑其他重測試。前端與 mock 回歸也在離線網路命名空間執行，HTTP 只 bind loopback。清除 CI／測試跳過開關，只用合成資料；缺件或任何必要測項 skip／todo／失敗均無通過證據。舊站教師通行碼解鎖是原腳本明示的選用項，本入口不提供 secret，僅此項列未驗，不作發布功能通過聲明。ClassScore 的整站品質 gate、審查、正式部署與人工冒煙仍照營運手冊另外驗收。
+入口按順序執行既有 Worker `cutover/test.sh` 全部 tests、前端 `tests/*.test.mjs`（序列，包含四項必要私有來源驗收）、兩份 DF CJS 及 `tools/dev/check-pages.py` 全站 mock 回歸。Worker wrapper 沿用既有共用鎖；其餘階段各自使用同一 `~/.cache/ybs-heavy-test.lock`，避免巢狀取鎖；不要在入口外再持有該鎖。前端與 mock 回歸也在離線網路命名空間執行，HTTP 只 bind loopback。清除 CI／測試跳過開關，只用合成資料；缺件或任何必要測項 skip／todo／失敗均無通過證據。舊站教師通行碼解鎖是原腳本明示的選用項，本入口不提供 secret，僅此項列未驗，不作發布功能通過聲明。ClassScore 的整站品質 gate、審查、正式部署與人工冒煙仍照營運手冊另外驗收。
 
 每次使用全新輸出目錄，保留 `evidence.json`、`isolation.log`、各階段完整 log、exit code 與測試統計。證據記錄前端／Worker commit 及固定程式、測試、gate 的 SHA-256 指紋；不讀 Git 或 credential。commit 標籤由操作者提供，發布器再以相同固定 commit 的 archive 實際內容核對，不能把任意 checkout 的通過證據套上另一版。測試中來源有變也會失敗。隔離失敗或套件未完成時只留下 failed 證據；未執行階段不得視為通過。
 
 Console 發布器的 dry-run 與 apply 都必填 `--offline-evidence /tmp/ybs-offline-NEW/evidence.json`，在建置與 stage 前驗證兩個固定來源及原始 log，並將證據與完整 log 複製至該次發布目錄重驗；缺跑、failed、缺紀錄或版本不同即拒絕。SHA 或來源有更新須重跑；公開 CI 通過只能代表不依賴私有來源的驗收通過，不能取代此 gate 或發布核准。
+
+### u2-06 共用版候選（F2）
+
+`tools/build-fullrev-site.mjs` 的單一旗標 `U206_SHARED_ENABLED` 預設 `false`，所有一般建置仍產生舊站告示。
+C1/C2 相容版本、回補／政策切換、老師親輸 OPEN 及正式啟用驗收齊備後，Console 才把該旗標改為 `true`，以既有發布器重新建置／驗收／發布；公開設定必須已開啟 `answerTickets`。
+回退將同一旗標設回 `false`，重新建置／驗收／發布告示；前端回退不會修改政策、紀錄或 XP，後端回退另依 cutover runbook。
+直接呼叫 `buildSite({u206Shared:true,...})` 僅供本機候選驗收，不能代替上述啟用相依；合併 F2 不會切換旗標。
+離線 gate 必跑 F2 單元／瀏覽器套件：以 `u206Shared:false/true` 分別建置告示與啟用產物，驗告示無登入／作答／Worker 請求，以及共用版四關、三種寬度、v4 作答票、草稿／第一組還原與有效 XP；另不傳參數建置，核對整樹摘要及瀏覽器行為確實依目前旗標選擇。兩狀態在同一次 gate 都必須通過，缺任一套件或必要測項略過即拒絕。
+通用 121 關瀏覽器套件明傳 `u206Shared:false`，保留原 renderer 與告示的所有既有斷言；啟用共用版由上述必要 F2 套件驗收。其他整站建置 fixture 開啟 `answerTickets`，故 OPEN 時只改來源旗標即可重跑相同 gate，無須修改測試或公開設定契約。
+共用模組必須與 canonical 逐位元組相符（扣除統一資源版本），並通過 F1 公開值／判準掃描；其他新增接線仍由既有新舊答案 scanner 並跑，沒有新增放行項。
+C1 現有 `/ticket/preview` 僅接受非匿名作答票；班座訪客無法完成第 4 關製圖，正式啟用前須由 Console 處理這項相容性缺口。

@@ -11,7 +11,7 @@ test('release CSP permits gapi script, auth iframe and token/Worker fetches offl
  if(workerCISkip){t.skip(workerCISkip);return;}
  assert.ok(workerSource,'本機 CSP 驗收需設定 YBS_WORKER_SOURCE');
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
- const config={...fixtureConfig,readModelModule:'/assets/fullrev-read-model.mjs'};
+ const config={...fixtureConfig,answerTickets:true,readModelModule:'/assets/fullrev-read-model.mjs'};
  const dir=await mkdtemp(join(tmpdir(),'ybs-csp-browser-')),output=join(dir,'site');
  t.after(()=>rm(dir,{recursive:true,force:true}));
  await buildSite({output,config,workerSource});

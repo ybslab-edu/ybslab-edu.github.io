@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {closeSync,lstatSync,mkdirSync,openSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {dirname,join,relative,resolve,sep} from 'node:path';
+import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
@@ -10,6 +11,12 @@ const schema='ybs-release-offline-v1';
 const frontPaths=['assets','shared','115-g9','115-df','map','about','tests','tools','scripts','index.html','404.html'];
 // Code only: never walk the Worker repo, env files, cutover state or credentials.
 export const workerPaths=['src','tests','scripts','cutover','package.json'];
+export const mandatoryFrontSuites=[
+  'fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs',
+  'dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs',
+  'fullrev-u206-release.test.mjs','fullrev-u206-release.browser.test.mjs',
+  'fullrev-activity-consistency.browser.test.mjs','fullrev-batch1.browser.test.mjs'
+];
 const ids=['worker-tests','front-tests','df-report','df-teacher-cloud','mock-pages'];
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const fail=message=>{throw Error(message);};
@@ -93,7 +100,7 @@ sys.exit(code)
 export function gatePlan(front,worker){
   const suites=directory=>readdirSync(join(directory,'tests')).filter(s=>s.endsWith('.test.mjs')).sort().map(s=>'tests/'+s);
   const frontSuites=suites(front),workerSuites=suites(worker);
-  for(const file of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs','dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs']){
+  for(const file of mandatoryFrontSuites){
     if(!frontSuites.includes('tests/'+file))fail('gate_missing_mandatory_suite');
   }
   if(!workerSuites.length)fail('gate_missing_worker_suites');
@@ -137,9 +144,10 @@ export function runGate({front=root,worker,frontCommit,workerCommit,out},runner=
       let result;
       try{
         // The Worker wrapper already isolates and locks its emulator run.
+        // Serialize the other stages on that same lock without nesting locks.
         const frontStage=step.id==='front-tests';
-        const command=step.id==='worker-tests'?step.command:'bwrap';
-        const args=step.id==='worker-tests'?step.args:['--unshare-net','--ro-bind','/','/','--tmpfs','/tmp','--ro-bind',front,front,'--ro-bind',worker,worker,'--dev','/dev','--proc','/proc',...(frontStage?['--bind',shots,shots]:[]),'--chdir',step.cwd,'--',step.command,...step.args];
+        const command=step.id==='worker-tests'?step.command:'flock';
+        const args=step.id==='worker-tests'?step.args:[join(env.HOME||homedir(),'.cache/ybs-heavy-test.lock'),'bwrap','--unshare-net','--ro-bind','/','/','--tmpfs','/tmp','--ro-bind',front,front,'--ro-bind',worker,worker,'--dev','/dev','--proc','/proc',...(frontStage?['--bind',shots,shots]:[]),'--chdir',step.cwd,'--',step.command,...step.args];
         result=runner(command,args,{cwd:step.cwd,env:frontStage?{...env,YBS_TEST_SHOT_DIR:shots}:env,stdio:['ignore',fd,fd]});
       }finally{closeSync(fd);}
       const log=regular(logPath);

@@ -6,11 +6,14 @@ import {readFile,mkdtemp,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildSite,OLD_SITE_NOTICES} from '../tools/build-fullrev-site.mjs';
+import {buildSite} from '../tools/build-fullrev-site.mjs';
 import {MANAGED_ACTIVITIES,BATCH8,ROUND_COPY} from '../assets/fullrev-activities.mjs';
 import {config} from './fixtures/fullrev.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 let browser,server,base,dir,output,current,modules,shots;
+// This suite retains the pre-cutover renderer and notice contract; the
+// mandatory F2 release suite covers both states with the real v4 Worker.
+const u206Shared=false,OLD_SITE_NOTICES=new Set(['115-g9:8']);
 // 全關卡驗收固定在最後一堂課之後；只改瀏覽器 Date，保留真實計時器與正式週次鎖。
 const allActivitiesOpenAt=new Date('2027-07-01T00:00:00+08:00');
 before(async()=>{
@@ -22,7 +25,7 @@ before(async()=>{
     load('src/formal/index.mjs'),load('src/memory-adapter.mjs'),load('src/formal/read-model.mjs'),load('tests/pr6-fixtures.mjs'),load('tests/formal-fixtures.mjs'),load('tests/fixtures.mjs')]);
   const {volunteerCheck}=await load('src/formal/volunteer-questions.mjs');
   modules={createFormalWorker,MemoryFirestore,formalPath,batchData,privateAnswer,ENV,CLASS_HINTS,password,paths,EPOCH,ORIGIN,volunteerCheck};
-  dir=await mkdtemp(join(tmpdir(),'ybs-pr6-browser-'));output=join(dir,'public');await buildSite({output,config:{...config,readModelModule:'/assets/fullrev-read-model.mjs'},workerSource});
+  dir=await mkdtemp(join(tmpdir(),'ybs-pr6-browser-'));output=join(dir,'public');await buildSite({output,config:{...config,answerTickets:true,readModelModule:'/assets/fullrev-read-model.mjs'},workerSource,u206Shared});
   server=createServer(async(req,res)=>{
     try {
       const path=new URL(req.url,'http://localhost').pathname;

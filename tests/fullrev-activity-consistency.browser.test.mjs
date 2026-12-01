@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {workerSource,workerCISkip} from './helpers/worker-source.mjs';
-import {buildSite,releasePaths,OLD_SITE_NOTICES} from '../tools/build-fullrev-site.mjs';
+import {buildSite,releasePaths} from '../tools/build-fullrev-site.mjs';
 import {MANAGED_ACTIVITIES,ROUND_COPY} from '../assets/fullrev-activities.mjs';
 import {config} from './fixtures/fullrev.mjs';
 
@@ -14,6 +14,9 @@ import {config} from './fixtures/fullrev.mjs';
 // 不讀 Git ref、不連 Firebase/Worker；Google Fonts 回空 CSS，固定驗證系統備援字型。
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const base='http://127.0.0.1:8765';
+// Preserve every legacy-renderer/notice assertion. The mandatory F2 release
+// suite separately checks both build states and the shared v4 teaching UI.
+const u206Shared=false,OLD_SITE_NOTICES=new Set(['115-g9:8']);
 const exceptions={
  '115-g9/u2-03/index.html':{rounds:5,reason:'二進位燈牌有五個教學步驟，保留五關與等寬單列 B 版按鍵。'},
  '115-g9/u2-06/index.html':{mode:'form-volunteer-sheet-v2',reason:'四關工作單使用獨立副本及操作紀錄；表格可在容器內橫捲，頁面仍不得溢出。'}
@@ -53,7 +56,7 @@ before(async()=>{
   }
  }
  const dir=await mkdtemp(join(tmpdir(),'ybs-activity-consistency-'));output=join(dir,'public');
- await buildSite({output,config:{...config,readModelModule:'/assets/fullrev-read-model.mjs'},workerSource});
+ await buildSite({output,config:{...config,answerTickets:true,readModelModule:'/assets/fullrev-read-model.mjs'},workerSource,u206Shared});
  browser=await chromium.launch({headless:true});
 });
 after(async()=>{await browser?.close();});

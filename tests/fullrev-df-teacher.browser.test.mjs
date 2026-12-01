@@ -12,7 +12,7 @@ test('DF release preserves old Firebase owner login, roster and report queries',
  assert.ok(workerSource,'本機 DF 教師驗收需設定 YBS_WORKER_SOURCE');
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
  const dir=await mkdtemp(join(tmpdir(),'ybs-pr8-df-teacher-')),output=join(dir,'public');let server,browser,page;const errors=[];
- const config={...fixtureConfig,readModelModule:'/assets/fullrev-read-model.mjs'},calls=[];
+ const config={...fixtureConfig,answerTickets:true,readModelModule:'/assets/fullrev-read-model.mjs'},calls=[];
  try{
   await buildSite({output,config,workerSource});
   server=createServer(async(req,res)=>{try{

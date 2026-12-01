@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,writeFileSync,writeSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {acceptance,gatePlan,runGate,sourceVersion,verifyEvidence,workerPaths} from '../tools/release-offline-gate.mjs';
+import {homedir} from 'node:os';
+import {acceptance,gatePlan,runGate,sourceVersion,verifyEvidence,workerPaths,mandatoryFrontSuites} from '../tools/release-offline-gate.mjs';
 
 const frontCommit='a'.repeat(40),workerCommit='b'.repeat(40);
 const tap='# tests 2\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
@@ -12,7 +13,7 @@ function fixture(){
   const put=(base,path,value='synthetic')=>{const file=join(base,path);mkdirSync(join(file,'..'),{recursive:true});writeFileSync(file,value);};
   for(const p of ['assets','shared','115-g9','115-df','map','about','tests','tools','scripts'])put(front,p+'/fixture.mjs');
   for(const p of ['index.html','404.html'])put(front,p);
-  for(const p of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs','dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs'])put(front,'tests/'+p);
+  for(const p of mandatoryFrontSuites)put(front,'tests/'+p);
   for(const p of workerPaths)put(worker,p==='package.json'?p:p+'/fixture.mjs');
   put(worker,'tests/formal-answer-ticket.test.mjs');
   const options={front,worker,frontCommit,workerCommit,out:join(dir,'gate')};
@@ -36,10 +37,18 @@ test('single entry runs every required stage and verifies version-bound evidence
   assert.equal(plan[0].command,'bash');assert.ok(plan[0].args.some(s=>s.endsWith('cutover/test.sh')));
   for(const p of plan.slice(1,4))assert.ok(p.args.includes('--test-reporter=tap'));
   for(const p of ['dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs'])assert.ok(plan[1].args.includes('tests/'+p));
+  for(const p of ['fullrev-u206-release.test.mjs','fullrev-u206-release.browser.test.mjs','fullrev-activity-consistency.browser.test.mjs','fullrev-batch1.browser.test.mjs'])assert.ok(plan[1].args.includes('tests/'+p));
   assert.throws(()=>runGate(f.options,f.runner),/EEXIST/);
 });
 test('both dualsite parity suites are mandatory and cannot disappear from release acceptance',()=>{
   for(const name of ['dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs']){
+    const f=fixture(),file=join(f.options.front,'tests',name);
+    renameSync(file,file+'.unavailable');
+    assert.throws(()=>gatePlan(f.options.front,f.options.worker),/gate_missing_mandatory_suite/);
+  }
+});
+test('both F2 build states and the legacy renderer suites cannot disappear from release acceptance',()=>{
+  for(const name of ['fullrev-u206-release.test.mjs','fullrev-u206-release.browser.test.mjs','fullrev-activity-consistency.browser.test.mjs','fullrev-batch1.browser.test.mjs']){
     const f=fixture(),file=join(f.options.front,'tests',name);
     renameSync(file,file+'.unavailable');
     assert.throws(()=>gatePlan(f.options.front,f.options.worker),/gate_missing_mandatory_suite/);
@@ -69,8 +78,8 @@ test('frontend mounts only fresh screenshots writable, keeps sources and evidenc
     assert.equal(call.env.YBS_TEST_SHOT_DIR,frontend?shots:undefined);
     assert.equal(call.env.YBS_SOURCE,f.options.front);assert.equal(call.env.YBS_TEST_REQUIRE_ALL,'1');
     if(i===0){assert.equal(call.command,step.command);assert.deepEqual(call.args,step.args);continue;}
-    assert.equal(call.command,'bwrap');
-    assert.deepEqual(call.args,['--unshare-net','--ro-bind','/','/','--tmpfs','/tmp',
+    assert.equal(call.command,'flock');
+    assert.deepEqual(call.args,[join(process.env.HOME||homedir(),'.cache/ybs-heavy-test.lock'),'bwrap','--unshare-net','--ro-bind','/','/','--tmpfs','/tmp',
       '--ro-bind',f.options.front,f.options.front,'--ro-bind',f.options.worker,f.options.worker,
       '--dev','/dev','--proc','/proc',...(frontend?['--bind',shots,shots]:[]),
       '--chdir',step.cwd,'--',step.command,...step.args]);
@@ -82,13 +91,13 @@ test('screenshot mount failure stops without fallback and leaves evidence that v
     assert.throws(()=>runGate(f.options,(command,args,opts)=>{
       calls.push(command);
       if(opts.env.YBS_TEST_SHOT_DIR){
-        assert.equal(command,'bwrap');assert.ok(args.includes('--bind'));
+        assert.equal(command,'flock');assert.ok(args.includes('--bind'));
         writeSync(opts.stdio[1],'synthetic screenshot mount denied\n');
         return {status:exitCode,error:exitCode===null?new Error('synthetic spawn failure'):undefined};
       }
       return f.runner(command,args,opts);
     }),/gate_command_failed:front-tests/);
-    assert.deepEqual(calls,['bwrap','bash','bwrap']);
+    assert.deepEqual(calls,['bwrap','bash','flock']);
     const evidence=join(f.options.out,'evidence.json'),record=JSON.parse(readFileSync(evidence));
     assert.equal(record.status,'failed');assert.equal(record.error,'gate_command_failed:front-tests');
     assert.deepEqual(record.steps.map(s=>[s.id,s.exitCode]),[['worker-tests',0],['front-tests',exitCode]]);

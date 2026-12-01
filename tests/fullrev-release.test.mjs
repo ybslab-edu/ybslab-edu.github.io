@@ -13,7 +13,7 @@ import {buildSite,scanRelease,releasePaths} from '../tools/build-fullrev-site.mj
 import {config as fixtureConfig} from './fixtures/fullrev.mjs';
 import {createReadModel} from '../assets/fullrev-read-model.mjs';
 import {readAcceptedHits} from '../tools/scan-private-answers.mjs';
-import {runGate,verifyEvidence,workerPaths} from '../tools/release-offline-gate.mjs';
+import {runGate,verifyEvidence,workerPaths,mandatoryFrontSuites} from '../tools/release-offline-gate.mjs';
 const config={...fixtureConfig,answerTickets:true,courses:['115-g9'],readModelModule:'/assets/fullrev-read-model.mjs'};
 test('PR8 mandatory full-tree release gate: 121 g9 rounds; DF and public warmups remain unchanged',async t=>{
  if(workerCISkip){t.skip(workerCISkip);return;}
@@ -220,7 +220,7 @@ test('synthetic changed acceptance list invalidates prior offline evidence throu
  const put=async(base,path,bytes='synthetic')=>{const file=join(base,path);await mkdir(join(file,'..'),{recursive:true});await writeFile(file,bytes);};
  for(const path of ['assets','shared','115-g9','115-df','map','about','tests','tools','scripts'])await put(front,path+'/fixture.mjs');
  for(const path of ['index.html','404.html'])await put(front,path);
- for(const name of ['fullrev-answer-scan.test.mjs','fullrev-release.test.mjs','fullrev-csp.browser.test.mjs','fullrev-df-teacher.browser.test.mjs','dualsite-u206-parity.test.mjs','dualsite-u206-parity.browser.test.mjs'])await put(front,'tests/'+name);
+ for(const name of mandatoryFrontSuites)await put(front,'tests/'+name);
  for(const path of workerPaths)await put(worker,path==='package.json'?path:path+'/fixture.mjs');
  await put(worker,'tests/fixture.test.mjs');
  const listPath='tools/scan-accepted-hits.json',original=await readAcceptedHits();await put(front,listPath,original);

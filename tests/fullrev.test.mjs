@@ -13,6 +13,83 @@ const xp=context.xp, options={project:config.firebase.projectId,course:'115-g9',
 const storageKey='ybs:fullrev:'+config.firebase.projectId+':115-g9';
 const savedDrafts=h=>JSON.parse(h.storage.getItem(storageKey)).drafts;
 
+const previewOperation={op:'chart',filter:null,stats:['','',''],source:'',title:''};
+async function guestPreviewHarness(){
+  const h=await harness({answerTickets:true,noModel:true});let serial=0,expiry=opened+864e5+60000;
+  const reply=(slot=0)=>response(slot,{previewTicketVersion:1,previewTicket:'ybs-guest-preview-v1.synthetic-'+(++serial),
+    previewExpiresAt:new Date(expiry).toISOString(),question:{slot,data:{datasetToken:String(slot).repeat(22)}}});
+  const routing=(url,init)=>{
+    if(url.endsWith('/guest/context'))return Response.json({schemaVersion:1,sourceProject:config.firebase.projectId,...JSON.parse(init.body),
+      configVersion:1,unitEpoch:0,roundEpoch:0,classUnitEpoch:0,controlVersions:controls},{headers:{'cache-control':'no-store'}});
+    return Response.json(reply());
+  };
+  h.state.hints={};h.state.fetcher=routing;await h.client.login('guest',{cls:'901',seat:1});await h.client.start(8,3);
+  return {...h,reply,routing,renew:()=>{expiry+=60000;}};
+}
+test('訪客第四關獨立保存預覽票、五碼只走 guest/preview，作答與續作不帶票',async()=>{
+  const h=await guestPreviewHarness(),d=savedDrafts(h)['8:3'];
+  assert.equal(d.ticketMode,undefined);assert.equal(d.ticket,undefined);assert.equal(d.previewTicketVersion,1);
+  for(const code of ['filter_required','source_invalid','title_invalid','stats_invalid','chart_ready']){
+    h.state.fetcher=()=>Response.json({code});const before=JSON.stringify([...h.shared.map]),timers=h.timers.length;
+    assert.equal((await h.client.previewChart(8,3,previewOperation)).code,code);
+    const r=h.requests.at(-1);assert.ok(r.url.endsWith('/guest/preview'));
+    assert.deepEqual(Object.keys(r.body).sort(),['course','classKey','cls','seat','activity','round','requestId','sid','slot','ticket','preview'].sort());
+    assert.equal(r.body.cls,'901');assert.equal(r.body.seat,1);assert.ok(r.body.ticket===d.previewTicket);
+    assert.equal(h.client.state().pending,false);assert.equal(h.timers.length,timers);assert.equal(JSON.stringify([...h.shared.map]),before);
+  }
+  h.state.fetcher=()=>Response.json(h.reply(1));await h.client.answer(8,3,{});
+  assert.ok(h.requests.at(-1).url.endsWith('/guest/answer'));assert.equal(h.requests.at(-1).body.ticket,undefined);
+  assert.ok(savedDrafts(h)['8:3'].previewTicket!==d.previewTicket);
+  await h.client.resume(8,3);assert.ok(h.requests.at(-1).url.endsWith('/guest/resume'));assert.equal(h.requests.at(-1).body.ticket,undefined);
+});
+test('訪客預覽到期經 resume 換票，保留 sid、輸入及重整草稿，不 restart',async()=>{
+  const h=await guestPreviewHarness();assert.equal(h.client.saveInput(8,3,{synthetic:'draft'}),true);
+  const old=savedDrafts(h)['8:3'].previewTicket;h.advance(60001);h.renew();
+  h.state.fetcher=(url,init)=>url.endsWith('/guest/preview')?Response.json({code:'chart_ready'}):h.routing(url,init);
+  const count=h.requests.length;await h.client.previewChart(8,3,previewOperation);
+  assert.deepEqual(h.requests.slice(count).map(r=>new URL(r.url).pathname),['/guest/resume','/guest/preview']);
+  assert.equal(h.requests[count].body.ticket,undefined);assert.ok(h.requests.at(-1).body.ticket!==old);
+  assert.deepEqual(h.client.loadInput(8,3),{synthetic:'draft'});assert.equal(h.requests.at(-1).body.sid,'s'.repeat(22));
+  const restored=h.reopen();await restored.restore();await restored.start(8,3);
+  assert.deepEqual(restored.loadInput(8,3),{synthetic:'draft'});await restored.previewChart(8,3,previewOperation);
+  assert.equal(h.requests.filter(r=>r.url.endsWith('/guest/start')).length,1);
+  await restored.logout();assert.equal(h.storage.length,0);assert.equal(h.shared.length,1);
+});
+test('訪客預覽限流、離線與遲到回應不進作答重試或覆寫下一組',async()=>{
+  const h=await guestPreviewHarness();
+  for(const status of [429,503]){
+    const before=JSON.stringify([...h.shared.map]),timers=h.timers.length;
+    h.state.fetcher=()=>Response.json({error:status===429?'rate_limited':'unavailable'},{status});
+    await assert.rejects(h.client.previewChart(8,3,previewOperation),{code:status===429?'rate-limited':'connection-failed'});
+    assert.equal(h.client.state().pending,false);assert.equal(h.timers.length,timers);assert.equal(JSON.stringify([...h.shared.map]),before);
+  }
+  h.state.fetcher=()=>{throw Error('synthetic-offline');};await assert.rejects(h.client.previewChart(8,3,previewOperation));
+  assert.equal(h.client.state().pending,false);
+  let release;h.state.fetcher=()=>new Promise(r=>release=()=>r(Response.json({code:'chart_ready'})));
+  const preview=h.client.previewChart(8,3,previewOperation);await new Promise(r=>setImmediate(r));
+  h.state.fetcher=()=>Response.json(h.reply(1));await h.client.answer(8,3,{});release();await assert.rejects(preview,{code:'identity-changed'});
+  h.state.fetcher=()=>new Promise(r=>release=()=>r(Response.json({code:'chart_ready'})));
+  const late=h.client.previewChart(8,3,previewOperation);const checked=assert.rejects(late,{code:'identity-changed'});
+  await new Promise(r=>setImmediate(r));await h.client.logout();release();await checked;
+});
+test('預覽草稿與回應驗證拒絕錯前綴、版本、大小、期限及正式／匿名身分混用',async()=>{
+  const mutations=[v=>v.previewTicketVersion=2,v=>v.previewTicket='ybs-answer-v1.synthetic',
+    v=>v.previewTicket='ybs-guest-preview-v1.'+'x'.repeat(60000),v=>v.previewExpiresAt='invalid',
+    v=>v.previewExpiresAt='2027-01-01T00:00:00Z',v=>delete v.previewTicketVersion,v=>v.ticket='ybs-answer-v1.synthetic'];
+  for(const mutate of mutations){
+    const h=await guestPreviewHarness(),v=h.reply();mutate(v);h.state.fetcher=()=>Response.json(v);
+    await assert.rejects(h.client.resume(8,3),{code:'pending'});
+    const k=await guestPreviewHarness(),saved=JSON.parse(k.storage.getItem(storageKey));mutate(saved.drafts['8:3']);k.storage.setItem(storageKey,JSON.stringify(saved));
+    const restored=k.reopen();await restored.restore();assert.equal(restored.savedRound(8),undefined);
+  }
+  const h=await guestPreviewHarness(),saved=JSON.parse(h.storage.getItem(storageKey));
+  h.closePage();const formal=await harness({restoredProvider:'password',shared:h.shared,storage:h.storage});
+  await formal.client.restore();assert.equal(formal.client.savedRound(8),undefined);
+  await assert.rejects(formal.client.previewChart(8,3,previewOperation),{code:'restart-required'});
+  const k=await harness({answerTickets:true});await k.login();k.state.fetcher=()=>Response.json({...response(),...saved.drafts['8:3']});
+  await assert.rejects(k.client.start(8,3),{code:'pending'});
+});
+
 test('Worker 儲存額度不足：保留原待送、停止自動重試，手動成功後清除原因',async()=>{
   const h=await harness();await h.login();await h.client.start(5,0);
   h.state.fetcher=async()=>Response.json({error:'storage_quota'},{status:503,headers:{'retry-after':'60'}});
@@ -458,8 +535,7 @@ for(const phase of ['fetch','json'])test(`換人後遲到的 ${phase} 例外仍�
 });
 test('重新整理僅還原同 UID／身分標記的草稿，題面由 resume 重新授權',async()=>{
   const h=await harness();await h.login();await h.client.start(5,0);
-  const {createClient}=await import('../assets/fullrev-client.mjs');
-  const restored=createClient({config,session:async()=>h.session,storage:h.storage,shared:h.shared,events:null,requestId:()=> 'restore-request',fetcher:async(url)=>{
+  const restored=h.reopen({events:null,requestId:()=> 'restore-request',fetcher:async(url)=>{
     assert.equal(url,config.workerOrigin+'/resume');return Response.json(response());}});
   await restored.restore();await restored.resume(5,0);
   h.auth.currentUser.uid='different';await assert.rejects(restored.resume(5,0),{code:'identity-changed'});

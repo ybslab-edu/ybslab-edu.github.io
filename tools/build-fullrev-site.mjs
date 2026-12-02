@@ -16,7 +16,7 @@ import {scanU206Public} from './scan-u206-public.mjs';
 import {SheetModel as u206PrivateModel} from '../shared/activities/u2-06/generator-check.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 // Only Console changes this after the reviewed policy cutover and the teacher's OPEN.
-export const U206_SHARED_ENABLED=false;
+export const U206_SHARED_ENABLED=true;
 export const OLD_SITE_NOTICES=new Set(U206_SHARED_ENABLED?[]:['115-g9:8']);
 const u206ReleaseFiles=u206PublicFiles.filter(path=>path.startsWith('shared/'));
 let u206ScanCache;

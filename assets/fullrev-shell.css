@@ -28,6 +28,8 @@
 .fullrev-activity .ybs-password-toggle{position:absolute;right:3px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:80px;min-height:44px;padding:4px 4px 4px 26px;font:inherit;font-size:var(--text-min,17px);border:0;border-radius:0;background:transparent;color:var(--text);box-shadow:none;cursor:pointer}
 .fullrev-activity .tlogin{margin-top:12px;text-align:center}
 .fullrev-activity .tlogin summary{font-size:var(--text-min,17px);color:var(--dim);cursor:pointer;text-decoration:underline}
+.fullrev-activity [data-login-card="true"] .tlogin summary.linkbtn{color:var(--text);list-style:none;margin:0}
+.fullrev-activity [data-login-card="true"] summary.linkbtn::-webkit-details-marker{display:none}
 .fullrev-activity .tlogin .linkbtn{display:block;margin:12px auto}
 .fullrev-activity #activity-tools{font-size:var(--text-min,17px)}
 .fullrev-activity #activity-tools button{display:block;margin-block:10px}

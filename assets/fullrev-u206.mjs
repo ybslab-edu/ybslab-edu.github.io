@@ -31,7 +31,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
  const problem=error=>say(client?.state().profile?.owner?explainTeacher(error):explain(error,{...client?.state(),answerState:client?.state().pending?'saved':app?.handle?'page':undefined}));
  function clear(){
   generation++;read++;app?.dispose();app=null;confirmed=null;readWork=null;identity='';wasPending=false;
-  main.replaceChildren();main.hidden=true;gate.hidden=false;login.hidden=false;identityBox.hidden=true;
+  header.parentElement.hidden=true;main.replaceChildren();main.hidden=true;gate.hidden=false;login.hidden=false;identityBox.hidden=true;
   $('xp-header').hidden=true;resetLoginForms(login);closeAccount();
  }
  function blocked(){
@@ -96,7 +96,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
   if(blocked())return;
   const id=state.profile.uid+':'+state.profile.provider+':'+!!state.profile.owner;
   if(id!==identity){
-   clear();identity=id;round=0;
+   clear();header.parentElement.hidden=false;identity=id;round=0;
    const saved=client.savedRound?.(8);try{const n=saved??Number(sessionStorage.getItem(roundKey()));if(Number.isInteger(n)&&n>=0&&n<4)round=n;}catch{}
    $('who').textContent=state.profile.owner?'教師模式':state.profile.guest?state.profile.guest.cls+' 班 '+state.profile.guest.seat+' 號（待審）':'已登入';
    $('account-name').textContent=$('who').textContent;

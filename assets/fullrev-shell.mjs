@@ -1,9 +1,9 @@
-import {answerValidation} from './fullrev-answer-ui.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';
-import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';
-import {mountHintExample} from './fullrev-student-support.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';
+import {answerValidation} from './fullrev-answer-ui.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {mountHintExample} from './fullrev-student-support.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
 // 共用活動外框：正式題庫與判分由 Worker 管理；公開暖身只供不上傳的複習。
-import {growth,int,versions,sameVersions} from './fullrev-progress.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';
-import {WORK_TTL} from './fullrev-work-store.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';
+import {growth,int,versions,sameVersions} from './fullrev-progress.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {WORK_TTL} from './fullrev-work-store.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
 
 export function roundAccess(index,{owner=false,completed=[]}={}){
  const locked=!owner&&index>0&&!completed.includes(index-1);
@@ -26,7 +26,7 @@ export function createFocusRefresh(refresh,{now=Date.now,intervalMs=60000}={}){
  run.touch=()=>{last=now();};
  run.reset=()=>{last=-Infinity;inflight=null;};return run;
 }
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
 // 短版題與原活動關卡分離；不引用過關、成績或上傳介面。
 function warmupRandom(rnd) {
   if (typeof rnd !== 'function') throw new TypeError('暖身 rnd 必須是函式');
@@ -196,6 +196,7 @@ export function questionHints(question) {
  return {direction:d.hint||direction,steps:d.guide||steps};
 }
 export async function mountStudentLogin({client,host,onLogin,explain,explainTeacher=explain,active=()=>true}){
+ const loginCard=host.dataset.loginCard==='true';
  const form=node('form');form.className='ybs-login';form.autocomplete='off';
  form.innerHTML=`<label>帳號<input name="account" inputmode="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="cgjh＋學號"></label><div><label for="activity-password">密碼</label><div class="ybs-password"><input id="activity-password" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="cgjh＋身分證字號"><input type="button" class="ybs-password-toggle" value="顯示" aria-label="顯示密碼" aria-pressed="false" aria-controls="activity-password"><svg class="ybs-password-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></div></div><button type="submit" class="btn primary">登入</button>`;
  const account=form.querySelector('[name="account"]'),password=form.querySelector('[name="password"]'),submit=form.querySelector('button'),toggle=form.querySelector('.ybs-password-toggle');
@@ -209,12 +210,17 @@ export async function mountStudentLogin({client,host,onLogin,explain,explainTeac
   finally{if(active()){actions.forEach(b=>b.disabled=false);submit.textContent='登入';}}
  }
  form.onsubmit=e=>{e.preventDefault();return run('password');};
- for(const [label,kind] of [...(client.studentGoogleLogin===true?[['學生 Google 登入','google']]:[]),['教師 Google 登入','owner']]){const b=node('button',label);b.type='button';b.className='linkbtn';if(kind==='owner')b.dataset.teacherLogin='';b.onclick=()=>run(kind);actions.push(b);secondary.append(b);}
- host.append(form,error,secondary);
- if(client.course==='115-g9')mountGuestLogin({host,login:value=>run('guest',value),disabled:()=>submit.disabled});
+ for(const [label,kind] of [...(client.studentGoogleLogin===true?[['學生 Google 登入','google']]:[]),[loginCard?'教師登入':'教師 Google 登入','owner']]){const b=node('button',label);b.type='button';b.className='linkbtn';if(kind==='owner')b.dataset.teacherLogin='';b.onclick=()=>run(kind);actions.push(b);secondary.append(b);}
+ host.append(form,error);
+ if(!loginCard)host.append(secondary);
+ if(client.course==='115-g9'){
+  const guest=mountGuestLogin({host,login:value=>run('guest',value),disabled:()=>submit.disabled});
+  if(loginCard){const summary=guest.details.querySelector('summary');summary.textContent='訪客登入';summary.className='linkbtn';guest.details.style.borderTop='0';}
+ }
+ if(loginCard)host.append(secondary);
 }
 export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,now=Date.now}){
- if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05';document.head.append(css);}
+ if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';document.head.append(css);}
  const activity=typeof ACTIVITIES==='undefined'?null:ACTIVITIES.find(a=>a.course===cfg.course&&a.week===cfg.week);
  const courseClosed=()=>typeof COURSES!=='undefined'&&COURSES.some(c=>c.id===cfg.course&&!c.open);
  // OPEN 由舊站共用清單提供；日期與台灣週日邊界沿用 activities.js。
@@ -222,7 +228,13 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const week=cfg.termWeek??(activity&&typeof termWeekOf==='function'?termWeekOf(activity):null);
  const info=()=>cfg.rounds[round];
  const gate=node('section');gate.className='gate fullrev-activity';gate.id='gate';
- const login=node('div');login.id='g-gbtn';gate.append(login);
+ // 僅共用 u2-06 登入頁使用卡片入口；其他活動沿用原介面。
+ const loginCard=cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8;
+ if(loginCard){
+  const back=node('a','← YBS Lab');back.href='../../';back.className='linkbtn';back.style.alignSelf='flex-start';
+  const title=node('h1',week?`第 ${week} 週｜${cfg.title}`:cfg.title);gate.append(back,title);
+ }
+ const login=node('div');login.id='g-gbtn';if(loginCard)login.dataset.loginCard='true';gate.append(login);
  const identityBox=node('div');identityBox.id='g-who';identityBox.hidden=true;identityBox.innerHTML='<p id="g-whotext" aria-live="polite"></p><div class="btns" style="justify-content:center"><button type="button" class="btn" id="g-notme">不是我</button><button type="button" class="btn primary" id="g-isme" hidden>對，開始</button></div>';gate.append(identityBox);
  const main=node('div');main.className='wrap fullrev-activity'+(cfg.course==='115-g9'&&cfg.week===8?' fullrev-sheet-activity':'');main.id='main';main.hidden=true;
  main.innerHTML=`<header class="top" id="activity-header"><div class="header-bar"><a href="../../" class="header-back">← YBS Lab</a><div class="header-account"><aside class="xp-header" id="xp-header" hidden aria-live="polite"><a href="../me/" title="查看我的成長紀錄"><b id="xp-level">成長紀錄</b><span class="xp-wide xp-separator" aria-hidden="true"> · </span><span class="xp-wide xp-mono" id="xp-total"></span></a></aside><details class="account" id="account"><summary id="account-toggle" aria-label="帳號選單"><span class="account-avatar" id="account-avatar" aria-hidden="true">生</span><span class="account-name" id="account-name">尚未登入</span></summary><div class="account-menu"><div class="account-info"><b id="who">尚未登入</b><p id="account-info">請先登入或填班級座號。</p></div><div id="xp-detail"><progress id="xp-progress" max="1" value="0" aria-label="升級進度" hidden></progress><span class="small" id="xp-next"></span></div><a class="account-action" id="account-growth" href="../me/">成長紀錄</a><button class="account-action" id="b-swap" type="button">不是我？換人</button><button class="account-action" id="b-logout" type="button">登出</button></div></details></div></div><div class="activity-week" id="activity-week"></div><h1 id="activity-title"></h1><p class="activity-subtitle" id="activity-subtitle" aria-live="polite"></p><nav class="rounds" id="rounds" aria-label="關卡"></nav><p id="round-unlock-hint" class="small" hidden>完成目前關卡後解鎖下一關</p><span class="upload-status" aria-live="polite"><span class="sync" id="sync" hidden></span><button class="sync warn" id="b-retry" type="button" hidden>重試上傳</button></span><details id="activity-tools"><summary class="linkbtn">活動工具</summary></details></header><section class="sec" id="task-instructions"><h2 class="sec-h"><span class="num">1</span>任務說明</h2><div class="order" id="says" aria-live="polite"></div></section><section class="sec"><div id="original-work"><p class="round-status" id="round-status" aria-live="polite" aria-atomic="true"></p><div class="work-heading"><h2 class="sec-h"><span class="num">2</span>動手做</h2><button class="btn" id="b-hint" type="button" title="先試著送出一次，就能看提示。" disabled>我需要提示</button></div><p id="draft-notice" class="small" role="status" aria-live="polite"></p><div id="stage"></div><p id="unsent-notice" class="small" role="status" aria-live="polite" style="font-size:17px" hidden>這題還沒送出，換電腦前先按送出</p><div class="btns"><span id="send-control" class="send-control" role="group" aria-label="送出"><button class="btn primary" id="b-send" type="button" aria-describedby="send-hint" disabled>送出</button></span><span class="small" id="answer-status" aria-live="polite" aria-atomic="true">作答中</span><span class="streak" id="streak"></span><span class="small" id="send-hint" role="status" aria-live="polite" aria-atomic="true"></span><a id="quota-old" class="linkbtn" href="/ybs-old/" hidden>改用舊站</a></div><section class="verdict" id="verdict" hidden aria-live="polite"></section></div><aside class="hint-ladder" id="hint-ladder" aria-label="提示階梯"><div id="hint-content" aria-live="polite" aria-atomic="true"></div></aside></section><footer class="foot">© 2026 YBS Lab　<a href="../../about/#h-rights" style="color:inherit">保留所有權利，未經同意請勿轉載或改作</a></footer>`;
@@ -232,7 +244,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  lock.innerHTML=`<div><h1>這個活動還沒開放</h1><p>請回到 YBS Lab 首頁，做老師這週指定的活動。</p><p><a href="/">← 回 YBS Lab 首頁</a></p><p class="activity-unlock"><button type="button" class="linkbtn">教師解鎖</button></p></div>`;
  lock.querySelector('h1').textContent=courseClosed()?'本學年未開設這門課':'這個活動還沒開放';
  lock.hidden=!scheduleLocked();gate.hidden=!lock.hidden;
- const header=main.querySelector('header'),headerWrap=node('div');headerWrap.className='wrap shell-header-wrap fullrev-activity';headerWrap.append(header);
+ const header=main.querySelector('header'),headerWrap=node('div');headerWrap.className='wrap shell-header-wrap fullrev-activity';headerWrap.append(header);headerWrap.hidden=loginCard;
  document.body.replaceChildren(headerWrap,gate,main,lock);
  const $=id=>header.querySelector('#'+id)||main.querySelector('#'+id),status=$('sync'),send=$('b-send'),verdict=$('verdict'),stage=$('stage'),nav=$('rounds');
  $('activity-title').textContent=cfg.title;
@@ -242,7 +254,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const closeAccount=(focus=false)=>{account.open=false;if(focus)toggle.focus();};
  document.body.addEventListener('keydown',e=>{if(e.key==='Escape'&&account.open){e.preventDefault();closeAccount(true);}});
  document.body.addEventListener('click',e=>{if(!account.contains(e.target))closeAccount();});
- if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount});
+ if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount});
  para(main.querySelector('.foot'),'你要先完成這一關，再前往下一關。你可以回看已完成的關卡；想重做時，請按「再做一次」。').className='small';
  let client;try{client=await promise;}catch(e){para(login,explain(e));return;}
  let round=0,handle=null,last=null,key='',mode='loading',sentValue='',submitted=false,hint=0,identity='',revision=0,read=0,starting=false,reading=false,snapshot=null,result=null,before=null,lastLearning='',pairTimer=null,refreshWork=null,roundWork=Promise.resolve();

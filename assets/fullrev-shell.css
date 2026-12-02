@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05');
+@import url('./fullrev-volunteer-sheet.css?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -28,6 +28,8 @@
 .fullrev-activity .ybs-password-toggle{position:absolute;right:3px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:80px;min-height:44px;padding:4px 4px 4px 26px;font:inherit;font-size:var(--text-min,17px);border:0;border-radius:0;background:transparent;color:var(--text);box-shadow:none;cursor:pointer}
 .fullrev-activity .tlogin{margin-top:12px;text-align:center}
 .fullrev-activity .tlogin summary{font-size:var(--text-min,17px);color:var(--dim);cursor:pointer;text-decoration:underline}
+.fullrev-activity [data-login-card="true"] .tlogin summary.linkbtn{color:var(--text);list-style:none;margin:0}
+.fullrev-activity [data-login-card="true"] summary.linkbtn::-webkit-details-marker{display:none}
 .fullrev-activity .tlogin .linkbtn{display:block;margin:12px auto}
 .fullrev-activity #activity-tools{font-size:var(--text-min,17px)}
 .fullrev-activity #activity-tools button{display:block;margin-block:10px}

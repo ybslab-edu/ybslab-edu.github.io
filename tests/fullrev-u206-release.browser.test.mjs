@@ -3,12 +3,13 @@ import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {isDeepStrictEqual} from 'node:util';
 import {createServer} from 'node:http';
-import {readFile,mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {readFile,mkdtemp,rm,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {buildSite,U206_SHARED_ENABLED,scanRelease} from '../tools/build-fullrev-site.mjs';
 import {config} from './fixtures/fullrev.mjs';
+import {SheetModel as Q,projectInstance} from '../shared/activities/u2-06/generator-check.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 let browser,server,base,dir,output,noticeOutput,selectedOutput,current,m;
 before(async()=>{
@@ -57,9 +58,9 @@ before(async()=>{
    import {createReadModel} from '/assets/fullrev-read-model.mjs';
    export async function createBrowserClient(){
     const guest=${!!current.guest};
-    const restoredProvider=sessionStorage.getItem('ybs:fullrev:'+config.firebase.projectId+':115-g9')?(guest?'anonymous':'password'):undefined;
+    const restoredProvider=sessionStorage.getItem('ybs:fullrev:'+config.firebase.projectId+':115-g9')?(guest?'anonymous':${!!current.owner}?'google.com':'password'):undefined;
     const h=await harness({shared:localStorage,storage:sessionStorage,events:window,restoredProvider});
-    h.state.uid=guest?'fake-guest':'fake-uid-a';h.state.owner=false;h.state.hints=guest?{}:{'115-g9':'synthetic-class'};if(restoredProvider)h.auth.currentUser.uid=h.state.uid;
+    h.state.uid=guest?'fake-guest':'fake-uid-a';h.state.owner=${!!current.owner};h.state.hints=guest?{}:{'115-g9':'synthetic-class'};if(restoredProvider)h.auth.currentUser.uid=h.state.uid;
     let clock=${current.h.now()+Date.now()-current.openedAt},at=performance.now();
     const now=()=>Math.floor(clock+performance.now()-at);
     window.advancePreviewClock=ms=>{clock+=ms;};
@@ -69,7 +70,9 @@ before(async()=>{
     };
     const readModel=createReadModel({session,project:config.firebase.projectId,course:'115-g9',workerOrigin:config.workerOrigin,fetcher});
     const client=createClient({config:{...config,answerTickets:true},session,now,readModel,shared:localStorage,storage:sessionStorage,events:window,requestId:()=>crypto.randomUUID(),fetcher});
-    window.testClient=client;return client;
+    const teacherFixture=${JSON.stringify({question:{data:projectInstance(Q.generate(0,7),'t'.repeat(22))},solution:{answer:Q.solution(Q.generate(0,7)),notes:['合成教師示範']}})};
+    const exposed=${!!current.owner}?{...client,teacherQuestion:async()=>structuredClone(teacherFixture)}:client;
+    window.testClient=exposed;return exposed;
    }`);
   if(path==='/assets/fullrev-client-core.mjs')return res.writeHead(200,{'content-type':'text/javascript'}).end(await readFile(new URL('../assets/fullrev-client.mjs',import.meta.url)));
   if(path==='/tests/fixtures/fullrev.mjs')return res.writeHead(200,{'content-type':'text/javascript'}).end((await readFile(new URL('./fixtures/fullrev.mjs',import.meta.url),'utf8')).replace('../../assets/fullrev-client.mjs','/assets/fullrev-client-core.mjs'));
@@ -84,7 +87,7 @@ before(async()=>{
  browser=await chromium.launch({headless:true});
 });
 after(async()=>{await browser?.close();if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}if(dir)await rm(dir,{recursive:true,force:true});});
-async function open(t,width=360,prefix='',guest=false){
+async function open(t,width=360,prefix='',guest=false,owner=false){
  const h=await m.setup(undefined,{banks:{[m.key]:m.bundle}});for(const [p,d]of Object.entries(await m.batchData(h.now())))h.db.seed(p,d);
  h.db.pathValidator=guest?m.guestPath:m.readPath;
  if(guest){
@@ -95,16 +98,43 @@ async function open(t,width=360,prefix='',guest=false){
  const content={schemaVersion:1,activity:8,contentVersion:'u206-parity-v4',rendererType:'ybs-v1',data:{title:'合成活動',instruction:'合成教學流程'}};
  content.contentHash=await m.contentDigest(content);h.db.seed(m.paths.content(8,'u206-parity-v4'),content);
  h.change(m.paths.global,g=>Object.assign(g.activities[8],{configVersion:3,contentVersion:'u206-parity-v4',contentHash:content.contentHash,graderVersion:m.key.slice(2)}));
- current={h,guest,openedAt:Date.now(),worker:h.freshWorker({...m.ticketEnv,FIREBASE_PROJECT_ID:config.firebase.projectId,YBS_PROJECT_ID:config.firebase.projectId}),requests:[],errors:[]};
+ current={h,guest,owner,openedAt:Date.now(),worker:h.freshWorker({...m.ticketEnv,FIREBASE_PROJECT_ID:config.firebase.projectId,YBS_PROJECT_ID:config.firebase.projectId}),requests:[],errors:[]};
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});t.after(()=>context.close());
  await context.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
  const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>current.errors.push(e.message));
  await page.clock.setFixedTime(new Date('2027-07-01T00:00:00+08:00'));await page.goto(base+prefix+'/115-g9/u2-06/');
- if(guest){await page.getByText('登入不了？用班級＋座號',{exact:true}).click();await page.locator('[name="cls"]').fill('901');await page.locator('[name="seat"]').fill('1');await page.getByRole('button',{name:'用班級＋座號開始',exact:true}).click();}
+ await page.locator('#gate .ybs-login').first().waitFor();
+ assert.equal(await page.locator('#account-header').isVisible(),false);
+ assert.equal(await page.locator('#activity-tools').isVisible(),false);
+ assert.equal(await page.locator('#gate > a').getAttribute('href'),'../../');
+ assert.equal(await page.locator('#gate > h1').innerText(),'第 14 週｜志工回覆整理所');
+ const guestLink=page.locator('#gate summary');
+ assert.deepEqual(await guestLink.evaluate(el=>{
+  const style=getComputedStyle(el),teacher=getComputedStyle(document.querySelector('[data-teacher-login]'));
+  return {marker:style.listStyleType,color:style.color===teacher.color,underline:style.textDecorationLine===teacher.textDecorationLine};
+ }),{marker:'none',color:true,underline:true});
+ await guestLink.focus();await page.keyboard.press('Enter');
+ assert.equal(await page.locator('#gate details').evaluate(el=>el.open),true);
+ assert.equal(await page.locator('#gate [name="cls"]').isVisible(),true);
+ await page.keyboard.press('Enter');
+ assert.equal(await page.locator('#gate details').evaluate(el=>el.open),false);
+ await page.getByLabel('帳號',{exact:true}).focus();
+ await loginCardShot(page,'new','logged-out',width);
+ if(owner){await page.getByRole('button',{name:'教師登入',exact:true}).click();}
+ else if(guest){await page.getByText('訪客登入',{exact:true}).click();await page.locator('[name="cls"]').fill('901');await page.locator('[name="seat"]').fill('1');await page.getByRole('button',{name:'用班級＋座號開始',exact:true}).click();}
  else{await page.getByLabel('帳號',{exact:true}).fill('9990001');await page.getByLabel('密碼',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'登入',exact:true}).click();}
- if(!guest){await page.locator('#g-isme:not([hidden])').waitFor();assert.equal(current.requests.some(r=>r.op==='ticket/start'),false);await page.locator('#g-isme').click();}
- await page.locator('.u206-sheet').waitFor();
+ if(!guest&&!owner){await page.locator('#g-isme:not([hidden])').waitFor();assert.equal(current.requests.some(r=>r.op==='ticket/start'),false);await page.locator('#g-isme').click();}
+ await page.locator(owner?'#tbar':'.u206-sheet').waitFor();
+ assert.equal(await page.locator('#account-header').isVisible(),true);
+ assert.equal(await page.locator('#activity-tools').isVisible(),true);
+ await loginCardShot(page,'new',owner?'teacher':guest?'guest':'student',width);
  return page;
+}
+
+async function loginCardShot(page,site,state,width){
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scrolling');
+ const dir=process.env.YBS_LOGINCARD_SHOTS;
+ if(dir&&[360,1280].includes(width)){await mkdir(dir,{recursive:true});await page.screenshot({path:join(dir,`${site}-${state}-${width}.png`),fullPage:true});}
 }
 async function activity(page){await page.waitForFunction(async()=>!!(await window.releaseMounted).activity);}
 async function fill(page){
@@ -197,7 +227,7 @@ test('F2 real client + C1 v4: preview, isolated hint, wrong answer, retry, draft
  }
  assert.match(await page.locator('#sync').innerText(),/已上傳/);assert.match(await page.locator('#xp-total').innerText(),/XP/);assert.equal(await page.locator('#rounds button.passed').count(),1);
  assert.equal([...current.h.db.docs.keys()].filter(p=>p.includes('/validatedResults/')).length,1);
- assert.deepEqual(current.errors,[]);await page.locator('#account-toggle').click();await page.locator('#b-logout').click();assert.equal(await page.locator('.u206-sheet').count(),0);assert.equal(await page.locator('#xp-header').isVisible(),false);
+ assert.deepEqual(current.errors,[]);await page.locator('#account-toggle').click();await page.locator('#b-logout').click();assert.equal(await page.locator('.u206-sheet').count(),0);assert.equal(await page.locator('#account-header').isVisible(),false);assert.equal(await page.locator('#activity-tools').isVisible(),false);assert.equal(await page.locator('#xp-header').isVisible(),false);
 });
 test('F2 guest fourth round: five preview codes, renewal, reload, second group, isolation and pending completion',{timeout:180000},async t=>{
  if(!workerSource){t.skip(workerSkip);return;}
@@ -247,6 +277,28 @@ test('F2 guest fourth round: five preview codes, renewal, reload, second group, 
  assert.equal([...current.h.db.docs.keys()].filter(p=>p.includes('/validatedResults/')).length,0);
  assert.equal(await page.evaluate(()=>Object.values(JSON.parse(sessionStorage.getItem('ybs:fullrev:'+testClient.project+':115-g9')).drafts).length),0);
  assert.equal(current.requests.some(r=>r.op.startsWith('ticket/')),false);assert.deepEqual(current.errors,[]);
- await page.locator('#account-toggle').click();await page.locator('#b-logout').click();assert.equal(await page.locator('.u206-sheet').count(),0);
+ await page.locator('#account-toggle').click();await page.locator('#b-logout').click();assert.equal(await page.locator('.u206-sheet').count(),0);assert.equal(await page.locator('#account-header').isVisible(),false);assert.equal(await page.locator('#activity-tools').isVisible(),false);
  assert.equal(await page.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)].some(k=>/work:/.test(k))),false);
+});
+
+test('u2-06 login card restores chrome for guest and teacher at 360/1280, then hides it on logout',async t=>{
+ if(!workerSource){t.skip(workerSkip);return;}
+ for(const width of [360,1280])for(const owner of [false,true]){
+  const page=await open(t,width,'',!owner,owner);
+  assert.equal(await page.locator('#rounds').isVisible(),true);
+  await page.reload();
+  await page.locator(owner?'#tbar':'.u206-sheet').waitFor();
+  assert.equal(await page.locator('#account-header').isVisible(),true);
+  assert.equal(await page.locator('#activity-tools').isVisible(),true);
+  assert.equal(await page.locator('#rounds').isVisible(),true);
+  await page.locator('#account-toggle').click();await page.locator('#b-logout').click();
+  await page.locator('#gate .ybs-login').first().waitFor();
+  assert.equal(await page.locator('#account-header').isVisible(),false);
+  assert.equal(await page.locator('#activity-tools').isVisible(),false);
+  await page.reload();await page.locator('#gate .ybs-login').first().waitFor();
+  assert.equal(await page.locator('#account-header').isVisible(),false);
+  assert.equal(await page.locator('#activity-tools').isVisible(),false);
+  assert.equal(await page.locator('#gate summary').innerText(),'訪客登入');
+  assert.equal(await page.locator('#gate summary').evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('[data-teacher-login]'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
+ }
 });

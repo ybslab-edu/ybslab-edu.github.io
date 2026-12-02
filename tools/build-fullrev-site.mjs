@@ -32,7 +32,7 @@ const legacyDFHashes={
  "115-df/teacher/index.html": "77142454e9e5548112e45116d504819717c248bcf28ad1a74ad799a2497635b5",
  "assets/legacy-df/login.js": "c45cd6a0ba7db67312f0fee3519f22956bbf86e76e38d6783bd5ed4d24f89882",
  "assets/teacher.js": "c18c458e687f884db51984a9b4ef32829af251eabe4623a07fb0b62055cb5108",
- "assets/lock.js": "1de7d0d8ed42804600019a026cc50093c89e6cff858af5e1a3a5afefad0bf828",
+ "assets/lock.js": "d89262b7f81dc0f1a582310ce08674e0ce0e07800cf77a8ab0a38f681dc0d1a8",
  "assets/df-teacher-cloud.js": "f0773cb1fb757491e2ccf0a9dd129c2d21a019ae97e8856be767998d11e8a217"
 };
 const legacyDFConfig="const YBS_FULLREV_CONFIG=Object.freeze({enabled:false});\n";

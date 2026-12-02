@@ -1,7 +1,7 @@
-import {chartSnapshot,sameSnapshot,applyChartPreview,chartMessages} from "./preview.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb";
+import {chartSnapshot,sameSnapshot,applyChartPreview,chartMessages} from "./preview.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05";
 // Canonical extraction: ybs-old a38519a, 115-g9/u2-06/index.html.
-import {SheetModel as Q} from "./model.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb";
-import {encodeSubmission,replayControls} from "./submission.mjs?v=4f2ab7de910a6132e22da38db1ed9d5513cf9ae3efd7d997f8bc3b7754e5d7fb";
+import {SheetModel as Q} from "./model.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05";
+import {encodeSubmission,replayControls} from "./submission.mjs?v=fe21c50c8cef5e3650df8098e0c528bb4e62a96138bb2319065b4e519a206b05";
 export const qEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const qOptions=(items,selected="")=>"<option value=\"\">請選擇</option>"+items.map(x=>"<option value=\""+qEsc(x)+"\""+(x===selected?" selected":"")+">"+qEsc(x)+"</option>").join("");
 const qSelect=(id,label,items)=>"<label for=\""+id+"\">"+qEsc(label)+"</label><select id=\""+id+"\">"+qOptions(items)+"</select>";

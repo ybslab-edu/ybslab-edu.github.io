@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {createAccountSession} from './fullrev-account-session.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {createDFReports} from './fullrev-df.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {validItemHealth} from './fullrev-item-health.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {createAccountSession} from './fullrev-account-session.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {createDFReports} from './fullrev-df.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {validItemHealth} from './fullrev-item-health.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -295,12 +295,14 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       bindingVersion:hints.bindingVersion,configVersion:hints.configVersions?.[activity],
       unitEpoch:hints.unitEpochs?.[unit],roundEpoch:hints.roundEpochs?.[`${activity}:${round}`],
       classUnitEpoch:hints.classUnitEpochs?.[unit],controlVersions:saved.controlVersions}:null;
-    const value=validContext(cached)?cached:await readModel.context({course,classKey,activity,round});active(m);
+    const value=activity!==9&&validContext(cached)?cached:await readModel.context({course,classKey,activity,round});active(m);
     if(!validContext(value)||value.schemaVersion!==1||value.sourceProject!==project||value.course!==course
-      ||value.uid!==m.uid||value.classKey!==classKey||value.activity!==activity||value.round!==round)throw fail('context-unconfirmed');
+      ||value.uid!==m.uid||value.classKey!==classKey||value.activity!==activity||value.round!==round
+      ||activity===9&&(!(typeof value.contentVersion==='string'&&value.contentVersion.length>0)||!/^[a-f0-9]{64}$/.test(value.contentHash||'')
+        ||!(typeof value.graderVersion==='string'&&value.graderVersion.length>0)))throw fail('context-unconfirmed');
     confirmBinding(m,classKey,value.subject);
     return Object.fromEntries(['schemaVersion','sourceProject','course','uid','classKey','subject','activity','round',
-      ...epochKeys,'controlVersions'].map(k=>[k,clone(value[k])]));
+      ...epochKeys,'controlVersions',...(activity===9?['contentVersion','contentHash','graderVersion']:[])].map(k=>[k,clone(value[k])]));
   }
   function arm(d) {
     cancel(timer); if(d.failures>=4||d.blocked||d.startRetryUsed||d.issue==='storage-quota'||d.issue?.startsWith('summary-'))return;

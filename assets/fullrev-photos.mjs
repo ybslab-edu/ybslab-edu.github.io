@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {indices} from './fullrev-answer-ui.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
 // 通用取樣／量化介面：只處理授權後的像素，不含照片產生器、身分或過關門檻。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function quantize(px,bits){

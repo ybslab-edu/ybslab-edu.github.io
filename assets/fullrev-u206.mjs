@@ -1,14 +1,14 @@
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {growth} from './fullrev-progress.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {growth} from './fullrev-progress.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
 
 let disposePrevious;
 export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount}){

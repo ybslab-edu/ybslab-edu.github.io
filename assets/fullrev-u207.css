@@ -1,0 +1,36 @@
+.fullrev-u207 #u207-lesson{margin-block:1.5rem}
+.fullrev-u207 #u207-lesson.wrap{width:100%;padding:0}
+.fullrev-u207 #u207-lesson>.u207-section,.fullrev-u207 #u207-lesson>div{max-width:100%}
+.fullrev-u207 .u207-section button{min-height:44px}
+.fullrev-u207 [hidden]{display:none!important}
+.fullrev-u207.u207-complete>.sec,.fullrev-u207.u207-complete #rounds,.fullrev-u207.u207-complete #round-unlock-hint,.fullrev-u207.u207-complete #activity-tools,.fullrev-u207.u207-complete #activity-subtitle,.fullrev-u207.u207-complete>.foot>.small{display:none!important}
+
+/* The formal shell keeps its 17px minimum, including the shared lesson UI. */
+:root,body{font-size:17px}
+.fullrev-u207 .u207-hero>p:first-child,
+.fullrev-u207 .u207-mission,
+.fullrev-u207 .u207-preview-badge,
+.fullrev-u207 .u207-step-link:before,
+.fullrev-u207 .u207-step-link small,
+.fullrev-u207 .u207-status,
+.fullrev-u207 .u207-video-grid span,
+.fullrev-u207 .u207-group-heading p,
+.fullrev-u207 .u207-group>button:nth-child(2),
+.fullrev-u207 .u207-card>span:first-child,
+.fullrev-u207 .source-heading span,
+.fullrev-u207 .source-tool blockquote,
+.fullrev-u207 .u207-paper>p:first-child,
+.fullrev-u207 .u207-student label,
+.fullrev-u207 .u207-student legend,
+.fullrev-u207 .u207-data-badge,
+.fullrev-u207 .u207-selection,
+.fullrev-u207 .u207-exhibit .u207-evidence,
+.fullrev-u207 .u207-exhibit summary,
+.fullrev-u207 .u207-exhibit>p:last-child,
+.fullrev-u207 .u207-note-guide p,
+.fullrev-u207 .u207-figure figcaption,
+.fullrev-u207 .u207-hero>p,
+.fullrev-u207 .u207-student .u207-step-link,
+.fullrev-u207 .u207-round-nav button{font-size:17px}
+/* Native audio controls must fit the narrow source cards in the formal stage. */
+.fullrev-u207 audio{display:block;width:100%;max-width:100%;min-width:0}

@@ -1,9 +1,9 @@
-import {answerValidation} from './fullrev-answer-ui.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {mountHintExample} from './fullrev-student-support.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {answerValidation} from './fullrev-answer-ui.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {mountHintExample} from './fullrev-student-support.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
 // 共用活動外框：正式題庫與判分由 Worker 管理；公開暖身只供不上傳的複習。
-import {growth,int,versions,sameVersions} from './fullrev-progress.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
-import {WORK_TTL} from './fullrev-work-store.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {growth,int,versions,sameVersions} from './fullrev-progress.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {WORK_TTL} from './fullrev-work-store.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
 
 export function roundAccess(index,{owner=false,completed=[]}={}){
  const locked=!owner&&index>0&&!completed.includes(index-1);
@@ -26,7 +26,7 @@ export function createFocusRefresh(refresh,{now=Date.now,intervalMs=60000}={}){
  run.touch=()=>{last=now();};
  run.reset=()=>{last=-Infinity;inflight=null;};return run;
 }
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
 // 短版題與原活動關卡分離；不引用過關、成績或上傳介面。
 function warmupRandom(rnd) {
   if (typeof rnd !== 'function') throw new TypeError('暖身 rnd 必須是函式');
@@ -220,7 +220,7 @@ export async function mountStudentLogin({client,host,onLogin,explain,explainTeac
  if(loginCard)host.append(secondary);
 }
 export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,now=Date.now}){
- if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98';document.head.append(css);}
+ if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';document.head.append(css);}
  const activity=typeof ACTIVITIES==='undefined'?null:ACTIVITIES.find(a=>a.course===cfg.course&&a.week===cfg.week);
  const courseClosed=()=>typeof COURSES!=='undefined'&&COURSES.some(c=>c.id===cfg.course&&!c.open);
  // OPEN 由舊站共用清單提供；日期與台灣週日邊界沿用 activities.js。
@@ -239,7 +239,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const main=node('div');main.className='wrap fullrev-activity'+(cfg.course==='115-g9'&&cfg.week===8?' fullrev-sheet-activity':'');main.id='main';main.hidden=true;
  main.innerHTML=`<header class="top" id="activity-header"><div class="header-bar"><a href="../../" class="header-back">← YBS Lab</a><div class="header-account"><aside class="xp-header" id="xp-header" hidden aria-live="polite"><a href="../me/" title="查看我的成長紀錄"><b id="xp-level">成長紀錄</b><span class="xp-wide xp-separator" aria-hidden="true"> · </span><span class="xp-wide xp-mono" id="xp-total"></span></a></aside><details class="account" id="account"><summary id="account-toggle" aria-label="帳號選單"><span class="account-avatar" id="account-avatar" aria-hidden="true">生</span><span class="account-name" id="account-name">尚未登入</span></summary><div class="account-menu"><div class="account-info"><b id="who">尚未登入</b><p id="account-info">請先登入或填班級座號。</p></div><div id="xp-detail"><progress id="xp-progress" max="1" value="0" aria-label="升級進度" hidden></progress><span class="small" id="xp-next"></span></div><a class="account-action" id="account-growth" href="../me/">成長紀錄</a><button class="account-action" id="b-swap" type="button">不是我？換人</button><button class="account-action" id="b-logout" type="button">登出</button></div></details></div></div><div class="activity-week" id="activity-week"></div><h1 id="activity-title"></h1><p class="activity-subtitle" id="activity-subtitle" aria-live="polite"></p><nav class="rounds" id="rounds" aria-label="關卡"></nav><p id="round-unlock-hint" class="small" hidden>完成目前關卡後解鎖下一關</p><span class="upload-status" aria-live="polite"><span class="sync" id="sync" hidden></span><button class="sync warn" id="b-retry" type="button" hidden>重試上傳</button></span><details id="activity-tools"><summary class="linkbtn">活動工具</summary></details></header><section class="sec" id="task-instructions"><h2 class="sec-h"><span class="num">1</span>任務說明</h2><div class="order" id="says" aria-live="polite"></div></section><section class="sec"><div id="original-work"><p class="round-status" id="round-status" aria-live="polite" aria-atomic="true"></p><div class="work-heading"><h2 class="sec-h"><span class="num">2</span>動手做</h2><button class="btn" id="b-hint" type="button" title="先試著送出一次，就能看提示。" disabled>我需要提示</button></div><p id="draft-notice" class="small" role="status" aria-live="polite"></p><div id="stage"></div><p id="unsent-notice" class="small" role="status" aria-live="polite" style="font-size:17px" hidden>這題還沒送出，換電腦前先按送出</p><div class="btns"><span id="send-control" class="send-control" role="group" aria-label="送出"><button class="btn primary" id="b-send" type="button" aria-describedby="send-hint" disabled>送出</button></span><span class="small" id="answer-status" aria-live="polite" aria-atomic="true">作答中</span><span class="streak" id="streak"></span><span class="small" id="send-hint" role="status" aria-live="polite" aria-atomic="true"></span><a id="quota-old" class="linkbtn" href="/ybs-old/" hidden>改用舊站</a></div><section class="verdict" id="verdict" hidden aria-live="polite"></section></div><aside class="hint-ladder" id="hint-ladder" aria-label="提示階梯"><div id="hint-content" aria-live="polite" aria-atomic="true"></div></aside></section><footer class="foot">© 2026 YBS Lab　<a href="../../about/#h-rights" style="color:inherit">保留所有權利，未經同意請勿轉載或改作</a></footer>`;
  // 與 origin/main 的公開暖身題庫、抽題及選擇題回顧相同；不上傳、不參與過關。
- const clientWarmupReset=cfg.sharedU206?()=>{}:mountWarmup({cfg,main})||(()=>{});
+ const clientWarmupReset=cfg.sharedU206||cfg.sharedU207?()=>{}:mountWarmup({cfg,main})||(()=>{});
  const lock=node('div');lock.id='activity-lock';lock.hidden=true;
  lock.innerHTML=`<div><h1>這個活動還沒開放</h1><p>請回到 YBS Lab 首頁，做老師這週指定的活動。</p><p><a href="/">← 回 YBS Lab 首頁</a></p><p class="activity-unlock"><button type="button" class="linkbtn">教師解鎖</button></p></div>`;
  lock.querySelector('h1').textContent=courseClosed()?'本學年未開設這門課':'這個活動還沒開放';
@@ -254,9 +254,32 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const closeAccount=(focus=false)=>{account.open=false;if(focus)toggle.focus();};
  document.body.addEventListener('keydown',e=>{if(e.key==='Escape'&&account.open){e.preventDefault();closeAccount(true);}});
  document.body.addEventListener('click',e=>{if(!account.contains(e.target))closeAccount();});
- if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=f9c9617b14ce89af387802e55d7cdf30a6bb86829a8c4c3390894e4975c20f98')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount});
+ if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount});
  para(main.querySelector('.foot'),'你要先完成這一關，再前往下一關。你可以回看已完成的關卡；想重做時，請按「再做一次」。').className='small';
  let client;try{client=await promise;}catch(e){para(login,explain(e));return;}
+ let u207=null;
+ if(cfg.sharedU207===true&&cfg.course==='115-g9'&&cfg.week===9){
+  try{if(typeof cfg.prepareU207!=='function')throw Error('u207_entry_required');u207=await cfg.prepareU207({client,cfg,workerOrigin:YBS_FULLREV_CONFIG.workerOrigin,getCompleted:()=>completedRounds(),onComplete:finishLesson});}
+  catch{para(login,'教材尚未載入，請重新整理或告訴老師。');return;}
+ }
+ const lessonHost=u207?node('section'):null;
+ if(lessonHost){main.classList.add('fullrev-u207');lessonHost.id='u207-lesson';main.prepend(lessonHost);}
+ const lesson=async()=>{try{await u207?.mountLesson(lessonHost,person);rounds();controls();return u207?.ready();}catch(error){u207.clear();rounds();problem(error);return false;}};
+ function finishLesson(){
+  revision++;read++;starting=reading=false;client.cancelStart?.();clearTimeout(pairTimer);pairTimer=null;
+  handle?.dispose?.();handle=null;last=null;validation=null;mode='lesson-complete';
+  stage.replaceChildren();verdict.replaceChildren();verdict.hidden=true;hintDemo?.dispose();hintDemo=null;
+  $('hint-content').replaceChildren();main.classList.add('u207-complete');controls();
+ }
+ async function enter(){
+  const p=client.state().profile;
+  if(u207&&!p?.owner&&p?.provider!=='anonymous'&&(!result||!person)){confirmIdentity();return;}
+  gate.hidden=true;main.hidden=false;
+  if(!u207)return start(round);
+  const g=revision;if(!await lesson()||g!==revision)return;
+  stage.replaceChildren();const b=node('button','開始個人檢核');b.type='button';b.className='btn primary';b.onclick=()=>start(round);stage.append(b);
+  say('先看影片與任務，準備好再按「開始個人檢核」。切關會重新讀取；半關不保證跨關保留。');
+ }
  let round=0,handle=null,last=null,key='',mode='loading',sentValue='',submitted=false,hint=0,identity='',revision=0,read=0,starting=false,reading=false,snapshot=null,result=null,before=null,lastLearning='',pairTimer=null,refreshWork=null,roundWork=Promise.resolve();
  let teacherLogin=false,scheduleBlocked=false,loadProblem='',validation=null,restoringInput=false,confirmedInput='',sentInput='';
  const inputValue=()=>JSON.stringify(handle?.draft?.()??handle?.get?.());
@@ -287,7 +310,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
    saveGuestCompleted(saved.savedAt);
   }catch{}
  }
- const completedRounds=()=>[...new Set([...(result?.records||[]).filter(r=>r.activity===cfg.week&&r.provider!=='anonymous').map(r=>r.round),...guestCompleted.keys()])];
+ const completedRounds=()=>u207&&!u207.ready()?[]:[...new Set([...(result?.records||[]).filter(r=>r.activity===cfg.week&&r.provider!=='anonymous').map(r=>r.round),...guestCompleted.keys()])];
  const access=i=>roundAccess(i,{owner:!!client.state().profile?.owner,completed:completedRounds()});
  function startWait(){
   clearTimeout(waitTimer);waitTimer=null;
@@ -302,7 +325,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  function checkSchedule(){
   if(client.state().profile?.owner||!scheduleLocked())return false;
   lock.querySelector('h1').textContent=courseClosed()?'本學年未開設這門課':'這個活動還沒開放';
-  scheduleBlocked=true;
+  scheduleBlocked=true;u207?.clear();lessonHost?.replaceChildren();
   lock.hidden=teacherLogin;gate.hidden=!teacherLogin;main.hidden=true;send.disabled=true;mode='closed';
   return true;
  }
@@ -351,7 +374,9 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  }
  function confirmIdentity(){
   const confirm=identityBox.querySelector('#g-isme'),message=identityBox.querySelector('#g-whotext');
-  const valid=!!result;confirm.hidden=!valid;gateReread.hidden=valid;
+  const needsRoster=u207&&!client.state().profile?.owner&&client.state().profile?.provider!=='anonymous';
+  const valid=!!result&&(!needsRoster||!!person);confirm.hidden=!valid;gateReread.hidden=valid;
+  if(needsRoster&&!person){message.textContent='班級資料尚未確認，請按「重新讀取」重試或告訴老師。';return;}
   if(!valid){message.textContent='身分尚未確認，請重新讀取或告訴老師。';return;}
   if(person){$('who').textContent=person.cls+' 班 '+person.seat+' 號';message.textContent='你是 '+person.cls+' 班 '+person.seat+' 號，對嗎？';}
   else{$('who').textContent='已登入';message.textContent='已登入，準備好開始了嗎？';}
@@ -362,7 +387,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
   // 只提醒尚未獲確認的輸入；草稿仍留在原瀏覽器，不承諾跨裝置恢復。
   $('unsent-notice').hidden=teacher||mode!=='working'||!handle||!state.pending&&state.status!=='sending'&&inputValue()===confirmedInput;
   const modeReason={loading:loadProblem||'題目載入中，請稍候。',review:'你正在回看這一關；想重做時，請按「再做一次」。',closed:'這個活動還沒開放。',practice:'目前是本機練習，不送出成績。',teacher:'目前是教師示範。',unmanaged:'這一關尚待老師確認，請選其他關卡。','binding-pending':'身分尚待老師確認，請告訴老師。','teacher-pending':'已送出，等待老師確認。','guest-pending':GUEST_PENDING,confirming:loadProblem||'正在確認雲端紀錄，請稍候。',correct:'這組已答對，請按「下一組」。',passed:'這關已過關，可選下一關。'};
-  const reason=state.status==='restart-required'?loadProblem||explainProblem({code:'restart-required'})
+  const reason=u207&&!teacher&&!u207.ready()?'新版教材尚未確認，請重新讀取或告訴老師。':state.status==='restart-required'?loadProblem||explainProblem({code:'restart-required'})
    :state.status==='stale'?'請重新登入，再繼續作答。'
    :waitMessage?waitMessage
    :state.pending||state.status==='sending'?pendingMessage()
@@ -400,6 +425,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  // 補接選單 change、輸入法組字結束與失焦；重算時讀取現值，不靠事件累計。
  for(const event of ['input','change','compositionend','focusout'])stage.addEventListener(event,changed);
  function rounds(){
+  u207?.update();
   nav.style.cssText=`--round-count:${cfg.rounds.length}`;nav.dataset.count=cfg.rounds.length;
   $('activity-subtitle').textContent=`第 ${round+1} 關　${info().name}`;
   $('round-unlock-hint').hidden=!cfg.rounds.some((_,i)=>access(i).locked);
@@ -429,10 +455,11 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  let hintDemo=null;
  function hints(){
   hintDemo?.dispose();hintDemo=null;$('original-work').hidden=false;
-  const b=$('b-hint'),box=$('hint-content'),d=questionHints(last?.question);b.disabled=!submitted||hint>=3||mode!=='working';b.title=!submitted?'先試著送出一次，就能看提示。':'看提示不影響分數與經驗值。';box.replaceChildren();
+  const b=$('b-hint'),box=$('hint-content'),d=u207&&round<2?{direction:[info().hints[0]],steps:[info().hints[1]]}:questionHints(last?.question);b.disabled=!submitted||hint>=3||mode!=='working';b.title=!submitted?'先試著送出一次，就能看提示。':'看提示不影響分數與經驗值。';box.replaceChildren();
   if(hint>=1){box.append(node('h3','第 1 層：方向'));para(box,d.direction);}if(hint>=2){box.append(node('h3','第 2 層：拆步驟'));para(box,d.steps);}
   if(hint>=3){
    box.append(node('h3','第 3 層：另一題示範'));
+   if(u207&&round<2){cfg.renderHintExample(box,round);return;}
    if(!last?.hintExample){para(box,['本關不提供示範']);return;}
    const b=node('button','看另一題示範');b.id='b-hint-example';b.type='button';b.className='btn';
    b.onclick=()=>{const demo=node('section');box.append(demo);b.hidden=true;$('original-work').hidden=true;
@@ -513,6 +540,8 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
   controls();
  }
  async function receive(value){
+  if(u207?.completed())return;
+  if(u207&&!client.state().profile?.owner&&!u207.ready())return;
   if(checkSchedule())return;
   if(mode==='review')return;
   if(value.activity!==undefined&&(value.activity!==cfg.week||value.round!==round))return;
@@ -567,7 +596,13 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
    fresh||=await client.progress({activities:catalog()});const xp=await xpCore();if(n!==read||g!==revision)return;
    const cacheKey=JSON.stringify([client.state().profile.uid,fresh.subject,fresh.controlVersions]);
    const currentPerson=await readPerson(fresh).catch(()=>null);if(n!==read||g!==revision)return;
-   snapshot=fresh;person=currentPerson;personKey=cacheKey;
+   snapshot=fresh;person=currentPerson;personKey=(currentPerson||!u207)?cacheKey:'';
+   if(u207&&!client.state().profile.owner&&client.state().profile.provider!=='anonymous'&&!person){
+    revision++;starting=false;clearTimeout(pairTimer);pairTimer=null;
+    u207.clear();lessonHost.replaceChildren();client.cancelStart?.();handle?.dispose?.();handle=null;last=null;
+    stage.replaceChildren();verdict.hidden=true;mode='loading';main.hidden=true;gate.hidden=false;identityBox.hidden=false;
+   }
+   if(u207&&!main.hidden)lesson();
    const value=growth(snapshot,{project:client.project,course:cfg.course,subject:snapshot.subject,provider:snapshot.provider,activities:catalog()},xp);
    result=value.state==='confirmed'?value:value.reason==='guest-xp-policy-pending'?value:null;reread.hidden=!!result;
    confirmIdentity();if(!result){$('xp-header').hidden=true;rounds();say(explain(value));return;}loadProblem='';
@@ -578,9 +613,11 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
   finally{if(n===read){controls();reading=false;}}
  }
  async function start(i=round,reopen=false){
+  if(u207?.completed())return;
   if(guestRestore){const restoredAt=revision;await guestRestore;if(restoredAt!==revision)return;}
   if(!client.state().profile)return;
   if(checkSchedule())return;
+  if(u207&&!client.state().profile.owner&&!u207.ready()){const g=revision;if(!await lesson()||g!==revision)return;}
   if(!cfg.rounds[i])return;
   if(access(i).locked){
    // 重整可能留下尚未解鎖的舊選擇；先回到可做的第一關。
@@ -627,10 +664,10 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  $('b-retry').onclick=async()=>{try{const values=await client.retry();if(values.length)await receive(values.at(-1));else if(client.state().pending){say(pendingMessage());controls();}}catch(e){problem(e);}};
  $('b-swap').onclick=$('b-logout').onclick=()=>{closeAccount();return client.logout().catch(problem);};
  identityBox.querySelector('#g-notme').onclick=$('b-swap').onclick;
- identityBox.querySelector('#g-isme').onclick=()=>{gate.hidden=true;main.hidden=false;return start(round);};
+ identityBox.querySelector('#g-isme').onclick=enter;
  lock.querySelector('button').onclick=()=>{teacherLogin=true;lock.hidden=true;main.hidden=true;gate.hidden=false;login.hidden=false;identityBox.hidden=true;login.querySelector('[data-teacher-login]')?.focus();};
  let focusRefresh;
- function clear(){resetLoginForms(login);clearTimeout(waitTimer);waitTimer=null;waitMessage='';guestCompleted.clear();focusRefresh?.reset();refreshWork=null;hintDemo?.dispose();hintDemo=null;hint=0;submitted=false;$('hint-content').replaceChildren();$('original-work').hidden=false;clientWarmupReset();clearTimeout(pairTimer);pairTimer=null;handle?.dispose?.();validation=null;$('draft-notice').textContent='';revision++;read++;reading=false;starting=false;roundWork=Promise.resolve();handle=null;last=null;key='';mode='loading';result=null;snapshot=null;person=null;personKey='';$('who').textContent='';identityBox.querySelector('#g-whotext').textContent='';identityBox.querySelector('#g-isme').hidden=true;before=null;stage.replaceChildren();verdict.hidden=true;$('xp-header').hidden=true;lock.hidden=true;main.hidden=true;gate.hidden=false;login.hidden=false;identityBox.hidden=true;say('');closeAccount();controls();}
+ function clear(){main.classList.remove('u207-complete');u207?.clear();lessonHost?.replaceChildren();resetLoginForms(login);clearTimeout(waitTimer);waitTimer=null;waitMessage='';guestCompleted.clear();focusRefresh?.reset();refreshWork=null;hintDemo?.dispose();hintDemo=null;hint=0;submitted=false;$('hint-content').replaceChildren();$('original-work').hidden=false;clientWarmupReset();clearTimeout(pairTimer);pairTimer=null;handle?.dispose?.();validation=null;$('draft-notice').textContent='';revision++;read++;reading=false;starting=false;roundWork=Promise.resolve();handle=null;last=null;key='';mode='loading';result=null;snapshot=null;person=null;personKey='';$('who').textContent='';identityBox.querySelector('#g-whotext').textContent='';identityBox.querySelector('#g-isme').hidden=true;before=null;stage.replaceChildren();verdict.hidden=true;$('xp-header').hidden=true;lock.hidden=true;main.hidden=true;gate.hidden=false;login.hidden=false;identityBox.hidden=true;say('');closeAccount();controls();}
  focusRefresh=createFocusRefresh(()=>{if(checkSchedule())return;if(scheduleBlocked){scheduleBlocked=false;identity='';lock.hidden=true;gate.hidden=false;return client.restore().catch(problem);}if(client.state().profile){if(client.state().profile.owner){if(!starting)return start(round,true);return;}if(mode==='closed'){lock.hidden=true;main.hidden=false;return start(round,true).then(()=>refresh());}else if(!starting)return refresh();}else{lock.hidden=true;gate.hidden=false;}},{now});
  client.subscribe(state=>{
   if(!state.profile){try{if(guestStorageKey)sessionStorage.removeItem(guestStorageKey);}catch{}guestStorageKey='';identity='';clear();checkSchedule();return;}
@@ -646,9 +683,9 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
   }
   if(['binding-changed','context-changed'].includes(state.status)){try{if(guestStorageKey)sessionStorage.removeItem(guestStorageKey);}catch{}clear();identity='';}
   const id=state.profile.uid+':'+state.profile.owner;
-  if(id!==identity){identity=id;restoreRound();
+  if(id!==identity){u207?.clear();lessonHost?.replaceChildren();identity=id;restoreRound();
    $('who').textContent=state.profile.owner?'教師模式':state.profile.guest?state.profile.guest.cls+' 班 '+state.profile.guest.seat+' 號（待審）':'已登入';
-   if(state.profile.owner||state.profile.provider==='anonymous'){gate.hidden=true;main.hidden=false;start(round);if(state.profile.provider==='anonymous')refresh();}
+   if(state.profile.owner||state.profile.provider==='anonymous'){if(u207&&!state.profile.owner)enter();else{gate.hidden=true;main.hidden=false;start(round);}if(state.profile.provider==='anonymous')refresh();}
    else{
     gate.hidden=false;main.hidden=true;login.hidden=true;identityBox.hidden=false;
     const message=identityBox.querySelector('#g-whotext'),confirm=identityBox.querySelector('#g-isme');confirm.hidden=true;message.textContent='正在確認你的身分…';

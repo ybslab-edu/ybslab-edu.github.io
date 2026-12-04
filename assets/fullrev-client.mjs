@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {createAccountSession} from './fullrev-account-session.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {createDFReports} from './fullrev-df.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {validItemHealth} from './fullrev-item-health.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {createAccountSession} from './fullrev-account-session.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {createDFReports} from './fullrev-df.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {validItemHealth} from './fullrev-item-health.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -136,6 +136,12 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     }).finally(()=>{sessionOpening=null;});
     return sessionOpening;
   }
+  // SDK／Auth 初始化停住時，登入、登出不得永久排隊；逾時即放棄這次操作。
+  function sessionWithin(){
+    let timeout;
+    return Promise.race([getSession(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(fail('request-timeout')),requestTimeoutMs);})])
+      .finally(()=>clearTimeout(timeout));
+  }
   async function token(m,force=false) {
     active(m); const value=await firebaseSession.auth.currentUser.getIdToken(force);active(m);return value;
   }
@@ -183,7 +189,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     firebaseSession?.browserSession?.clear();clear();broadcast();
     return serialAuth(async()=>{
       // 排在頁面載入的 restore() 之後才清除、廣播並記世代，先按登入不會被 restore 作廢。
-      const {auth,googleProvider,persistence,accountPersistence,browserSession}=await getSession();
+      const {auth,googleProvider,persistence,accountPersistence,browserSession}=await sessionWithin();
       if(seq!==loginSeq)throw fail('identity-changed');
       browserSession?.clear();clear();g=generation;
       await auth.signOut();
@@ -236,7 +242,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   // 身分讀取（claims／教師授權）設期限；逾時後放棄這次還原，遲到結果不得改動身分或草稿，也不卡住登入佇列。
   function restore(){
     return serialAuth(async()=>{
-      await getSession();
+      // 期限從取 session 前起算；SDK 初始化停住也會逾時，遲到的 session 由 dead() 擋下。
       const seq=loginSeq;let timeout,expired=false;
       const work=restoreNow(()=>expired||seq!==loginSeq);work.catch(()=>{});
       try{
@@ -248,6 +254,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   async function restoreNow(dead=()=>false) {
     const {auth}=await getSession();
+    if(dead())return null;
     if(profile&&loginGeneration===generation&&auth.currentUser?.uid===profile.uid&&savedSignal()===signal){emit('signed-in');checkTicketDeadline();return {...profile};}
     if (!auth.currentUser) {workStore.retain(null);clear();return null;}
     signal=savedSignal();
@@ -280,18 +287,20 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       }
     }catch{} progressCache.retain(profile);workStore.retain(profile.uid);save();emit('signed-in');checkTicketDeadline();return {...profile};
   }
-  function logout() {loginSeq++;firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();return serialAuth(async()=>{const {auth,browserSession}=await getSession();browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();});}
+  function logout() {loginSeq++;firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();return serialAuth(async()=>{const {auth,browserSession}=await sessionWithin();browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();});}
   async function classHint(m,force=false) {
     const c=await claims(m,force), map=c.ybsClassKeys;
     if(c.firebase?.sign_in_provider!==profile.provider){clear();throw fail('identity-changed');}
     if(!map||typeof map!=='object'||Array.isArray(map)||!/^[\w-]{1,40}$/.test(map[course]||''))throw fail('binding-pending');
     return map[course];
   }
-  async function context(activity,round) {
+  async function context(activity,round,outer) {
     const m=mark();if(profile.owner)throw fail('demonstration-only');
     if(summaryIssue)throw fail(summaryIssue);
     if(profile.provider==='anonymous') {
       const controller=new AbortController();aborters.add(controller);let timeout;
+      // cancelStart 放棄時一併中止訪客 context，釋放換關佇列。
+      const stop=()=>controller.abort();outer?.addEventListener('abort',stop,{once:true});if(outer?.aborted)stop();
       try {
         // One deadline covers token retry, fetch and the full JSON body.
         const confirmed=await Promise.race([
@@ -310,17 +319,28 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         ]);
         active(m);guestIdentity={cls:confirmed.cls,seat:confirmed.seat};emit(status);return confirmed;
       } catch(error){if(profile?.uid===m.uid&&generation===m.generation){guestIdentity=null;emit(status);}throw error;}
-      finally {clearTimeout(timeout);aborters.delete(controller);}
+      finally {clearTimeout(timeout);aborters.delete(controller);outer?.removeEventListener('abort',stop);}
     }
     if(typeof readModel?.context!=='function')throw fail('read-model-pending');
-    const classKey=await classHint(m);
-    const saved=snapshot, hints=saved?.startContext, unit=progressActivities?.find(a=>a.course===course&&a.week===activity)?.unit;
-    const cached=hints&&saved.classKey===classKey&&saved.provider===profile.provider?{
-      schemaVersion:1,sourceProject:project,course,uid:m.uid,classKey,subject:saved.subject,activity,round,
-      bindingVersion:hints.bindingVersion,configVersion:hints.configVersions?.[activity],
-      unitEpoch:hints.unitEpochs?.[unit],roundEpoch:hints.roundEpochs?.[`${activity}:${round}`],
-      classUnitEpoch:hints.classUnitEpochs?.[unit],controlVersions:saved.controlVersions}:null;
-    const value=activity!==9&&validContext(cached)?cached:await readModel.context({course,classKey,activity,round});active(m);
+    // claims 設期限（讀取本身已有逐次期限與伺服器冷卻等待，不加總逾時）；逾時或呼叫端放棄（cancelStart）即中止、釋放佇列，遲到結果不得改動綁定。
+    const controller=new AbortController();aborters.add(controller);let timeout;
+    const stop=()=>controller.abort();outer?.addEventListener('abort',stop,{once:true});if(outer?.aborted)stop();
+    let classKey,value;
+    try{
+      ({classKey,value}=await Promise.race([(async()=>{
+        const classKey=await classHint(m);clearTimeout(timeout);
+        const saved=snapshot, hints=saved?.startContext, unit=progressActivities?.find(a=>a.course===course&&a.week===activity)?.unit;
+        const cached=hints&&saved.classKey===classKey&&saved.provider===profile.provider?{
+          schemaVersion:1,sourceProject:project,course,uid:m.uid,classKey,subject:saved.subject,activity,round,
+          bindingVersion:hints.bindingVersion,configVersion:hints.configVersions?.[activity],
+          unitEpoch:hints.unitEpochs?.[unit],roundEpoch:hints.roundEpochs?.[`${activity}:${round}`],
+          classUnitEpoch:hints.classUnitEpochs?.[unit],controlVersions:saved.controlVersions}:null;
+        return {classKey,value:activity!==9&&validContext(cached)?cached:await readModel.context({course,classKey,activity,round},{signal:controller.signal})};
+      })(),
+      new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(fail('identity-changed')),{once:true})),
+      new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(fail('request-timeout'));controller.abort();},requestTimeoutMs);})]));
+    }finally{clearTimeout(timeout);aborters.delete(controller);outer?.removeEventListener('abort',stop);}
+    active(m);if(controller.signal.aborted)throw fail('identity-changed');
     if(!validContext(value)||value.schemaVersion!==1||value.sourceProject!==project||value.course!==course
       ||value.uid!==m.uid||value.classKey!==classKey||value.activity!==activity||value.round!==round
       ||activity===9&&(!(typeof value.contentVersion==='string'&&value.contentVersion.length>0)||!/^[a-f0-9]{64}$/.test(value.contentHash||'')
@@ -463,7 +483,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   async function start(activity,round,{restart=false}={}) {
     // 在進入序列佇列前標記，涵蓋排隊、context、token 及回應等待。
-    const key=scopeKey(activity,round),version=startVersion;
+    const key=scopeKey(activity,round),version=startVersion,abandon=new AbortController();startAborts.add(abandon);
     return exclusive(key,async()=>{
       const m={...mark(),startVersion:version};active(m);if(profile.owner)throw fail('demonstration-only');
       if(!['115-g9','115-df'].includes(course))throw fail('grading-not-supported');
@@ -477,7 +497,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       }
       for(let refresh=0;refresh<2;refresh++){
       const summaryContext=!!snapshot?.startContext;
-      const c=await context(activity,round);active(m);
+      const c=await context(activity,round,abandon.signal);active(m);
       // One Worker session per course: choosing another scope abandons old work, as on the old site.
       // Cancel retries before dropping it so an offline start cannot later replace the chosen round.
       cancel(timer);timer=null;
@@ -493,7 +513,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         await progress({activities:progressActivities});active(m);
       }
       }
-    });
+    }).finally(()=>startAborts.delete(abandon));
   }
   async function answer(activity,round,answer) {
     const key=scopeKey(activity,round);
@@ -532,8 +552,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     return output;
   }
   // 回看已完成關卡不建立 session，也不讓離開的 start 在背景自動重送。
+  // 放棄的 start 若仍在讀 context，立即中止，不再重送舊關，也不佔住後續換關的佇列。
+  const startAborts=new Set();
   function cancelStart(){
-    startVersion++;
+    startVersion++;for(const c of startAborts)c.abort();startAborts.clear();
     if(!Object.values(drafts).some(d=>d.pending?.op==='start'))return;
     cancel(timer);timer=null;
     for(const [key,d] of Object.entries(drafts))if(d.pending?.op==='start')delete drafts[key];

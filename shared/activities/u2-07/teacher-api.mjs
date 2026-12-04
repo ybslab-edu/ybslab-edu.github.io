@@ -1,4 +1,4 @@
-import {LESSONS} from './teacher-model.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {LESSONS} from './teacher-model.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
 
 export function createTeacherApi({workerOrigin, getToken, fetcher = globalThis.fetch, timeoutMs = 20000}) {
   const origin = new URL(workerOrigin);
@@ -45,7 +45,7 @@ export function createTeacherRosterLoader({readClassView}) {
           seat:r.seat, active:true});
       }
     }
-    const {checkedRoster} = await import('./teacher-model.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589');
+    const {checkedRoster} = await import('./teacher-model.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258');
     return checkedRoster(rows,cls);
   };
 }

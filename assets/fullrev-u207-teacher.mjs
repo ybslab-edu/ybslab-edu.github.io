@@ -1,6 +1,6 @@
-import {createBrowserClient} from './fullrev-client.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {mountU207TeacherPage} from '../shared/activities/u2-07/teacher-entry.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {createOwnerClassViewReader} from './u207-owner-roster.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createBrowserClient} from './fullrev-client.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {mountU207TeacherPage} from '../shared/activities/u2-07/teacher-entry.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {createOwnerClassViewReader} from './u207-owner-roster.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
 // Uses the existing owner login and cooperation authorization. No direct roster reads.
 const login=document.createElement('section'),host=document.createElement('main');
 login.className=host.className='u207-teacher';host.id='u207-teacher';

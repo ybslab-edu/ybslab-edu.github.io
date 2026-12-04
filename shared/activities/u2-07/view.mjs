@@ -1,7 +1,7 @@
-import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
-import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
 // Keep the old isolated scaffold loadable until W7 updates the explicit export allowlist.
-const materialURL=path=>((url)=>{url.searchParams.set('v','29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589');return url.href;})(new URL(path,import.meta.url));
+const materialURL=path=>((url)=>{url.searchParams.set('v','02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258');return url.href;})(new URL(path,import.meta.url));
 // Display names only: submitted option values and source references remain unchanged.
 const displayNames={
  'g-east':'東門朗讀','g-west':'西門朗讀','p-red':'紅色指示牌朗讀','p-blue':'藍色指示牌朗讀',
@@ -22,7 +22,7 @@ export function displayName(value){
 export function taiwanTime(value){
  const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date):'時間待確認';
 }
-export async function mountStudentActivity(options){return (await import('./student-flow.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589')).mountStudentActivity(options);}
+export async function mountStudentActivity(options){return (await import('./student-flow.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258')).mountStudentActivity(options);}
 export function node(tag,text){const el=document.createElement(tag);if(text!=null)el.textContent=String(text);return el;}
 export function button(text,action){const b=node('button',text);b.type='button';if(/^(我已看完|預覽成果|發布一次|送出檢核|下一份資料|存下我的短記|送出回饋|預覽短記)/.test(text))b.className='u207-primary';b.onclick=action;return b;}
 export function select(label,options){

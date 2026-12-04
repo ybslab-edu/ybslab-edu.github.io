@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {renderRecording} from './fullrev-recording.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {renderRecording} from './fullrev-recording.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {renderPerformance} from './fullrev-performance.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {renderPhotos} from './fullrev-photos.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {renderPerformance} from './fullrev-performance.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;

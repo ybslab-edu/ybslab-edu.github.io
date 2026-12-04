@@ -1,10 +1,10 @@
 // Formal entry: the existing shell owns all four rounds, tickets and browser drafts.
-import {personalView,renderSource,node} from '../shared/activities/u2-07/view.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {mountStudentActivity} from '../shared/activities/u2-07/student-flow.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {CORE_ROUNDS} from '../shared/activities/u2-07/presentation.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {materialURL,HINT_EXAMPLES} from '../shared/activities/u2-07/materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {createCooperationApi,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {validateCoreQuestion,createFormalIdentity} from './u207-formal-adapter.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {personalView,renderSource,node} from '../shared/activities/u2-07/view.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {mountStudentActivity} from '../shared/activities/u2-07/student-flow.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {CORE_ROUNDS} from '../shared/activities/u2-07/presentation.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {materialURL,HINT_EXAMPLES} from '../shared/activities/u2-07/materials.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createCooperationApi,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {validateCoreQuestion,createFormalIdentity} from './u207-formal-adapter.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 
 export async function prepareU207({client,cfg,workerOrigin,getCompleted=()=>[],fetcher=globalThis.fetch,onComplete=()=>{}}){
  const response=await fetcher(materialURL('materials/manifest.json'),{cache:'no-store'});

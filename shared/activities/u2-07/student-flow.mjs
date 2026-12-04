@@ -1,8 +1,8 @@
-import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {CORE_ROUNDS,STUDENT_COPY,LESSON_TIMING} from './presentation.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {CORE_ROUNDS,STUDENT_COPY,LESSON_TIMING} from './presentation.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 
 // Labels describe candidates, never mark a candidate correct. Candidate values come only from context.material.
 const labels={editedFieldId:'修改的欄位',value:'修改後數值',errorSpanId:'辨識差異位置',correctionCode:'校正結果',textId:'來源文字',audioId:'片段的朗讀稿',

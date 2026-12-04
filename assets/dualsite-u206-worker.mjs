@@ -1,9 +1,9 @@
-import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
+import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589";
 // Shared teaching adapter; release activation is controlled by the build flag.
-import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
-import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
-import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
+import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589";
+import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589";
+import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589";
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const clientProfile=client=>client.state?client.state().profile:client.session();
 function projection(q,round){
@@ -76,8 +76,25 @@ export async function mountWorkerActivity({host,client,onError=()=>{},confirmCom
   onRound(round);
   const rev=++loading;s.identityGeneration++;s.busy=true;s.handle=null;s.closeDemo();s.changed();
   try{await adapter.start(round,{restart});if(!alive||rev!==loading||!s.isIdentityCurrent())return;s.busy=false;load(round);s.streak=adapter.slot();s.renderStreak();}
-  catch(error){if(alive&&rev===loading){s.busy=false;s.onError(error);}}
+  catch(error){if(alive&&rev===loading){s.busy=false;missing();s.onError(error);}}
  };
+ // 題目沒載入時在動手做區給重新讀取鈕，與「答案上傳中」狀態訊息分開。
+ function missing(){
+  const stage=$("stage");if(!stage||s.handle)return;
+  const note=document.createElement("p"),again=document.createElement("button");
+  note.id="question-missing";note.textContent="題目沒有載入成功，請按「重新讀取題目」。";
+  again.id="b-reload-question";again.type="button";again.className="btn";again.textContent="重新讀取題目";
+  // 待送中走 client.retry() 立即重送同一請求；成功後題面由頁面的狀態通知或這裡補載。
+  again.onclick=async()=>{
+   if(s.busy)return;
+   if(!client.state?.().pending)return s.load(s.ri,{restart:false});
+   try{await client.retry();if(!alive||s.handle||s.busy)return;
+    if(client.state().pending)throw Object.assign(Error('retry-later'),{code:'retry-later'});
+    await s.load(s.ri,{restart:false});
+   }catch(error){if(alive)s.onError(error);}
+  };
+  stage.replaceChildren(note,again);
+ }
  s.renderRounds();await s.load(initialRound,{restart});
- return {load:s.load,retry:()=>s.handle?s.submit():s.load(s.ri,{restart:false}),get handle(){return s.handle;},get inst(){return s.inst;},setCompleted(rounds){s.done=new Set(rounds);s.renderRounds();},dispose(){alive=false;loading++;s.identityGeneration++;adapter.dispose();host.replaceChildren();}};
+ return {load:s.load,retry:()=>s.handle?s.submit():s.load(s.ri,{restart:false}),get handle(){return s.handle;},get busy(){return !!s.busy;},get inst(){return s.inst;},setCompleted(rounds){s.done=new Set(rounds);s.renderRounds();},dispose(){alive=false;loading++;s.identityGeneration++;adapter.dispose();host.replaceChildren();}};
 }

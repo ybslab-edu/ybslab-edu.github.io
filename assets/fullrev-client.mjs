@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {createAccountSession} from './fullrev-account-session.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {createDFReports} from './fullrev-df.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {validItemHealth} from './fullrev-item-health.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createAccountSession} from './fullrev-account-session.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createDFReports} from './fullrev-df.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {validItemHealth} from './fullrev-item-health.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -112,17 +112,17 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     try{storage?.removeItem(storageKey);}catch{} emit('signed-out');}
   function broadcast() {signal=requestId();try{shared?.setItem(signalKey,signal);}catch{}}
   function active(mark) {
-    if (savedSignal()!==signal) {signal=savedSignal();clear();}
+    if (savedSignal()!==signal) {signal=savedSignal();loginSeq++;clear();}
     if (!profile || mark.generation!==generation || mark.uid!==profile.uid
         || mark.startVersion!==undefined&&mark.startVersion!==startVersion
         || firebaseSession?.auth.currentUser?.uid!==mark.uid) throw fail('identity-changed');
   }
   const mark = () => {if(!profile)throw fail('login-required');const m={uid:profile.uid,generation};active(m);return m;};
-  events?.addEventListener('storage',event=>{if(event.key===signalKey && savedSignal()!==signal){signal=savedSignal();clear();}});
+  events?.addEventListener('storage',event=>{if(event.key===signalKey && savedSignal()!==signal){signal=savedSignal();loginSeq++;clear();}});
   events?.addEventListener('pagehide',()=>{abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();guestIdentity=null;snapshot=null;lastProgress=null;view=null;emit('stale');});
   events?.addEventListener('focus',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('pageshow',()=>{if(profile)checkTicketDeadline();});
-  events?.addEventListener('online',()=>{if(profile)retry({automatic:true}).catch(()=>{});});
+  events?.addEventListener('online',()=>{if(profile)retry({automatic:true,online:true}).catch(()=>{});});
   async function getSession() {
     if (firebaseSession) return firebaseSession;
     if (!sessionOpening) sessionOpening=Promise.resolve().then(session).then(async value=>{
@@ -173,13 +173,19 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   // 登入動作序列化；換人立即作廢舊工作，慢回應不得覆蓋下一個人。
   let authWork=Promise.resolve();
   const serialAuth = fn => {const work=authWork.then(fn);authWork=work.catch(()=>{});return work;};
+  // 每次登入取號；後按的登入作廢尚未完成的前一次。
+  let loginSeq=0,loginGeneration=-1;
   async function login(kind,account,password) {
     const guest=kind==='guest'?guestScope(account):null;
     if(guest&&course!=='115-g9')throw fail('grading-not-supported');
-    firebaseSession?.browserSession?.clear();clear();broadcast();const g=generation;
+    // 按下登入立即停用舊身分的工作並通知其他分頁；世代在排隊輪到時才記，restore 不會作廢這次登入。
+    const seq=++loginSeq;let g;
+    firebaseSession?.browserSession?.clear();clear();broadcast();
     return serialAuth(async()=>{
+      // 排在頁面載入的 restore() 之後才清除、廣播並記世代，先按登入不會被 restore 作廢。
       const {auth,googleProvider,persistence,accountPersistence,browserSession}=await getSession();
-      if(g!==generation)throw fail('identity-changed');
+      if(seq!==loginSeq)throw fail('identity-changed');
+      browserSession?.clear();clear();g=generation;
       await auth.signOut();
       if(g!==generation)throw fail('identity-changed');
       browserSession?.clear();
@@ -196,7 +202,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         const text=String(password||'').trim(),match=text.match(/^cgjh([a-z][0-9a-d]\d{8})$/i);
         credential=await auth.signInWithEmailAndPassword(normalized+'@ybslab-edu.github.io',match?'cgjh'+match[1].toUpperCase():text);
       }
-      if(g!==generation||savedSignal()!==signal){await auth.signOut();throw fail('identity-changed');}
+      if(g!==generation||seq!==loginSeq||savedSignal()!==signal){await auth.signOut();throw fail('identity-changed');}
       if(!['guest','google','owner'].includes(kind)&&browserSession&&!browserSession.mark()){
         await auth.signOut();throw fail('browser-cookie-required');
       }
@@ -210,8 +216,8 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       profile={...profile,provider,owner};
       progressCache.retain(profile);
       workStore.retain(profile.uid);if(!owner)drafts=restorable(workStore.read(profile.uid));
-      save();emit('signed-in');return {...profile};
-    }).catch(error=>{if(g===generation)clear();throw error;});
+      loginGeneration=generation;save();emit('signed-in');return {...profile};
+    }).catch(error=>{if(g!==undefined&&g===generation)clear();throw error;});
   }
   function restorable(value){
     const entries=Object.entries(value).filter(([key,d])=>inProgress(d)&&validContext(d.context)&&d.uid===profile.uid
@@ -226,8 +232,23 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const live=entries.filter(([,d])=>{if(workExpiresAt(d)<=now()){if(d.ticketMode)expiredTicket=timingOf(d,'expired');return false;}return true;});
     return live.length<=8?Object.fromEntries(live):{};
   }
-  async function restore() {
+  // restore 與登入／登出同一條序列；已由登入建立的相同身分不重建、不清除。
+  // 身分讀取（claims／教師授權）設期限；逾時後放棄這次還原，遲到結果不得改動身分或草稿，也不卡住登入佇列。
+  function restore(){
+    return serialAuth(async()=>{
+      await getSession();
+      const seq=loginSeq;let timeout,expired=false;
+      const work=restoreNow(()=>expired||seq!==loginSeq);work.catch(()=>{});
+      try{
+        return await Promise.race([work,new Promise((_,reject)=>{timeout=setTimeout(()=>{
+          expired=true;abortRequests();generation++;readVersion++;profile=null;emit('signed-out');reject(fail('request-timeout'));},requestTimeoutMs);})]);
+      }catch(error){if(seq!==loginSeq&&error?.code==='identity-changed')return null;throw error;}
+      finally{clearTimeout(timeout);}
+    });
+  }
+  async function restoreNow(dead=()=>false) {
     const {auth}=await getSession();
+    if(profile&&loginGeneration===generation&&auth.currentUser?.uid===profile.uid&&savedSignal()===signal){emit('signed-in');checkTicketDeadline();return {...profile};}
     if (!auth.currentUser) {workStore.retain(null);clear();return null;}
     signal=savedSignal();
     let saved;
@@ -242,6 +263,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const g=generation;
     profile={uid:auth.currentUser.uid,kind:'student',owner:false};
     const m=mark(), c=await claims(m);
+    if(dead())return null;
     if(g!==generation)throw fail('identity-changed');
     profile.provider=c.firebase?.sign_in_provider;
     if(profile.provider==='anonymous'){try{profile.guest=guestScope(saved.guest);}catch{clear();await auth.signOut();return null;}
@@ -250,14 +272,15 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         .map(({activity,round,at})=>({activity,round,at})):[];
     }
     if(!['google.com','password','anonymous'].includes(profile.provider)){clear();throw fail('provider-invalid');}
-    if(profile.provider==='google.com')try{profile.owner=await assertOwner(m);}catch(e){if(e.code!=='owner-required'){clear();throw e;}}
+    if(profile.provider==='google.com')try{profile.owner=await assertOwner(m);}catch(e){if(dead())return null;if(e.code!=='owner-required'){clear();throw e;}}
+    if(dead())return null;
     try {
       if(saved?.uid===profile.uid&&saved.signal===signal&&saved.drafts) {
         drafts=restorable(saved.drafts);
       }
     }catch{} progressCache.retain(profile);workStore.retain(profile.uid);save();emit('signed-in');checkTicketDeadline();return {...profile};
   }
-  function logout() {firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();return serialAuth(async()=>{const {auth,browserSession}=await getSession();browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();});}
+  function logout() {loginSeq++;firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();return serialAuth(async()=>{const {auth,browserSession}=await getSession();browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();});}
   async function classHint(m,force=false) {
     const c=await claims(m,force), map=c.ybsClassKeys;
     if(c.firebase?.sign_in_provider!==profile.provider){clear();throw fail('identity-changed');}
@@ -316,7 +339,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const pending=d.pending;if(!pending)throw fail('nothing-pending');
     if(d.blocked)throw fail('restart-required');
     if(d.retryAt>now())throw fail('retry-later');
-    active(m);if(d.ticketMode&&workExpiresAt(d)<=now()){checkTicketDeadline();throw fail('ticket-expired');}delete d.issue;emit('sending');
+    active(m);if(d.ticketMode&&workExpiresAt(d)<=now()){checkTicketDeadline();throw fail('ticket-expired');}delete d.issue;delete d.serverWait;emit('sending');
     let response;
     try {
       const body=JSON.stringify(pending.body);
@@ -325,12 +348,13 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       for(let refresh=0;refresh<2;refresh++) {
         // 刷新後失聯時，不能把前一次 401 當成本次 HTTP 狀態。
         response=null;
-        const bearer=await token(m,refresh===1);
         const controller=new AbortController();aborters.add(controller);let timeout;
         try{
           // 標頭到達後本文仍可能停住；同一個期限須涵蓋 fetch 與 JSON 讀取。
           ({response,data}=await Promise.race([
             (async()=>{
+              // 取權杖也在同一個 20 秒期限內。
+              const bearer=await token(m,refresh===1);
               try{response=await fetcher(config.workerOrigin+'/'+(isGuestContext(d.context)?'guest/':d.ticketMode?'ticket/':'')+pending.op,{method:'POST',credentials:'omit',cache:'no-store',
                 redirect:'error',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body,signal:controller.signal});}catch(cause){throw Object.assign(fail('pending'),{cause});}
               active(m);
@@ -371,6 +395,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
           const until=header && !Number.isNaN(seconds)?now()+Math.max(0,seconds)*1000:Date.parse(header||'');
           d.startRateLimited=pending.op==='start'&&response.status===429&&error?.error==='rate_limited';
           const bodyWait=d.startRateLimited&&Number.isFinite(error?.retryAfter)&&error.retryAfter>=0?now()+error.retryAfter*1000:0;
+          d.serverWait=bodyWait>now()||Number.isFinite(until)&&until>now();
           d.retryAt=Math.max(bodyWait,Number.isFinite(until)?until:0,now()+Math.min(60000,1000*2**Math.min(d.failures||0,6))+Math.floor(random()*500));
           throw fail('pending');
         }
@@ -493,8 +518,11 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     };
     return locked?work():exclusive(scopeKey(activity,round),work);
   }
-  async function retry({automatic=false}={}) {
+  // 伺服器明確要求等待（限流、額度）才保留退避；連線失敗時手動重試或恢復連線立即重送同一請求。
+  const serverWait=d=>d.serverWait||d.startRateLimited||['rate-limited','storage-quota'].includes(d.issue);
+  async function retry({automatic=false,online=false}={}) {
     const m=mark(), output=[];
+    for(const d of Object.values(drafts))if(d.pending&&!d.blocked&&d.retryAt>now()&&(!automatic||online)&&!serverWait(d))d.retryAt=0;
     for(const [key,d] of Object.entries(drafts))if(d.pending&&!d.blocked&&d.retryAt<=now()&&(!automatic||!d.startRetryUsed&&!d.issue?.startsWith('summary-'))) {
       if(automatic&&d.startRateLimited)d.startRetryUsed=true;
       const attempt=d.pending.op==='start'?{...m,startVersion}:m;

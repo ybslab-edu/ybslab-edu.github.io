@@ -1,5 +1,5 @@
-import {createTeacherApi,createTeacherRosterLoader} from './teacher-api.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {mountTeacherView} from './teacher-view.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {createTeacherApi,createTeacherRosterLoader} from './teacher-api.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {mountTeacherView} from './teacher-view.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 
 // W7 calls after its existing owner login. No token, UID or class roster enters URL/storage.
 export async function mountU207TeacherPage({host,client,workerOrigin,readClassView,fetcher}) {

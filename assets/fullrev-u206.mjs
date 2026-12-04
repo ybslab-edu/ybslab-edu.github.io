@@ -1,15 +1,15 @@
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {growth} from './fullrev-progress.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {growth} from './fullrev-progress.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=29736d18c777cb26a6e3607bc1edcc2f4fd15623cf4e1a7383430df012ee2589';
 
 let disposePrevious;
 export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount}){
@@ -125,6 +125,10 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
   if(wasPending&&!state.pending&&typeof state.view?.correct==='boolean'){
    const mounted=app,g=generation;
    queueMicrotask(()=>{if(current(g)&&mounted&&app===mounted)mounted.retry().catch(problem);});
+  }else if(wasPending&&!state.pending&&app&&!app.handle&&!app.busy&&state.status==='ready'){
+   // start 在背景重試成功時回應不含 correct；題目仍空白就重新載入本關。
+   const mounted=app,g=generation;
+   queueMicrotask(()=>{if(current(g)&&app===mounted&&!mounted.handle&&!mounted.busy)mounted.retry().catch(problem);});
   }
   wasPending=state.pending;
   if(state.pending)say('上傳中，請稍候，答案已保留。');
@@ -137,7 +141,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
  confirm.onclick=()=>begin();
  reread.onclick=()=>{personKey='';return refresh().catch(problem);};
  restart.onclick=()=>client.state().profile?.owner?teacher(round):begin(true);
- retry.onclick=async()=>{try{await client.retry();if(app)await app.retry();else await begin();}catch(error){problem(error);}};
+ retry.onclick=async()=>{try{const sent=await client.retry();if(app){if(app.handle||!sent.length)await app.retry();}else await begin();}catch(error){problem(error);}};
  unsubscribe=client.subscribe(stateChanged);
  lock.querySelector('button').onclick=()=>{lock.hidden=true;gate.hidden=false;main.hidden=true;login.hidden=false;identityBox.hidden=true;login.querySelector('[data-teacher-login]')?.focus();};
  disposePrevious=()=>{alive=false;controller.abort();unsubscribe?.();clear();};

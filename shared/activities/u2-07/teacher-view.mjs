@@ -1,7 +1,7 @@
-import {GROUP_MATERIALS} from './materials.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {GROUP_MATERIALS} from './materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 import {PHASES, PHASE_LABELS, LESSONS, clone, checkedRoster, createSettings, settingsFromLesson,
-  validateSettings, projectBoard, missingWork, explainTeacherError} from './teacher-model.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {sourceName, resultText, claimText, alternativeText, reviewKind, teacherExample} from './teacher-display.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+  validateSettings, projectBoard, missingWork, explainTeacherError} from './teacher-model.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {sourceName, resultText, claimText, alternativeText, reviewKind, teacherExample} from './teacher-display.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 
 const el = (tag,text,cls) => { const e = document.createElement(tag); if(text !== undefined)e.textContent = text; if(cls)e.className = cls; return e; };
 const button = (text,run) => { const b = el('button',text); b.type = 'button'; b.onclick = run; return b; };

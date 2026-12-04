@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {createAccountSession} from './fullrev-account-session.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {createDFReports} from './fullrev-df.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {validItemHealth} from './fullrev-item-health.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {createAccountSession} from './fullrev-account-session.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {createDFReports} from './fullrev-df.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {validItemHealth} from './fullrev-item-health.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -56,7 +56,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(changed)emit('binding-changed');
   }
   let profile=null, generation=0, startVersion=0, firebaseSession, sessionOpening, drafts={}, readVersion=0, signal='', timer;
-  let status='signed-out', snapshot=null, lastProgress=null, view=null, readingRetry=null, guestXP=[];
+  let status='signed-out', snapshot=null, lastProgress=null, view=null, readingRetry=null, guestXP=[], guestIdentity=null;
   let ticketTimer=null,expiredTicket=null;
   const timingOf=(d,state)=>({state,activity:d.activity,round:d.round,expiresAt:d.expiresAt});
   function ticketTiming(){const d=Object.values(drafts).find(d=>d.ticketMode&&Number.isFinite(workExpiresAt(d)));
@@ -82,7 +82,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const d=Object.values(drafts).find(d=>d.pending?.op==='start'&&d.startRateLimited&&!d.blocked);
     return d?{activity:d.activity,round:d.round,retryAt:d.retryAt,automatic:!d.startRetryUsed}:null;
   };
-  const emit = next => { status=profile&&expiredTicket?'restart-required':next; for (const f of listeners) f({profile:profile&&{...profile},status,
+  const emit = next => { status=profile&&expiredTicket?'restart-required':next; for (const f of listeners) f({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,
     pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),uploadIssue:uploadIssue(),startRetry:startRetry(),snapshot,view,readingRetry,ticketTiming:ticketTiming()}); };
   readModel?.subscribeRetry?.(value=>{readingRetry=profile?value:null;emit(status);});
   const savedSignal = () => {try{return shared?.getItem(signalKey)||'';}catch{return signal;}};
@@ -108,7 +108,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   function clear(uid=profile?.uid||storedUID(),{preserveShared=false}={}) {abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;
     if(preserveShared)progressCache=createProgressCache({storage:shared,project,course});else progressCache.purge();
     progressActivities=null;binding=null;summaryIssue=null;purgeUID(uid);
-    cancel(timer);timer=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();drafts={};guestXP=[];snapshot=null;lastProgress=null;view=null;readingRetry=null;profile=null;
+    cancel(timer);timer=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();drafts={};guestXP=[];guestIdentity=null;snapshot=null;lastProgress=null;view=null;readingRetry=null;profile=null;
     try{storage?.removeItem(storageKey);}catch{} emit('signed-out');}
   function broadcast() {signal=requestId();try{shared?.setItem(signalKey,signal);}catch{}}
   function active(mark) {
@@ -119,7 +119,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   const mark = () => {if(!profile)throw fail('login-required');const m={uid:profile.uid,generation};active(m);return m;};
   events?.addEventListener('storage',event=>{if(event.key===signalKey && savedSignal()!==signal){signal=savedSignal();clear();}});
-  events?.addEventListener('pagehide',()=>{abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();snapshot=null;lastProgress=null;view=null;emit('stale');});
+  events?.addEventListener('pagehide',()=>{abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();guestIdentity=null;snapshot=null;lastProgress=null;view=null;emit('stale');});
   events?.addEventListener('focus',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('pageshow',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('online',()=>{if(profile)retry({automatic:true}).catch(()=>{});});
@@ -271,7 +271,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       const controller=new AbortController();aborters.add(controller);let timeout;
       try {
         // One deadline covers token retry, fetch and the full JSON body.
-        return await Promise.race([
+        const confirmed=await Promise.race([
           readGuestContext({profile,course,project,activity,round,active:()=>active(m),request:async body=>{
             let response;
             for(let refresh=0;refresh<2;refresh++){
@@ -285,7 +285,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
           new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(fail('identity-changed')),{once:true})),
           new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(fail('request-timeout'));controller.abort();},requestTimeoutMs);})
         ]);
-      } finally {clearTimeout(timeout);aborters.delete(controller);}
+        active(m);guestIdentity={cls:confirmed.cls,seat:confirmed.seat};emit(status);return confirmed;
+      } catch(error){if(profile?.uid===m.uid&&generation===m.generation){guestIdentity=null;emit(status);}throw error;}
+      finally {clearTimeout(timeout);aborters.delete(controller);}
     }
     if(typeof readModel?.context!=='function')throw fail('read-model-pending');
     const classKey=await classHint(m);
@@ -758,7 +760,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   return Object.freeze({project,course,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,whoami:reports.whoami,submitReport:reports.submitReport,submitManual,dfContent,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
-    state:()=>({profile:profile&&{...profile},status,snapshot:clone(snapshot),readingRetry,ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});
+    state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,snapshot:clone(snapshot),readingRetry,ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});
 }
 
 export async function createBrowserClient(config) {

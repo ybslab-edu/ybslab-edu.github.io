@@ -44,3 +44,23 @@ export function mountHintExample({host,example,renderQuestion,onClose=()=>{}}){
  for(const text of example.notes||[])host.append(node('p',text));
  return {dispose(){handle?.dispose?.();host.replaceChildren();}};
 }
+
+// 只讀登入者本人的伺服器名冊；班座不從帳號字串或本機輸入推算。
+export async function readConfirmedPerson(client,course,value,{missing=()=>{}}={}){
+ const profile=client.state().profile;
+ if(!profile||profile.owner||!['google.com','password'].includes(profile.provider))return null;
+ const {auth,db}=await client.session(),user=auth.currentUser;
+ if(user?.uid!==profile.uid)return null;
+ const {claims}=await user.getIdTokenResult(),provider=claims.firebase?.sign_in_provider;
+ if(provider!==profile.provider||typeof claims.email!=='string'||provider==='google.com'&&claims.email_verified!==true)return null;
+ const email=claims.email.toLowerCase();
+ if(!(provider==='password'?/^cgjh\d{3,12}@ybslab-edu\.github\.io$/:/^[a-z0-9._%+-]+@cgjh\.hcc\.edu\.tw$/).test(email))return null;
+ const ref=await db.doc(`ybsCourses/${course}/roster/${email.replace('@ybslab-edu.github.io','@cgjh.hcc.edu.tw')}`).get({source:'server'});
+ if(client.state().profile?.uid!==profile.uid)return null;
+ missing(!ref.metadata?.fromCache&&!ref.exists);
+ const row=ref.exists&&!ref.metadata?.fromCache&&ref.data();
+ return row?.schemaVersion===1&&row.active===true&&row.subject===value.subject
+  &&Number.isInteger(row.cls)&&row.cls>=100&&row.cls<=999&&Number.isInteger(row.seat)&&row.seat>=1&&row.seat<=60
+  ?{subject:row.subject,cls:row.cls,seat:row.seat}:null;
+}
+export const personLabel=person=>person.cls+' 班 '+person.seat+' 號';

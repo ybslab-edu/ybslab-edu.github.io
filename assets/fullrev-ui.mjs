@@ -1,14 +1,14 @@
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {growth,exportRows} from './fullrev-progress.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {growth,exportRows} from './fullrev-progress.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
 // 教師訊息沿用既有文案，不附加學生的答案保留狀態或作答指引。
 const teacherMessages={'capacity-deferred':'目前暫時無法開始作答，請稍後重試或找老師確認開收狀態。','request-timeout':'連線逾時，請重新讀取或稍後重試。','report/rate-limited':'報告已保留，請在上一份交件滿 60 秒後重試。',pending:'尚未確認，答案已保留，稍後可重試。','retry-later':'請稍候再重試。',
   'invalid-answer':'答案格式不符，已保留同一題與填寫內容，請修改後再送出。',
-  'ticket-expired':'作答票已過期，請按「活動工具 → 重新開始」取得新題。',
-  'ticket-invalid':'作答票驗證失敗，請按「活動工具 → 重新開始」。',
+  'ticket-expired':'作答票已過期，請按「重新開始」取得新題。',
+  'ticket-invalid':'作答票驗證失敗，請按「重新開始」。',
   'ticket-not-owned':'作答票與目前帳號或關卡不符，請重新開始。',
   'ticket-out-of-order':'作答順序已變更，請重新開始。',
   'ticket-attempt-limit':'這次作答已達嘗試上限，請重新開始。',
@@ -43,7 +43,7 @@ const messages={
   'summary-capacity':'進度待確認，目前暫停採計，請找老師。',
   'storage-quota':'伺服器儲存額度不足，請找老師；稍後可按「{retry}」。',
   'restart-required':'授權或作答版本已變更，請按「{restart}」。',
-  'binding-pending':'身分尚待核發，請找老師確認後按「老師已核發，重新確認」。',
+  'binding-pending':'身分尚待核發，請找老師確認後按「重新讀取」。',
   'owner-required':'這項操作需要課程擁有者身分，請找老師。',
   'configuration-pending':'作答服務尚未就緒，請找老師。',
   'guest-xp-policy-pending':'班座紀錄尚待核定，請找老師確認。',
@@ -74,7 +74,7 @@ for(const code of ['auth/network-request-failed','auth/too-many-requests','auth/
 const cannotResume=new Set(['restart-required','not-open','capacity-deferred','ticket-expired','ticket-invalid','ticket-not-owned','ticket-out-of-order',
   'ticket-attempt-limit','ticket-stale','ticket-replayed','tickets-disabled','ticket-secret-required','ticket-scope-not-supported']);
 // pending 只表示本機仍持有原請求，不代表伺服器已採計；讀取錯誤也不能推論草稿有保存。
-export function explain(error,{pending=false,answerState,retryLabel=pending?'重試上傳':'重新讀取',restartLabel='活動工具 → 重新開始'}={}) {
+export function explain(error,{pending=false,answerState,retryLabel=pending?'重試上傳':'重新讀取',restartLabel='重新開始'}={}) {
   const code=error?.code||error?.reason;
   const saved=cannotResume.has(code)?'lost':['invalid-answer','answer-too-large'].includes(code)?'page':answerState||(pending?'saved':'unknown');
   const retention={saved:'你的答案已保留。',page:'你填的答案仍在本頁。',lost:'你的答案無法接續。',unknown:'你的答案是否保留尚未確認。'};
@@ -108,7 +108,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db');if(active())return mountStudentLogin({client,host,onLogin,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c');if(active())return mountStudentLogin({client,host,onLogin,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -156,7 +156,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -987,7 +987,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.client.state().profile)refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');

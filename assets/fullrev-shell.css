@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db');
+@import url('./fullrev-volunteer-sheet.css?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -31,8 +31,8 @@
 .fullrev-activity [data-login-card="true"] .tlogin summary.linkbtn{color:var(--text);list-style:none;margin:0}
 .fullrev-activity [data-login-card="true"] summary.linkbtn::-webkit-details-marker{display:none}
 .fullrev-activity .tlogin .linkbtn{display:block;margin:12px auto}
-.fullrev-activity #activity-tools{font-size:var(--text-min,17px)}
-.fullrev-activity #activity-tools button{display:block;margin-block:10px}
+.fullrev-activity .restart-notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fullrev-activity .restart-notice[hidden]{display:none}
 #activity-lock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--void);color:var(--text);font:18px/1.6 "Noto Sans TC",system-ui,sans-serif;text-align:center;color-scheme:dark}
 /* 外框獨立載入時，也須讓 hidden 優先於遮罩的 display:flex。 */
 #activity-lock[hidden]{display:none!important}
@@ -125,3 +125,44 @@ body .shell-header-wrap header.top .rounds{grid-template-columns:repeat(var(--ro
 /* 鎖頭沿用 B 版右上狀態章位置，短標維持完整寬度。 */
 body .shell-header-wrap .rounds button:disabled:not(.passed)::after{content:"🔒";position:absolute;top:-11px;right:0;font-size:var(--text-min,17px);line-height:20px;pointer-events:none}
 body .shell-header-wrap #round-unlock-hint{margin:14px 0 0;color:var(--muted)}
+
+/* 頁首固定一列；長狀態可水平捲讀，完整錯誤與重新開始另列於提示區。 */
+body .fullrev-activity .header-bar{flex-wrap:nowrap;gap:8px}
+body .fullrev-activity .header-back,body .fullrev-activity .header-account{flex:none}
+body .fullrev-activity .header-account{flex-wrap:nowrap;gap:8px}
+body .fullrev-activity .header-bar .upload-status{flex:1;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin:0}
+body .fullrev-activity .header-bar .sync{flex:none;max-width:none;white-space:nowrap}
+body .shell-header-wrap.fullrev-activity header.top #xp-header{width:auto;padding:0;border:0;white-space:nowrap}
+body .shell-header-wrap.fullrev-activity header.top #xp-header a{display:flex;align-items:center;gap:3px;padding:0}
+body .shell-header-wrap.fullrev-activity header.top #xp-header #xp-level .xp-wide{display:none}
+body .shell-header-wrap.fullrev-activity header.top #xp-header .xp-wide{display:inline}
+body .fullrev-activity .account-name{display:inline;white-space:nowrap}
+body .fullrev-activity .account-avatar{display:none}
+@media(max-width:520px){
+ body .fullrev-activity .header-bar{gap:4px;font-size:14px}
+ body .fullrev-activity .header-account{gap:4px}
+ body .shell-header-wrap.fullrev-activity header.top #xp-header,body .fullrev-activity .header-bar .sync,body .fullrev-activity .account summary{font-size:14px}
+ body .fullrev-activity .account summary{gap:2px;padding:6px 2px}
+}
+/* 覆寫舊版 :has() 狀態列邊距，維持橫幅垂直置中。 */
+body .fullrev-activity .header-bar .upload-status:has(.sync:not([hidden])){margin:0}
+@media(max-width:520px){
+ body .wrap.shell-header-wrap{padding-inline:4px}
+ body .shell-header-wrap header.top{padding-inline:4px}
+ body .fullrev-activity .header-bar,body .fullrev-activity .header-account{gap:2px}
+ body .shell-header-wrap.fullrev-activity header.top #xp-header a{gap:0}
+ body .fullrev-activity .account summary{padding-inline:0}
+ body .fullrev-activity .header-bar .upload-status{min-width:24px}
+}
+/* 活動作答區隨桌機放寬；u2-06 的共用教學殼掛在 #main 內。 */
+@media(min-width:701px){
+ body .wrap.fullrev-activity,
+ body .shell-header-wrap.fullrev-activity~#main>.wrap{
+  width:calc(100vw - 48px);max-width:none;
+ }
+}
+/* 只限制說明文字的行長，表格、卡片及操作區仍使用完整容器。 */
+body .fullrev-activity #says,
+body .fullrev-activity p,
+body .shell-header-wrap.fullrev-activity~#main #says,
+body .shell-header-wrap.fullrev-activity~#main p{max-width:45em}

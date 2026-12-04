@@ -1,9 +1,9 @@
-import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db";
+import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
 // Shared teaching adapter; release activation is controlled by the build flag.
-import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db";
-import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db";
-import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db";
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db";
+import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
+import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
+import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const clientProfile=client=>client.state?client.state().profile:client.session();
 function projection(q,round){
@@ -52,7 +52,7 @@ export function createWorkerAdapter(client,{confirmCompletion=async()=>{}}={}){
 }
 
 // Called only after the existing identity gate. It never performs login or local grading.
-export async function mountWorkerActivity({host,client,onError=()=>{},confirmCompletion,completed=[],initialRound=0,onRound=()=>{}}){
+export async function mountWorkerActivity({host,client,onError=()=>{},confirmCompletion,completed=[],initialRound=0,restart=false,onRound=()=>{}}){
  const sessionProfile=()=>clientProfile(client);
  const profile=sessionProfile();if(!profile?.uid||profile.owner)throw Error("u206_student_identity_required");
  const adapter=createWorkerAdapter(client,{confirmCompletion}),cfg={...CONFIG,rounds:ROUNDS.map(r=>({...r}))};
@@ -62,7 +62,7 @@ export async function mountWorkerActivity({host,client,onError=()=>{},confirmCom
  const s={cfg,R:cfg.rounds,$,esc,ri:initialRound,ident:profile,teacher:false,done:new Set(completed),streak:0,previousKey:null,identityGeneration:0,adapter,
   isIdentityCurrent:()=>alive&&sessionProfile()?.uid===profile.uid,
   prog:{mask:0,tries:[0,0,0,0]},saveProg(){},upload(){},
-  onError(error){onError(error);$("send-hint").textContent="尚未確認送出結果，請保持此頁並重試。";}
+  onError(error){onError(error);const hint=$("send-hint");if(hint&&s.handle)hint.textContent="尚未確認送出結果，請保持此頁並重試。";}
  };
  cfg.rounds.forEach((r,round)=>{const view=r.view;r.gen=()=>adapter.instance(round);r.check=()=>adapter.check(round,s.handle);
   r.view=(i,el,api)=>{const handle=view(i,el,{...api,datasetToken:api.demonstration?api.datasetToken:adapter.token(),previewChart:api.demonstration?api.previewChart:snapshot=>adapter.previewChart(snapshot)}),saved=api.demonstration?undefined:client.loadInput?.(8,round);if(saved!==undefined)handle.restoreDraft(saved);return handle;};
@@ -78,6 +78,6 @@ export async function mountWorkerActivity({host,client,onError=()=>{},confirmCom
   try{await adapter.start(round,{restart});if(!alive||rev!==loading||!s.isIdentityCurrent())return;s.busy=false;load(round);s.streak=adapter.slot();s.renderStreak();}
   catch(error){if(alive&&rev===loading){s.busy=false;s.onError(error);}}
  };
- s.renderRounds();await s.load(initialRound,{restart:false});
+ s.renderRounds();await s.load(initialRound,{restart});
  return {load:s.load,retry:()=>s.handle?s.submit():s.load(s.ri,{restart:false}),get handle(){return s.handle;},get inst(){return s.inst;},setCompleted(rounds){s.done=new Set(rounds);s.renderRounds();},dispose(){alive=false;loading++;s.identityGeneration++;adapter.dispose();host.replaceChildren();}};
 }

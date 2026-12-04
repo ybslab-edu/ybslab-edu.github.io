@@ -1,5 +1,6 @@
 .fullrev-u207 #u207-lesson{margin-block:1.5rem}
-.fullrev-u207 #u207-lesson.wrap{width:100%;padding:0}
+/* 內層教學殼以作答區為準，覆蓋共用桌機 .wrap 的 viewport 寬度。 */
+#main.fullrev-u207 #u207-lesson.wrap{width:100%;max-width:100%;padding:0}
 .fullrev-u207 #u207-lesson>.u207-section,.fullrev-u207 #u207-lesson>div{max-width:100%}
 .fullrev-u207 .u207-section button{min-height:44px}
 .fullrev-u207 [hidden]{display:none!important}
@@ -32,5 +33,4 @@
 .fullrev-u207 .u207-hero>p,
 .fullrev-u207 .u207-student .u207-step-link,
 .fullrev-u207 .u207-round-nav button{font-size:17px}
-/* Native audio controls must fit the narrow source cards in the formal stage. */
-.fullrev-u207 audio{display:block;width:100%;max-width:100%;min-width:0}
+.fullrev-u207 #stage .u207-personal-card select{width:min(100%,28em)}

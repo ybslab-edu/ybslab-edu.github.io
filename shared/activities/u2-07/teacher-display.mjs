@@ -1,4 +1,4 @@
-import {GROUP_MATERIALS, SOURCE_LOCATIONS} from './materials.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {GROUP_MATERIALS, SOURCE_LOCATIONS} from './materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 
 const WORDS = {
   capacity:'名額', time:'時間', place:'地點', direction:'方向差異', south:'南邊', north:'北邊', unchanged:'保持原文',

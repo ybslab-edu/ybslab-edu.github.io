@@ -1,7 +1,7 @@
-import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 // Keep the old isolated scaffold loadable until W7 updates the explicit export allowlist.
-const materialURL=path=>((url)=>{url.searchParams.set('v','362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db');return url.href;})(new URL(path,import.meta.url));
+const materialURL=path=>((url)=>{url.searchParams.set('v','40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c');return url.href;})(new URL(path,import.meta.url));
 // Display names only: submitted option values and source references remain unchanged.
 const displayNames={
  'g-east':'東門朗讀','g-west':'西門朗讀','p-red':'紅色指示牌朗讀','p-blue':'藍色指示牌朗讀',
@@ -22,7 +22,7 @@ export function displayName(value){
 export function taiwanTime(value){
  const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date):'時間待確認';
 }
-export async function mountStudentActivity(options){return (await import('./student-flow.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db')).mountStudentActivity(options);}
+export async function mountStudentActivity(options){return (await import('./student-flow.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c')).mountStudentActivity(options);}
 export function node(tag,text){const el=document.createElement(tag);if(text!=null)el.textContent=String(text);return el;}
 export function button(text,action){const b=node('button',text);b.type='button';if(/^(我已看完|預覽成果|發布一次|送出檢核|下一份資料|存下我的短記|送出回饋|預覽短記)/.test(text))b.className='u207-primary';b.onclick=action;return b;}
 export function select(label,options){
@@ -44,9 +44,9 @@ export function renderSource(parent,source,manifest){
  const kind=source.type??(source.variants?'image-comparison':source.clips?'fixed-audio':source.fields?'document':source.dictionary?'dictionary':source.required||source.files?'file-list':'text');
  box.classList.add('source-'+kind);
  if(source.id)box.dataset.sourceRef=source.id;
- const title=source.id?displayName(source.id).split('／').at(-1):source.format??({document:'原始公告',transcript:'口述逐字稿','recognition-draft':'辨識草稿',dictionary:'字典與代號串','file-list':'交付檔案','image-comparison':'同區圖像比較','fixed-audio':'固定朗讀',text:'原始文字'})[kind]??'來源資料';
+ const title=source.id?displayName(source.id).split('／').at(-1):source.format??({document:'原始公告',transcript:'口述逐字稿','recognition-draft':'辨識草稿',dictionary:'字典與代號串','file-list':'交付檔案','image-comparison':'同區圖像比較','fixed-audio':'朗讀稿',text:'原始文字'})[kind]??'來源資料';
  const head=node('div');head.className='source-heading';
- head.append(node('span',kind==='document'?'文件':kind==='transcript'?'口述':kind==='recognition-draft'?'辨識':kind==='file-list'?'檔案':kind==='fixed-audio'?'聆聽':kind==='image-comparison'?'圖像':'來源'),node('h4',title));box.append(head);
+ head.append(node('span',kind==='document'?'文件':kind==='transcript'?'口述':kind==='recognition-draft'?'辨識':kind==='file-list'?'檔案':kind==='fixed-audio'?'朗讀稿':kind==='image-comparison'?'圖像':'來源'),node('h4',title));box.append(head);
  if(kind==='image-comparison'||source.variants){
   box.append(node('p','比較同一區域的小字、細線與邊緣，再看檔案大小。'));
   const grid=node('div');grid.className='u207-media-grid';
@@ -63,10 +63,10 @@ export function renderSource(parent,source,manifest){
   const background=select('比較圖像背景',['棋盤','深色','淺色']);background.field.value='棋盤';
   background.field.onchange=()=>box.dataset.background=background.field.value;box.append(background.wrap,grid);
  }else if(kind==='fixed-audio'||source.clips){
-  box.append(node('p','可播放或直接讀原文；這些是固定片段，改字不會產生新聲音。'));
+  box.append(node('p','請你閱讀各片段的朗讀稿與中文對照，再核對原文內容；這裡以文字呈現固定片段。'));
   for(const id of source.clips){const file=manifest?.files?.find(f=>f.id===id&&f.kind==='audio');if(!file)continue;
-   const clip=node('div');clip.className='u207-audio-clip';clip.append(node('h5',displayName(id)),node('p',file.text),node('p',file.translation));
-   const audio=node('audio');audio.controls=true;audio.preload='none';audio.src=materialURL(file.path);audio.setAttribute('aria-label',displayName(id));clip.append(audio);box.append(clip);}
+   const clip=node('div');clip.className='u207-reading-script';clip.dataset.clipId=id;clip.append(node('h5',displayName(id)+'・朗讀稿'),node('p',file.text),node('p',file.translation));
+   box.append(clip);}
  }else if(kind==='document'){
   const paper=node('div');paper.className='u207-paper';
   paper.append(node('p',source.format??'公告內容'));
@@ -93,7 +93,7 @@ export function personalView(instance,el,api={}){
  validatePersonalInstance(instance);el.replaceChildren();const fields=new Map(),summaries=new Map();
  const dataBadge=node('p',`第 ${instance.sample??1}／2 份資料`);dataBadge.className='u207-data-badge';el.append(dataBadge);
  for(const [index,card] of instance.cards.entries()){
-  const section=node('section');section.className='u207-card u207-personal-card topic-'+({document:'T1',speech:'T2',voice:'T3',restore:'T4',image:'T5',archive:'T6'}[card.field]??'T1');section.append(node('span',`任務 ${index+1 < 10?'0':''}${index+1}`),node('h3',card.title),node('p',card.request));
+  const section=node('section');section.className='u207-card u207-personal-card topic-'+({document:'T1',speech:'T2',voice:'T3',restore:'T4',image:'T5',archive:'T6'}[card.field]??'T1');section.append(node('span',`任務 ${index+1 < 10?'0':''}${index+1}`),node('h3',card.title),node('p',card.clips?'請你閱讀各片段的朗讀稿與中文對照，依來源文字選擇內容相符的固定朗讀及轉換方向；修改文字不會改變這些固定片段。':card.request));
   if(card.type==='image-comparison')renderSource(section,card.source,api.manifest);
   else renderSource(section,typeof card.source==='object'?card.source:{type:card.field==='speech'?'transcript':'text',text:card.source},api.manifest);
   if(card.draft)renderSource(section,typeof card.draft==='object'?{...card.draft,type:'document'}:{type:'recognition-draft',text:card.draft},api.manifest);

@@ -1,4 +1,4 @@
-import {groupPlan, GROUP_MATERIALS, SOURCE_LOCATIONS} from './materials.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {groupPlan, GROUP_MATERIALS, SOURCE_LOCATIONS} from './materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 
 export const PHASES = ['setup', 'group', 'gallery', 'check', 'closed'];
 export const PHASE_LABELS = {setup:'課前設定', group:'組內互學', gallery:'展示與回饋', check:'個人檢核', closed:'課堂結束'};

@@ -1,11 +1,11 @@
-import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {CORE_ROUNDS,STUDENT_COPY,LESSON_TIMING} from './presentation.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
-import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=362be91826100234e31d63980c6f57cc35df571aceb2f2353a23719f9ba2f3db';
+import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {CORE_ROUNDS,STUDENT_COPY,LESSON_TIMING} from './presentation.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
+import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=40ca0c386fcb108c5dfa174861c2a11d6ed4a7c1221590b32c514d396f1cc01c';
 
 // Labels describe candidates, never mark a candidate correct. Candidate values come only from context.material.
-const labels={editedFieldId:'修改的欄位',value:'修改後數值',errorSpanId:'辨識差異位置',correctionCode:'校正結果',textId:'來源文字',audioId:'固定朗讀片段',
+const labels={editedFieldId:'修改的欄位',value:'修改後數值',errorSpanId:'辨識差異位置',correctionCode:'校正結果',textId:'來源文字',audioId:'片段的朗讀稿',
  directionCode:'轉換方向',restoredTextId:'還原結果',sizeRelationCode:'含字典大小',imageId:'圖檔',detailRef:'觀察細節',purposeCode:'用途',
  packageId:'來源包',replaceFileId:'應更換的檔案',claimCode:'我們的主張',alternativeCode:'另一種做法的問題',
  capacity:'名額',time:'時間',place:'地點',direction:'方向詞',south:'南邊',north:'北邊',unchanged:'保持原稿',smaller:'較小',equal:'相同',larger:'較大',
@@ -147,7 +147,7 @@ export async function mountStudentActivity({host,identity,getIdentity=()=>identi
   switch(item.topics[0]){
    case 'T1':add('修改後名額、時間與地點');break;
    case 'T2':add('我校正後的公告');break;
-   case 'T3':{const c=select('我選的固定片段與方向',[{value:'g-east/text-to-speech',label:'東門朗讀，文字成為聲音'},{value:'g-west/text-to-speech',label:'西門朗讀，文字成為聲音'},{value:'g-east/speech-to-text',label:'東門朗讀，聲音成為文字'}]);box.append(c.wrap);fields.push(c.field);break;}
+   case 'T3':{const c=select('我選的朗讀稿與方向',[{value:'g-east/text-to-speech',label:'東門朗讀，文字成為聲音'},{value:'g-west/text-to-speech',label:'西門朗讀，文字成為聲音'},{value:'g-east/speech-to-text',label:'東門朗讀，聲音成為文字'}]);box.append(c.wrap);fields.push(c.field);break;}
    case 'T4':add('我還原的完整文字');add('原文、字典加代號串各多少單位？');break;
    case 'T5':{const c=select('依透明圖示用途，我選的圖檔',['g-icon.png','g-icon-j82.jpg','g-icon-j14.jpg']);box.append(c.wrap);fields.push(c.field);add('我在背景、細線或小字看到的差異');break;}
    case 'T6':{const c=select('我認為應更換的檔案',['公告.pdf','圖示.png','說明.txt','不用更換']);box.append(c.wrap);fields.push(c.field);add('我找到的版本與內容差異');break;}

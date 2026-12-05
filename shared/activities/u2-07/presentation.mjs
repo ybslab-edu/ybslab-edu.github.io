@@ -1,4 +1,4 @@
-import {view} from './view.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {view} from './view.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 // W1 teaching metadata. W2 imports materials.mjs explicitly and supplies the real renderer.
 // Do not replace the running scaffold until W2/W3/W7 integrate its projection and export allowlist.
 export const CORE_ROUNDS=[
@@ -15,11 +15,9 @@ export const CORE_ROUNDS=[
   hints:['對照原文與還原結果，讀指定圖像用途及應交版本。','含字典總量與逐字完整性分開；透明背景用棋盤底看；解包比內容與版本。','看另一份字典與圖像示範，再回原題自己做。'],
   learn:'無損（非破壞性）壓縮可完整還原；有損（破壞性）壓縮會捨棄部分細節。PNG 支援無損點陣與透明，選圖仍看用途；ZIP 不會替你更正舊版本。',questionKey:i=>({round:i.round,id:i.id??i.sample})}
 ];
-export const CORE_CONFIG={week:9,termWeek:15,title:'志工成果展：一起把資訊交付好',course:'115-g9',unit:2,rounds:CORE_ROUNDS,
+export const CORE_CONFIG={week:9,termWeek:15,title:'問卷成果展',course:'115-g9',unit:2,rounds:CORE_ROUNDS,
  finale:'課內核心為前兩關。核心 2／2 時，整個四關活動仍是 2／4；延伸關卡留待另節安排。'};
 export const STUDENT_COPY=Object.freeze({
- entry:'到因材網看兩支影片。邊看邊想：形式變了，哪些內容要保留？',
- videoDone:'我已看完，查看任務',
  group:'先自己預測 → 指給夥伴看 → 比較兩種做法。',
  noGroup:'老師還在核對你的小組，先看本題來源。',
  eNote:'每個人都要問 e 度一次。先寫出你觀察到的現象，再問「為什麼」或「怎樣核對」。不要貼個人檢核題，也不要請它選答案。帶回一句重點，再用影片或來源卡查核。',

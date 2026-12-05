@@ -1,10 +1,11 @@
 // Formal entry: the existing shell owns all four rounds, tickets and browser drafts.
-import {personalView,renderSource,node} from '../shared/activities/u2-07/view.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {mountStudentActivity} from '../shared/activities/u2-07/student-flow.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {CORE_ROUNDS} from '../shared/activities/u2-07/presentation.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {materialURL,HINT_EXAMPLES} from '../shared/activities/u2-07/materials.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {createCooperationApi,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {validateCoreQuestion,createFormalIdentity} from './u207-formal-adapter.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {personalView,renderSource,node} from '../shared/activities/u2-07/view.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {mountStudentActivity} from '../shared/activities/u2-07/student-flow.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {mountV4Student} from '../shared/activities/u2-07/v4-student.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {CORE_ROUNDS} from '../shared/activities/u2-07/presentation.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {materialURL,HINT_EXAMPLES} from '../shared/activities/u2-07/materials.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {validateCoreQuestion,createFormalIdentity} from './u207-formal-adapter.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 
 export async function prepareU207({client,cfg,workerOrigin,getCompleted=()=>[],fetcher=globalThis.fetch,onComplete=()=>{}}){
  const response=await fetcher(materialURL('materials/manifest.json'),{cache:'no-store'});
@@ -26,10 +27,10 @@ export async function prepareU207({client,cfg,workerOrigin,getCompleted=()=>[],f
   return {...h,get:()=>({schema:1,datasetToken:question.data.datasetToken,ops:[],input:h.get()}),draft:()=>h.draft(),
    applyTeacherSolution(answer){h.restoreDraft(answer.input);return true;}};
  };
- let mounted=null,scope='',revision=0,currentIdentity=null,currentProvider='';
+ let mounted=null,scope='',revision=0,currentIdentity=null,currentProvider='',v4=false;
  function ready(){const p=client.state().profile;return !!mounted&&p?.uid===currentIdentity?.uid&&p?.provider===currentProvider&&!p.owner;}
  function update(){mounted?.updateSummary();}
- function clear(){revision++;mounted?.identityChanged();mounted=null;scope='';currentIdentity=null;currentProvider='';}
+ function clear(){revision++;v4=false;mounted?.identityChanged();mounted=null;scope='';currentIdentity=null;currentProvider='';}
  async function mountLesson(host,person){
   const profile=client.state().profile;
   if(!profile||profile.owner)return;
@@ -40,20 +41,14 @@ export async function prepareU207({client,cfg,workerOrigin,getCompleted=()=>[],f
   if(g!==revision||client.state().profile?.uid!==profile.uid)return;
   const identity=createFormalIdentity(client,context,person);currentIdentity=identity;currentProvider=profile.provider;
   const getIdentity=()=>client.state().profile?.uid===identity.uid&&client.state().profile?.provider===profile.provider?currentIdentity:null;
-  const cooperative=!identity.guest&&identity.project==='ybs-lab'&&!!LESSONS[identity.cls];
-  const rawCooperation=cooperative?createCooperationApi({workerOrigin,getIdentity,fetcher,getToken:async()=>{
-   const firebase=await client.session();
-   if(getIdentity()!==identity||firebase.app?.options?.projectId!==identity.project||firebase.auth.currentUser?.uid!==identity.uid)throw Error('identity-changed');
-   const token=await firebase.auth.currentUser.getIdToken();
-   if(getIdentity()!==identity)throw Error('identity-changed');return token;
-  }}):null;
-  const cooperation=rawCooperation?{...rawCooperation,context:async(...args)=>{
-   const c=await rawCooperation.context(...args);
-   if(Object.keys(identity.versions).some(k=>c[k]!==identity.versions[k]))throw Object.assign(Error('content_changed'),{code:'content_changed',status:409});
-   return c;
-  }}:null;
-  const ui=await mountStudentActivity({host,identity,getIdentity,manifest,cooperation,
-   mode:cooperative?'cooperative':'individual',onComplete,
+  if(!identity.guest&&LESSONS[identity.cls]){
+   v4=true;
+   const api=createV4Api({workerOrigin,getIdentity,getToken:async()=>{
+    const session=await client.session();return session.auth.currentUser?.getIdToken();}});
+   const ui=await mountV4Student({host,api,lessonId:LESSONS[identity.cls],manifest});
+   if(g!==revision){ui.dispose();return;}mounted=ui;return;
+  }
+  const ui=await mountStudentActivity({host,identity,getIdentity,manifest,onComplete,
    personal:{start:()=>{throw Error('use_formal_shell');},answer:()=>{throw Error('use_formal_shell');},summary:()=>{
     const completed=getCompleted();return `核心 ${completed.filter(r=>r<2).length}／2；整個活動 ${completed.length}／4。`+
      (identity.guest?'訪客回條仍待老師核對。':'以正式讀回的紀錄為準。');
@@ -73,5 +68,5 @@ export async function prepareU207({client,cfg,workerOrigin,getCompleted=()=>[],f
   update();
   const note=document.createElement('p');note.textContent='個人檢核請選下方關卡。課內核心為前兩關，核心 2／2 時整個活動仍是 2／4；延伸關卡留待另節安排。';personal.append(note);
  }
- return {mountLesson,clear,update,ready,completed:()=>mounted?.state().finished===true};
+ return {mountLesson,clear,update,ready,v4:()=>v4,completed:()=>mounted?.state().finished===true};
 }

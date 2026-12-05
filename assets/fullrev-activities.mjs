@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {renderRecording} from './fullrev-recording.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {renderRecording} from './fullrev-recording.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {renderPerformance} from './fullrev-performance.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {renderPhotos} from './fullrev-photos.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {renderPerformance} from './fullrev-performance.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -37,7 +37,7 @@ const ACTIVITY_METADATA=[
   {activity:29,file:'115-g9/u1-04/index.html',title:'演唱會倒數直播',unit:1,rounds:['收進來還是送出去','輸入、處理、輸出','幫小裝置挑零件','直播的一秒鐘']},
   {activity:7,file:'115-g9/u2-05/index.html',title:'動漫／遊戲展志工招募',unit:2,rounds:['報名回覆藏著什麼','志工資料只收必要的','讓每位報名者走對路','上線招募前最後檢查']},
   {activity:8,file:'115-g9/u2-06/index.html',title:'志工回覆整理所',unit:2,rounds:['收件截止，先保住原始回覆','顏色只提醒，你決定哪些列留下','送出時間不同，也可能是同一份回覆','哪個職務缺回覆，圖表要有依據']},
-  {activity:9,file:'115-g9/u2-07/index.html',title:'影片傳到群組變糊',unit:2,rounds:['今天必做：把公告變成能修改的文字','今天必做：壓得短，還原得回來嗎','另排時間完成：少掉的細節還能接受嗎','另排時間完成：把素材打包，保住該保留的內容']},
+  {activity:9,file:'115-g9/u2-07/index.html',title:'問卷成果展',unit:2,rounds:['核對公告、逐字稿與朗讀稿','把成果交出去，內容留得住嗎？','另排時間完成：少掉的細節還能接受嗎','另排時間完成：把素材打包，保住該保留的內容']},
   {activity:1,file:'115-g9/u1-05/index.html',title:'深夜手搖店 CPU',unit:1,rounds:['第 1 單','第 2 單','錢夠不夠？','班級團購']},
   {activity:2,file:'115-g9/u1-06/index.html',title:'打王前記得存檔',unit:1,rounds:['開遊戲','打王前存檔','RAM 滿了','從開機到存檔']},
   {activity:3,file:'115-g9/u2-01/index.html',title:'看台最後一排',unit:2,rounds:['看清背號','認出應援色','容量剛好夠','衛星數遊覽車']},

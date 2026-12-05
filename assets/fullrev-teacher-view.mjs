@@ -6,7 +6,7 @@ export async function openTeacherQuestion({client,activity,round,current=()=>tru
  if(!current()||!client.state().profile?.owner||client.state().profile.uid!==profile.uid)return null;
  return value;
 }
-export function mountTeacherQuestion({host,value,renderQuestion,onNew}){
+export function mountTeacherQuestion({host,value,renderQuestion,onNew,showSolution=false,solutionTitle='本組解答與說明'}){
  const tools=node('div'),stage=node('section'),solution=node('section');tools.id='tbar';solution.id='teacher-solution';solution.hidden=true;
  let disposed=false;
  const button=(id,text,run)=>{const b=node('button',text);b.id=id;b.type='button';b.className='btn';b.onclick=run;tools.append(b);return b;};
@@ -19,7 +19,7 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew}){
   let showing=false;const original=button('tb-orig','對照原圖',()=>{showing=!showing;handle.setOriginal(showing);original.setAttribute('aria-pressed',String(showing));});original.setAttribute('aria-pressed','false');
  }
  const {answer,notes,performance}=value.solution,d=value.question.data;
- solution.append(node('h3','本組解答與說明'));
+ solution.append(node('h3',solutionTitle));
  const sheet=typeof handle.applyTeacherSolution==='function';
  const answers=sheet?[]:Array.isArray(answer)?answer:answer&&typeof answer==='object'?Object.values(answer):[answer];
  const keys=answer&&typeof answer==='object'&&!Array.isArray(answer)?Object.keys(answer):[];
@@ -44,5 +44,8 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew}){
   solution.hidden=false;reveal.textContent='隱藏解答';
  });
  if(performance)button('tb-play','播放解答演出',()=>handle.feedback?.(performance));
+ if(showSolution&&sheet&&handle.applyTeacherSolution(answer)){
+  solution.hidden=false;reveal.textContent='隱藏解答';
+ }
  return {dispose(){if(disposed)return;disposed=true;handle?.dispose?.();host.replaceChildren();value=null;}};
 }

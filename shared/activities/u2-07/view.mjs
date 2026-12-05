@@ -1,7 +1,7 @@
-import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 // Keep the old isolated scaffold loadable until W7 updates the explicit export allowlist.
-const materialURL=path=>((url)=>{url.searchParams.set('v','02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258');return url.href;})(new URL(path,import.meta.url));
+const materialURL=path=>((url)=>{url.searchParams.set('v','9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e');return url.href;})(new URL(path,import.meta.url));
 // Display names only: submitted option values and source references remain unchanged.
 const displayNames={
  'g-east':'東門朗讀','g-west':'西門朗讀','p-red':'紅色指示牌朗讀','p-blue':'藍色指示牌朗讀',
@@ -22,9 +22,9 @@ export function displayName(value){
 export function taiwanTime(value){
  const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date):'時間待確認';
 }
-export async function mountStudentActivity(options){return (await import('./student-flow.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258')).mountStudentActivity(options);}
+export async function mountStudentActivity(options){return (await import('./student-flow.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e')).mountStudentActivity(options);}
 export function node(tag,text){const el=document.createElement(tag);if(text!=null)el.textContent=String(text);return el;}
-export function button(text,action){const b=node('button',text);b.type='button';if(/^(我已看完|預覽成果|發布一次|送出檢核|下一份資料|存下我的短記|送出回饋|預覽短記)/.test(text))b.className='u207-primary';b.onclick=action;return b;}
+export function button(text,action){const b=node('button',text);b.type='button';if(/^(預覽成果|發布一次|送出檢核|下一份資料|存下我的短記|送出回饋|預覽短記)/.test(text))b.className='u207-primary';b.onclick=action;return b;}
 export function select(label,options){
  const wrap=node('label',label),field=node('select');field.setAttribute('aria-label',label);
  field.append(new Option('請選擇',''));

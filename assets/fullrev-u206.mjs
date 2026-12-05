@@ -1,15 +1,15 @@
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {growth} from './fullrev-progress.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {growth} from './fullrev-progress.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 
 let disposePrevious;
 export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount}){
@@ -94,12 +94,18 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
    const value=await openTeacherQuestion({client,activity:8,round,current:()=>current(g)});if(!value)return;
    const instance=validateProjection(value.question.data).instance;
    $('says').innerHTML=ROUNDS[round].instruction(instance);
-   const handle=mountTeacherQuestion({host:$('stage'),value,onNew:()=>teacher(round),renderQuestion:(question,el,api)=>{
+   const handle=mountTeacherQuestion({host:$('stage'),value,showSolution:true,solutionTitle:'正解',onNew:()=>teacher(round),renderQuestion:(question,el,api)=>{
     const h=ROUNDS[round].view(instance,el,{...api,datasetToken:question.data.datasetToken,previewChart:examplePreview(value.solution.answer)});
     return {...h,applyTeacherSolution(answer){h.fill(answer);return true;}};
    }});
    app={dispose(){handle.dispose();host.remove();}};host.append(footer);say('教師示範，不送出成績。');
-  }catch(error){if(current(g))problem(error);}
+  }catch(error){if(current(g)){
+   problem(error);
+   const note=document.createElement('p'),again=document.createElement('button');
+   note.textContent=explainTeacher(error);note.setAttribute('role','status');
+   again.type='button';again.className='btn';again.textContent='重新讀取';again.onclick=()=>teacher(round);
+   $('stage').replaceChildren(note,again);
+  }}
  }
  function stateChanged(state){
   if(!state.profile||state.status==='stale'||['binding-changed','context-changed'].includes(state.status)){clear();if(!state.profile||state.status==='stale')return;}
@@ -120,7 +126,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
     reread.hidden=false;refresh().catch(problem);
    }
   }
-  if(state.profile.provider==='anonymous')$('who').textContent=$('account-name').textContent=state.guestIdentity?personLabel(state.guestIdentity)+'（待審）':'班座尚未確認';
+  if(state.profile.provider==='anonymous')$('who').textContent=$('account-name').textContent=state.guestIdentity?personLabel(state.guestIdentity,{guest:true})+'（待審）':'班座尚未確認';
   retry.hidden=!state.pending;restart.hidden=state.status!=='restart-required';recovery.hidden=restart.hidden;
   if(wasPending&&!state.pending&&typeof state.view?.correct==='boolean'){
    const mounted=app,g=generation;

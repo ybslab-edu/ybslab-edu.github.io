@@ -61,6 +61,9 @@ export async function readConfirmedPerson(client,course,value,{missing=()=>{}}={
  const row=ref.exists&&!ref.metadata?.fromCache&&ref.data();
  return row?.schemaVersion===1&&row.active===true&&row.subject===value.subject
   &&Number.isInteger(row.cls)&&row.cls>=100&&row.cls<=999&&Number.isInteger(row.seat)&&row.seat>=1&&row.seat<=60
-  ?{subject:row.subject,cls:row.cls,seat:row.seat}:null;
+  ?{subject:row.subject,cls:row.cls,seat:row.seat,displayName:typeof row.displayName==='string'?row.displayName.trim():''}:null;
 }
-export const personLabel=person=>person.cls+' 班 '+person.seat+' 號';
+export const personLabel=(person,{guest=false}={})=>{
+ const name=!guest&&typeof person.displayName==='string'?person.displayName.trim():'';
+ return person.cls+' 班 '+person.seat+' 號'+(name?' '+name:'');
+};

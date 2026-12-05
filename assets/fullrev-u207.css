@@ -1,4 +1,11 @@
 .fullrev-u207 #u207-lesson{margin-block:1.5rem}
+/* 入口只留帳號橫幅；沿用 main 的狀態，換人或重新確認身分時也會隱藏關卡。 */
+.fullrev-u207-entry:has(~ #main[hidden]) #activity-header > :not(.header-bar),
+.fullrev-u207-entry:has(~ #main[hidden]) .upload-status:not(:has(.sync:not([hidden]))){display:none!important}
+/* 身分確認時仍顯示待核發與連線錯誤；長帳號縮排，完整文字可由帳號選單查看。 */
+body .shell-header-wrap.fullrev-u207-entry .header-account{flex:0 1 auto;min-width:0}
+body .shell-header-wrap.fullrev-u207-entry .account{min-width:0}
+body .shell-header-wrap.fullrev-u207-entry .account-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* 內層教學殼以作答區為準，覆蓋共用桌機 .wrap 的 viewport 寬度。 */
 #main.fullrev-u207 #u207-lesson.wrap{width:100%;max-width:100%;padding:0}
 .fullrev-u207 #u207-lesson>.u207-section,.fullrev-u207 #u207-lesson>div{max-width:100%}
@@ -8,11 +15,7 @@
 
 /* The formal shell keeps its 17px minimum, including the shared lesson UI. */
 :root,body{font-size:17px}
-.fullrev-u207 .u207-hero>p:first-child,
-.fullrev-u207 .u207-mission,
 .fullrev-u207 .u207-preview-badge,
-.fullrev-u207 .u207-step-link:before,
-.fullrev-u207 .u207-step-link small,
 .fullrev-u207 .u207-status,
 .fullrev-u207 .u207-video-grid span,
 .fullrev-u207 .u207-group-heading p,
@@ -30,7 +33,23 @@
 .fullrev-u207 .u207-exhibit>p:last-child,
 .fullrev-u207 .u207-note-guide p,
 .fullrev-u207 .u207-figure figcaption,
-.fullrev-u207 .u207-hero>p,
-.fullrev-u207 .u207-student .u207-step-link,
 .fullrev-u207 .u207-round-nav button{font-size:17px}
 .fullrev-u207 #stage .u207-personal-card select{width:min(100%,28em)}
+
+.u207-v4{font-size:17px;line-height:1.65;min-width:0;overflow-wrap:anywhere}
+.u207-v4 :where(input,select,textarea,button,small,label){font-size:17px;max-width:100%;box-sizing:border-box}
+.u207-v4 :where(select,textarea,input:not([type=checkbox])){display:block;width:100%;min-height:44px;margin:.4rem 0 1rem}
+.u207-v4 button{min-height:44px;white-space:normal;margin:.4rem .4rem .4rem 0;padding:.6rem 1rem;cursor:pointer}
+.u207-v4 label{display:block}.u207-v4 fieldset{min-width:0}
+.u207-v4 :where(.u207-section,.u207-card){margin:1rem 0;padding:1rem;border:1px solid #bdc7c5;border-radius:12px}
+.u207-v4 :where(img,table){max-width:100%}
+#main.u207-v4-mode>.sec{display:none}
+#activity-header.u207-v4-mode #rounds button:nth-child(-n+2){display:none}
+#activity-header.u207-v4-mode #activity-subtitle,#activity-header.u207-v4-mode #round-unlock-hint{display:none}
+#main.u207-v4-mode:has(#stage:not(:empty))>.sec{display:block}
+.v4-projection.wrap{width:calc(100% - 2rem);max-width:1600px;margin:1rem auto}
+.v4-board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}
+.v4-projection-group{min-width:0;padding:.7rem;border:1px solid #bdc7c5;border-radius:12px;background:var(--panel)}
+.v4-projection-group :where(h2,h3){font-size:19px}.v4-projection-group ul{padding-left:1.2rem}
+@media(max-width:1000px){.v4-board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.v4-board{grid-template-columns:1fr}}

@@ -1,8 +1,8 @@
-import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {CORE_ROUNDS,STUDENT_COPY,LESSON_TIMING} from './presentation.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
-import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {CORE_ROUNDS,STUDENT_COPY} from './presentation.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 
 // Labels describe candidates, never mark a candidate correct. Candidate values come only from context.material.
 const labels={editedFieldId:'修改的欄位',value:'修改後數值',errorSpanId:'辨識差異位置',correctionCode:'校正結果',textId:'來源文字',audioId:'片段的朗讀稿',
@@ -76,29 +76,12 @@ export async function mountStudentActivity({host,identity,getIdentity=()=>identi
  function guard(){if(finished)throw Error('u207_lesson_complete');if(!stable()){dispose();throw Error('u207_identity_changed');}}
  if(!manifest){const r=await fetch(materialURL('materials/manifest.json'),{cache:'no-store'});if(!r.ok)throw Error('u207_media_unavailable');manifest=await r.json();}
  guard();host.classList.add('wrap','u207-student');host.replaceChildren();
- const hero=node('header');hero.className='u207-hero';
- hero.append(node('p','次元交會 / 志工成果展'),node('h1','把資訊，交付好。'),node('p','從一份來源，到全班都看懂的發現。'));
- const mission=node('span',cooperative?'一起觀察 · 說出依據 · 交付成果':'自己觀察 · 核對來源 · 交付成果');mission.className='u207-mission';hero.append(mission);host.append(hero);
  if(simulation){const badge=node('p','體驗預覽 · 不計正式成績；e 度需自行提問');badge.className='u207-preview-badge';host.append(badge);}
- const roadmap=node('nav');roadmap.className='u207-roadmap';roadmap.setAttribute('aria-label','學習步驟');host.append(roadmap);
- function jump(target){
-  for(const link of roadmap.children){if(link.dataset.step===target.dataset.step)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');}
-  target.scrollIntoView({behavior:'instant',block:'start'});target.tabIndex=-1;target.focus({preventScroll:true});}
- function step(target,number,label,description){
-  target.dataset.step=String(number).padStart(2,'0');
-  const link=button(label,()=>jump(content.hidden?entry:target));link.className='u207-step-link';link.dataset.step=target.dataset.step;if(number===1)link.setAttribute('aria-current','step');link.append(node('small',description));roadmap.append(link);
- }
+ function jump(target){target.scrollIntoView({behavior:'instant',block:'start'});target.tabIndex=-1;target.focus({preventScroll:true});}
 
  const status=node('p');status.className='u207-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');host.append(status);
  const say=text=>status.textContent=text;
- const entry=section(host,'先看影片');entry.classList.add('u207-entry');entry.dataset.step='01';
- entry.append(node('p',STUDENT_COPY.entry));
- const videoGrid=node('div');videoGrid.className='u207-video-grid';
- for(const [i,title] of ['資料轉換','資料壓縮'].entries()){
-  const card=node('article');card.append(node('span',`影片 0${i+1}`),node('h3',title),node('p',i===0?'換個形式，內容還正確嗎？':'檔案變小，還原得回來嗎？'));videoGrid.append(card);
- }
- entry.append(videoGrid,node('p',`${LESSON_TIMING.selfStudyMinutes} 分鐘 · ${LESSON_TIMING.videoSpeed} 倍速 · 到因材網完整觀看後再回來`));
- const content=node('div');content.hidden=true;host.append(content);
+ const content=node('div');host.append(content);
  const study=section(content,'先看來源，再說明你的判斷');
  study.append(node('p','打開一張來源卡，先觀察，再自己試一次。'));
  for(const item of INDIVIDUAL_SOURCE_SECTIONS){const d=node('details');d.className='u207-study-topic topic-'+item.topics[0];d.append(node('summary',item.title));
@@ -122,20 +105,19 @@ export async function mountStudentActivity({host,identity,getIdentity=()=>identi
    hints.append(node('p',e.explanation));if(e.image)renderSource(hints,e.image,manifest);}});
  actions.append(send,hint,nextButton);
  send.disabled=true;nextButton.hidden=true;
- step(study,1,'自學','看影片與來源');
- if(group){step(group,2,'組內＋e 度','一起說明與查核');noteSection.dataset.step=group.dataset.step;}
- if(gallery)step(gallery,3,'展示','看作品給回饋');
- step(personalSection,cooperative?4:2,'個人檢核','兩關各兩份');
+ study.dataset.step='01';
+ if(group){group.dataset.step='02';noteSection.dataset.step=group.dataset.step;}
+ if(gallery)gallery.dataset.step='03';
+ personalSection.dataset.step=cooperative?'04':'02';
  const summary=section(content,'我的完成狀態'),summaryText=node('p');summary.append(summaryText);
  const completion=section(host,'今天的任務已結束');completion.classList.add('u207-completion');completion.hidden=true;
  summary.append(button('完成今天的任務',()=>{
   guard();updateSummary();finished=true;revision++;handle?.dispose();handle=null;question=next=null;
   personalDrafts.clear();drafts.clear();stage.replaceChildren();send.disabled=true;nextButton.hidden=true;
-  content.hidden=true;entry.hidden=true;roadmap.hidden=true;say('');
+  content.hidden=true;say('');
   completion.append(node('p',STUDENT_COPY.finished),summaryText);completion.hidden=false;
   onComplete();completion.tabIndex=-1;completion.focus();completion.scrollIntoView({block:'start'});
  }));
- entry.append(button(STUDENT_COPY.videoDone,async()=>{guard();entry.hidden=true;content.hidden=false;if(cooperative){await refreshContext();jump(group);}else{say('先瀏覽六類來源；準備好再選一關開始。');jump(study);}}));
  function updateSummary(){
   const passed=[...results.values()].filter(v=>v==='passed').length;
   summaryText.textContent=(personal.summary?.()??(`核心 ${passed}／2；整個活動 ${passed}／4。`+[0,1].map(i=>`第 ${i+1} 關：${results.get(i)==='passed'?'已通過':results.get(i)==='pending'?'待老師核對':'尚未確認通過'}`).join('；')))+
@@ -352,6 +334,9 @@ export async function mountStudentActivity({host,identity,getIdentity=()=>identi
   }catch(e){await coopError(e);}finally{busy=false;updateSummary();}
  }
  function dispose(){if(!alive)return;alive=false;revision++;handle?.dispose();drafts.clear();personalDrafts.clear();results.clear();seen.clear();context=board=question=next=noteReceipt=null;host.replaceChildren();}
+ // Video viewing is a classroom prerequisite, never a stored progress step.
+ if(cooperative)await refreshContext();
+ else say('先瀏覽六類來源；準備好再選一關開始。');
  updateSummary();
  return Object.freeze({refreshContext,refreshBoard,dispose,identityChanged:dispose,updateSummary,
   state:()=>({round,finished,results:Object.fromEntries(results),context:context?structuredClone(context):null})});

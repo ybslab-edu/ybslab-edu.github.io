@@ -1,4 +1,4 @@
-import {VERSION_KEYS} from './submission.mjs?v=02b6fe7d9ca4595c6a5e7ddcdc02670aaf1516eeeb0210f532480e873f90e258';
+import {VERSION_KEYS} from './submission.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
 export const LESSONS=Object.freeze({922:'u207v3-922-20261207-p5',920:'u207v3-920-20261214-p7'});
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -63,4 +63,23 @@ export function cooperationMessage(error){
 export function envelope(context,kind,value,requestId=crypto.randomUUID()){
  if(VERSION_KEYS.some(k=>context?.[k]==null)||!/^[\w-]{16,64}$/.test(requestId)||!['artifact','review','note'].includes(kind))fail('invalid_envelope');
  return {...Object.fromEntries(VERSION_KEYS.map(k=>[k,context[k]])),requestId,[kind]:structuredClone(value)};
+}
+
+// v4 keeps its writes separate from v3 lesson/round contracts.
+export function createV4Api({workerOrigin,getToken,getIdentity=()=>null,fetcher=globalThis.fetch}){
+ const origin=new URL(workerOrigin);
+ if(origin.origin!==workerOrigin||origin.protocol!=='https:'||origin.username||origin.password)fail('invalid_cooperation_api');
+ return async function request(id,action='context',body,teacher=false){
+  if(!Object.values(LESSONS).includes(id))fail('invalid_lesson');
+  const identity=JSON.stringify(getIdentity()),token=await getToken();
+  if(!token||JSON.stringify(getIdentity())!==identity)fail('login_required');
+  const response=await fetcher(`${workerOrigin}/u207/v4/${teacher?'teacher/':''}lessons/${id}${teacher?'':'/'+action}`,{
+   method:body===undefined?'GET':'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),
+   headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{'Content-Type':'application/json'})},
+   ...(body===undefined?{}:{body:JSON.stringify(body)})});
+  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
+  const value=await response.json();
+  if(!response.ok)throw Object.assign(Error('v4_request_failed'),{status:response.status,code:value.error});
+  return value;
+ };
 }

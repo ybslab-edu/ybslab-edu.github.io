@@ -1,6 +1,6 @@
-import {node,button,select,renderSource,displayName} from './view.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
-import {cooperationMessage} from './cooperation-api.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
-import {V4,V4_ROLES,V4_TOPICS,V4_LABELS,fieldLabel,v4Sources} from './v4-materials.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {node,button,select,renderSource,displayName} from './view.mjs?v=5fc3df686206b94cdec3cd13e84cf2783466272a85f1ccbddb4c268d73e3ec83';
+import {cooperationMessage} from './cooperation-api.mjs?v=5fc3df686206b94cdec3cd13e84cf2783466272a85f1ccbddb4c268d73e3ec83';
+import {V4,V4_ROLES,V4_TOPICS,V4_LABELS,fieldLabel,v4Sources} from './v4-materials.mjs?v=5fc3df686206b94cdec3cd13e84cf2783466272a85f1ccbddb4c268d73e3ec83';
 const label=v=>V4_LABELS[v]||displayName(v);
 export function v4Message(e){return ({group_locked:'選組後已鎖定；選錯請老師在投影頁移組。',group_full:'這組已滿 6 人，請選其他組。',role_locked:'團體任務已解鎖，角色已固定。',group_not_ready:'還有組員尚未完成個人任務，請更新小組狀態。',join_required:'請先選組與拼圖角色。',identity_changed:'班座已更新，請重新登入確認。',reauth_required:'教師驗證已逾 10 分鐘，請重新登入。',assignment_changed:'老師已調整組別，請按更新小組狀態後重新確認。'})[e?.code]||cooperationMessage(e);}
 export async function mountV4Student({host,api,lessonId,manifest}){

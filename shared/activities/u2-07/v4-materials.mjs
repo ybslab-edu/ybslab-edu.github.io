@@ -1,4 +1,4 @@
-import {GROUP_MATERIALS} from './materials.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {GROUP_MATERIALS} from './materials.mjs?v=5fc3df686206b94cdec3cd13e84cf2783466272a85f1ccbddb4c268d73e3ec83';
 export const V4='u207-v4-1';
 export const V4_ROLES=[{value:'source',label:'需求與原稿員'},{value:'check',label:'處理與核對員'}];
 export const V4_TOPICS=[

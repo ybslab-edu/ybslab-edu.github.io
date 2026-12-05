@@ -1,4 +1,4 @@
-import {VERSION_KEYS} from './submission.mjs?v=9d7334a6dd4e2d67222701faeae85b202e367212ece9386c5a5fecfb85ac557e';
+import {VERSION_KEYS} from './submission.mjs?v=5fc3df686206b94cdec3cd13e84cf2783466272a85f1ccbddb4c268d73e3ec83';
 export const LESSONS=Object.freeze({922:'u207v3-922-20261207-p5',920:'u207v3-920-20261214-p7'});
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script id="oldsite-redirect">
+// 舊站 origin/main 的轉址頁對照；測試資料保留來源 commit 與所有目錄別名。
+function oldsiteRedirect(pathname, search, hash) {
+  if (!/^\/ybs-old(?:\/|$)/.test(pathname)) return null;
+  var path = pathname.slice('/ybs-old'.length) || '/';
+  // 拒絕雙斜線、反斜線及控制字元，避免 URL 解析成外站。
+  if (/^\/\//.test(path) || /[\\\u0000-\u0020\u007f]/.test(path)) return null;
+  // 完整解碼僅供驗證；查表只正規化 RFC 3986 非保留字元，其他編碼原樣保留。
+  try {
+    var decoded = decodeURIComponent(path);
+    if (/%2f/i.test(path) || /[\\\u0000-\u001f\u007f-\u009f]/.test(decoded)) return null;
+  } catch (_) { return null; }
+  var lookupPath = path.replace(/%[0-9a-f]{2}/gi, function (encoded) {
+    var character = String.fromCharCode(parseInt(encoded.slice(1), 16));
+    return /^[A-Za-z0-9._~-]$/.test(character) ? character : encoded;
+  });
+  var routes = {
+    "/115-df/a/index.html": "/115-df/a/",
+    "/115-df/index.html": "/115-df/",
+    "/115-df/teacher/index.html": "/115-df/teacher/",
+    "/115-g9/index.html": "/115-g9/",
+    "/115-g9/me/index.html": "/115-g9/me/",
+    "/115-g9/teacher/index.html": "/115-g9/teacher/",
+    "/115-g9/teacher/report/index.html": "/115-g9/teacher/report/",
+    "/115-g9/u0-01/index.html": "/115-g9/u0-01/",
+    "/115-g9/u1-01/index.html": "/115-g9/u1-01/",
+    "/115-g9/u1-02/index.html": "/115-g9/u1-02/",
+    "/115-g9/u1-03/index.html": "/115-g9/u1-03/",
+    "/115-g9/u1-04/index.html": "/115-g9/u1-04/",
+    "/115-g9/u1-05/index.html": "/115-g9/u1-05/",
+    "/115-g9/u1-06/index.html": "/115-g9/u1-06/",
+    "/115-g9/u2-01/index.html": "/115-g9/u2-01/",
+    "/115-g9/u2-02/index.html": "/115-g9/u2-02/",
+    "/115-g9/u2-03/index.html": "/115-g9/u2-03/",
+    "/115-g9/u2-04/index.html": "/115-g9/u2-04/",
+    "/115-g9/u2-05/index.html": "/115-g9/u2-05/",
+    "/115-g9/u2-06/index.html": "/115-g9/u2-06/",
+    "/115-g9/u2-07/index.html": "/115-g9/u2-07/",
+    "/115-g9/u2-07/shared.html": "/115-g9/u2-07/",
+    "/115-g9/u4-01/index.html": "/115-g9/u4-01/",
+    "/115-g9/u4-02/index.html": "/115-g9/u4-02/",
+    "/115-g9/u4-03/index.html": "/115-g9/u4-03/",
+    "/115-g9/u4-04/index.html": "/115-g9/u4-04/",
+    "/115-g9/u4-05/index.html": "/115-g9/u4-05/",
+    "/115-g9/u4-06/index.html": "/115-g9/u4-06/",
+    "/115-g9/u5-01/index.html": "/115-g9/u5-01/",
+    "/115-g9/u5-02/index.html": "/115-g9/u5-02/",
+    "/115-g9/u5-03/index.html": "/115-g9/u5-03/",
+    "/115-g9/u5-04/index.html": "/115-g9/u5-04/",
+    "/115-g9/u5-05/index.html": "/115-g9/u5-05/",
+    "/115-g9/u5-06/index.html": "/115-g9/u5-06/",
+    "/115-g9/u5-07/index.html": "/115-g9/u5-07/",
+    "/115-g9/u5-08/index.html": "/115-g9/u5-08/",
+    "/115-g9/u5-09/index.html": "/115-g9/u5-09/",
+    "/115-g9/u5-10/index.html": "/115-g9/u5-10/",
+    "/115-g9/w01/index.html": "/115-g9/u1-05/",
+    "/115-g9/w02/index.html": "/115-g9/u1-06/",
+    "/115-g9/w03/index.html": "/115-g9/u2-01/",
+    "/115-g9/w04/index.html": "/115-g9/u2-02/",
+    "/115-g9/w05/index.html": "/115-g9/u2-03/",
+    "/115-g9/w06/index.html": "/115-g9/u2-04/",
+    "/115-g9/w07/index.html": "/115-g9/u2-05/",
+    "/115-g9/w08/index.html": "/115-g9/u2-06/",
+    "/115-g9/w09/index.html": "/115-g9/u2-07/",
+    "/115-g9/w10/index.html": "/115-g9/u4-01/",
+    "/115-g9/w11/index.html": "/115-g9/u4-02/",
+    "/115-g9/w12/index.html": "/115-g9/u4-03/",
+    "/115-g9/w13/index.html": "/115-g9/u4-04/",
+    "/115-g9/w14/index.html": "/115-g9/u4-05/",
+    "/115-g9/w15/index.html": "/115-g9/u4-06/",
+    "/115-g9/w16/index.html": "/115-g9/u5-01/",
+    "/115-g9/w17/index.html": "/115-g9/u5-02/",
+    "/115-g9/w18/index.html": "/115-g9/u5-03/",
+    "/115-g9/w19/index.html": "/115-g9/u5-04/",
+    "/115-g9/w20/index.html": "/115-g9/u5-05/",
+    "/115-g9/w21/index.html": "/115-g9/u5-06/",
+    "/115-g9/w22/index.html": "/115-g9/u5-07/",
+    "/115-g9/w23/index.html": "/115-g9/u5-08/",
+    "/115-g9/w24/index.html": "/115-g9/u5-09/",
+    "/115-g9/w25/index.html": "/115-g9/u5-10/",
+    "/115-g9/w26/index.html": "/115-g9/u1-01/",
+    "/115-g9/w27/index.html": "/115-g9/u1-02/",
+    "/115-g9/w28/index.html": "/115-g9/u1-03/",
+    "/115-g9/w29/index.html": "/115-g9/u1-04/",
+    "/115-g9/w30/index.html": "/115-g9/u0-01/",
+    "/about/index.html": "/about/",
+    "/index.html": "/",
+    "/lab/login-test/index.html": "/",
+    "/map/index.html": "/map/"
+};
+  var key = lookupPath.endsWith('/') ? lookupPath + 'index.html' : lookupPath;
+  if (!Object.prototype.hasOwnProperty.call(routes, key)) key = lookupPath + '/index.html';
+  if (Object.prototype.hasOwnProperty.call(routes, key)) path = routes[key];
+  return path + search + hash;
+}
+var oldsiteTarget = oldsiteRedirect(location.pathname, location.search, location.hash);
+if (oldsiteTarget !== null) location.replace(oldsiteTarget);
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>找不到這一頁｜YBS Lab</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.svg?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/theme-light.css?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56">
+<script src="/assets/theme.js?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --void:#12151C;       /* 頁面底 */
+  --panel:#1C212C;      /* 面板 */
+  --panel-hi:#252C3A;   /* 面板內的欄位、次要按鈕 */
+  --edge:#3B455C;       /* 面板邊線與分隔 */
+  --text:#E6E9EF;       /* 主要文字 */
+  --dim:#98A2B8;        /* 次要文字、已完成項目的標題 */
+  --ember:#FF6B3D;      /* 只代表「現在這個任務」與主要按鈕 */
+  --on-ember:#12151C;
+  --frost:#6FD6E8;      /* 只代表經驗值與已完成的進度 */
+  --alert:#FF9C8F;      /* 錯誤文字與錯誤邊框 */
+  --alert-wash:#3A2224; /* 錯誤訊息底 */
+  --f-num:"Barlow Condensed","Noto Sans TC",sans-serif;   /* 等級、經驗值、編號；斜體 600／700 */
+  --f-text:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; /* 400／500／700／900 */
+  --u:0.5rem;           /* 間距單位，全部用它的倍數 */
+  --cut:14px;           /* 面板切角 */
+  --slant:10px;         /* 按鈕與標籤的斜邊 */
+  --skew:-20deg;        /* 進度格與經驗條的傾斜 */
+  /* 與首頁一致的品牌字母色 */
+  --why:#C7B0F0; --because:#9CC8F2; --so:#F4B26A;
+  --bg:var(--void); --surface:var(--panel); --ink:var(--text); --muted:var(--dim); --rule:var(--edge); --faint:var(--panel-hi); --f:var(--f-text);
+
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:var(--text-min,17px);line-height:1.65;font-variant-numeric:tabular-nums}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--P);outline-offset:2px;border-radius:0}
+.in{max-width:1180px;margin:0 auto;padding-inline:20px}
+
+/* 頁首 */
+.bar{background:var(--bg);border-bottom:2px solid var(--rule)}
+.bar .in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-block:14px}
+.logo{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;text-decoration:none}
+.logo b{font-weight:900;font-size:22px;letter-spacing:.01em}
+.logo b .y{color:var(--why)} .logo b .bb{color:var(--because)} .logo b .s{color:var(--so)}
+.motto{font-size:17px;font-weight:700;color:var(--dim);display:inline-flex;gap:.35em;white-space:nowrap}
+.motto .k{display:inline-block}
+
+.motto.lit .k.y{color:var(--why);}
+.motto.lit .k.b{color:var(--because);}
+.motto.lit .k.s{color:var(--so);}
+@media (max-width:420px){.motto{font-size:var(--text-min,17px)}}
+.bar nav{display:flex;gap:20px;font-size:var(--text-min,17px)}
+.bar nav a{text-decoration:none;color:var(--muted)}
+.bar nav a:hover{color:var(--ink)}
+.bar nav a[aria-current="page"]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ember);padding-bottom:2px}
+
+
+
+
+main.in{max-width:640px;padding-block:72px 48px}
+h1{margin:0;font-size:clamp(28px,4.4vw,38px);font-weight:900;line-height:1.25}
+p{margin:12px 0 0;color:var(--muted)}
+.go{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.go a{text-decoration:none;font-weight:700;border:1px solid var(--rule);background:var(--surface);border-radius:0;padding:8px 18px}
+.go a.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* 任務日誌：共用閱讀、鍵盤焦點與頁尾 */
+body{min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;min-width:0}
+:focus-visible{outline:3px solid var(--frost);outline-offset:2px;border-radius:0}
+h1,h2{font-weight:900}
+footer{background:var(--void);border-top:2px solid var(--edge)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.go a{background:var(--panel-hi);color:var(--text);clip-path:polygon(var(--slant) 0,100% 0,calc(100% - var(--slant)) 100%,0 100%);padding:10px 24px;border:0}
+.go a.main{background:var(--ember);color:var(--on-ember)}
+.go a:hover{filter:brightness(1.12)}
+.go a:focus-visible{outline-offset:-5px}
+.go a.main:focus-visible{outline-color:var(--on-ember)}
+
+/* ==淺色模式：自動產生（tools/theme-light-gen.py），勿手改== */
+:root[data-theme="light"]{--void:#F7F7F9;--panel:#F2F3F5;--panel-hi:#EEEFF2;--edge:#D1D4DA;--text:#1E232D;--dim:#4F586E;--frost:#1D7B8B;--alert:#A01A08;--alert-wash:#F2EEEF;--why:#462188;--because:#1A568E;--so:#955713}
+/* ==淺色模式：自動產生結束== */
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="in">
+    <a class="logo" href="/" aria-label="YBS Lab：Why, because, so"><b aria-hidden="true"><span class="y">Y</span><span class="bb">B</span><span class="s">S</span> Lab</b><span class="motto lit" aria-hidden="true"><span>wh<span class="k y">Y</span></span><span><span class="k b">B</span>ecause</span><span><span class="k s">S</span>o.</span></span></a>
+    <nav aria-label="主選單"><a href="/">學期進度</a><a href="/map/">學習地圖</a><a href="/about/">關於</a></nav>
+  </div>
+</header>
+<main class="in">
+  <h1>找不到這一頁</h1>
+  <p>網址可能打錯了，或這一頁已經搬家。從首頁的學期進度或學習地圖，可以找到所有課堂活動。</p>
+  <div class="go"><a class="main" href="/">回到首頁</a><a href="/map/">看學習地圖</a></div>
+</main>
+</body>
+</html>

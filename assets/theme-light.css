@@ -1,0 +1,60 @@
+/* 全站淺色模式：只在 html[data-theme="light"] 生效（assets/theme.js 設定，預設淺色）。
+   深色＝原本的樣式，不在這裡改。選擇器加重到 :root×4 以蓋過各頁 :root／:root:root:root 的色票。 */
+:root:root:root:root[data-theme="light"]{
+  color-scheme:light;
+  /* 共用外框色票（assets/shell.css、shared/activity-shell.css、各頁內嵌） */
+  --void:#F5F7F9;
+  --panel:#FFFFFF;
+  --panel-hi:#ECEFF2;
+  --edge:#C9D2DA;
+  --text:#1E2329;
+  --dim:#56636F;
+  --ember:#C2410C;
+  --on-ember:#FFFFFF;
+  --frost:#0B7285;
+  --alert:#B3261E;
+  --alert-wash:#FBE4E2;
+  --teach-memory:#1971C2; --teach-alu:#A9510D; --teach-input:#0B7285; --teach-control:#6741D9; --teach-output:#237A36;
+  /* fullrev 活動外框 */
+  --why:#6741D9; --because:#1971C2; --so:#A9510D;
+  --theme-A:#D9480F; --theme-P:#1971C2; --theme-S:#2B8A3E; --theme-D:#6741D9; --theme-T:#0B7285; --theme-H:#C2255C;
+}
+
+/* 切換鈕（assets/theme.js 產生） */
+#ybs-theme-toggle{
+  position:fixed;bottom:12px;right:12px;z-index:2147483000;
+  min-height:36px;padding:4px 12px;border-radius:18px;
+  font:600 15px/1.2 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  cursor:pointer;opacity:.92;
+  background:#FFFFFF;color:#1E2329;border:1px solid #8A94A3;box-shadow:0 1px 3px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] #ybs-theme-toggle{background:#1C212C;color:#E6E9EF;border-color:#5A6478;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+#ybs-theme-toggle:hover{opacity:1}
+#ybs-theme-toggle:focus-visible{outline:3px solid #1971C2;outline-offset:2px;opacity:1}
+/* 切換鈕固定在右下：頁尾多留空間，捲到底時不會蓋住內容 */
+body:has(> #ybs-theme-toggle){padding-bottom:64px}
+@media print{#ybs-theme-toggle{display:none}}
+
+/* ===== 手動微調（自動換算不適合的地方；:root×2 以蓋過各檔結尾的自動產生區塊） ===== */
+/* 登入表單自帶深色變數（登入程式與舊 DF 共用、逐位元固定，不能改原檔）：淺色時在這裡改回共用色票 */
+:root:root[data-theme="light"] .ybs-login{
+  --void:#F5F7F9;--panel:#FFFFFF;--panel-hi:#ECEFF2;--edge:#C9D2DA;
+  --text:#1E2329;--dim:#56636F;--ember:#C2410C;--on-ember:#FFFFFF;
+  --frost:#0B7285;--alert:#B3261E;--alert-wash:#FBE4E2;color-scheme:light;
+}
+/* 尚未開放遮罩（遮罩的色票寫在 style 屬性，原檔逐位元固定）：用 !important 蓋過 */
+:root:root[data-theme="light"] #ybs-lock,:root:root[data-theme="light"] #activity-lock{
+  --void:#F5F7F9!important;--panel:#FFFFFF!important;--panel-hi:#ECEFF2!important;--edge:#C9D2DA!important;
+  --text:#1E2329!important;--dim:#56636F!important;--ember:#C2410C!important;--on-ember:#FFFFFF!important;
+  color-scheme:light!important;
+}
+/* u2-07：主題色在淺底要夠深，主要按鈕改白字 */
+:root:root[data-theme="light"] .topic-T1{--accent:#1F7A68}
+:root:root[data-theme="light"] .topic-T2{--accent:#A05A00}
+:root:root[data-theme="light"] .topic-T3{--accent:#5B4FC4}
+:root:root[data-theme="light"] .topic-T4{--accent:#1565A8}
+:root:root[data-theme="light"] .topic-T5{--accent:#B0306A}
+:root:root[data-theme="light"] .topic-T6{--accent:#55701A}
+:root:root[data-theme="light"] .topic-T7{--accent:#A04A10}
+:root:root[data-theme="light"] .topic-T8{--accent:#1F6E80}
+:root:root[data-theme="light"] .u207-student button.u207-primary{color:#FFFFFF}

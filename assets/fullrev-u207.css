@@ -1,0 +1,75 @@
+.fullrev-u207 #u207-lesson{margin-block:1.5rem}
+/* 入口只留帳號橫幅；沿用 main 的狀態，換人或重新確認身分時也會隱藏關卡。 */
+.fullrev-u207-entry:has(~ #main[hidden]) #activity-header > :not(.header-bar),
+.fullrev-u207-entry:has(~ #main[hidden]) .upload-status:not(:has(.sync:not([hidden]))){display:none!important}
+/* 身分確認時仍顯示待核發與連線錯誤；長帳號縮排，完整文字可由帳號選單查看。 */
+body .shell-header-wrap.fullrev-u207-entry .header-account{flex:0 1 auto;min-width:0}
+body .shell-header-wrap.fullrev-u207-entry .account{min-width:0}
+body .shell-header-wrap.fullrev-u207-entry .account-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 內層教學殼以作答區為準，覆蓋共用桌機 .wrap 的 viewport 寬度。 */
+#main.fullrev-u207 #u207-lesson.wrap{width:100%;max-width:100%;padding:0}
+.fullrev-u207 #u207-lesson>.u207-section,.fullrev-u207 #u207-lesson>div{max-width:100%}
+.fullrev-u207 .u207-section button{min-height:44px}
+.fullrev-u207 [hidden]{display:none!important}
+.fullrev-u207.u207-complete>.sec,.fullrev-u207.u207-complete #rounds,.fullrev-u207.u207-complete #round-unlock-hint,.fullrev-u207.u207-complete #activity-tools,.fullrev-u207.u207-complete #activity-subtitle,.fullrev-u207.u207-complete>.foot>.small{display:none!important}
+
+/* The formal shell keeps its 17px minimum, including the shared lesson UI. */
+:root,body{font-size:17px}
+.fullrev-u207 .u207-preview-badge,
+.fullrev-u207 .u207-status,
+.fullrev-u207 .u207-video-grid span,
+.fullrev-u207 .u207-group-heading p,
+.fullrev-u207 .u207-group>button:nth-child(2),
+.fullrev-u207 .u207-card>span:first-child,
+.fullrev-u207 .source-heading span,
+.fullrev-u207 .source-tool blockquote,
+.fullrev-u207 .u207-paper>p:first-child,
+.fullrev-u207 .u207-student label,
+.fullrev-u207 .u207-student legend,
+.fullrev-u207 .u207-data-badge,
+.fullrev-u207 .u207-selection,
+.fullrev-u207 .u207-exhibit .u207-evidence,
+.fullrev-u207 .u207-exhibit summary,
+.fullrev-u207 .u207-exhibit>p:last-child,
+.fullrev-u207 .u207-note-guide p,
+.fullrev-u207 .u207-figure figcaption,
+.fullrev-u207 .u207-round-nav button{font-size:17px}
+.fullrev-u207 #stage .u207-personal-card select{width:min(100%,28em)}
+
+.u207-v4{font-size:17px;line-height:1.65;min-width:0;overflow-wrap:anywhere}
+.u207-v4 :where(input,select,textarea,button,small,label){font-size:17px;max-width:100%;box-sizing:border-box}
+.u207-v4 :where(select,textarea,input:not([type=checkbox])){display:block;width:100%;min-height:44px;margin:.4rem 0 1rem}
+.u207-v4 button{min-height:44px;white-space:normal;margin:.4rem .4rem .4rem 0;padding:.6rem 1rem;cursor:pointer}
+.u207-v4 label{display:block}.u207-v4 fieldset{min-width:0}
+.u207-v4 :where(.u207-section,.u207-card){margin:1rem 0;padding:1rem;border:1px solid #bdc7c5;border-radius:12px}
+.u207-v4 :where(img,table){max-width:100%}
+/* 同一卡片的來源共用欄寬；題目與作答欄仍占滿整列。 */
+.u207-v4 .v4-compare{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(280px,1fr);gap:1rem;overflow-x:auto;max-width:100%;min-width:0}
+.u207-v4 .v4-compare>.u207-source{margin:0;min-width:0;display:grid;grid-template-rows:auto 1fr;align-content:start}
+.u207-v4 .v4-compare>.u207-source>.source-heading{min-height:3.5em;align-content:start}
+/* ZIP 清單依內容保留欄寬；超出卡片時由對照區橫捲。 */
+.u207-v4 .v4-compare:has(>.source-file-list){grid-auto-columns:minmax(auto,1fr)}
+.u207-v4 .v4-compare:has(>.source-file-list)>.u207-source{min-width:280px}
+.u207-v4 .v4-compare>.u207-source.source-file-list{min-width:max-content}
+.u207-v4 .u207-source.source-file-list dl{grid-template-columns:4em max-content}
+.u207-v4 .u207-source.source-file-list .u207-source-item dd:first-of-type{white-space:nowrap}
+.u207-v4 .u207-source dl{display:grid;grid-template-columns:4em minmax(0,1fr);gap:14px}
+.u207-v4 .u207-source dd{min-width:0;margin:0}
+.u207-v4 .u207-source dd p{margin:0}
+#main.u207-v4-mode>.sec{display:none}
+#activity-header.u207-v4-mode #rounds{display:none}
+#activity-header.u207-v4-mode #activity-subtitle,#activity-header.u207-v4-mode #round-unlock-hint{display:none}
+.v4-projection.wrap{width:calc(100% - 2rem);max-width:1600px;margin:1rem auto}
+.v4-projection>button{margin-right:0}
+.v4-board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}
+.v4-projection-group{min-width:0;padding:.7rem;border:1px solid #bdc7c5;border-radius:12px;background:var(--panel)}
+.v4-projection-group :where(h2,h3){font-size:19px}.v4-broadcast .v4-board{display:block}.v4-broadcast-group .u207-figure figcaption,.v4-broadcast-group .source-heading span,.v4-broadcast-group small{font-size:17px}.v4-broadcast-nav{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 1rem}.v4-broadcast-nav button{width:auto;flex:0 0 auto;margin:0}.v4-broadcast-nav button[aria-current=true]{outline:3px solid var(--frost,#5fb3c4);outline-offset:2px}.v4-broadcast-group h2{font-size:26px}.v4-broadcast-group .v4-projection-question{font-size:18px}.v4-broadcast-answer{margin-top:1rem;padding:.8rem 1rem;border:2px solid var(--frost,#5fb3c4);border-radius:12px}.v4-broadcast-answer p{font-size:18px;line-height:1.6}.v4-projection-question{margin:.3rem 0 .6rem;padding-left:.5rem;border-left:3px solid var(--frost,#5fb3c4);color:var(--dim,#c9d1d9);font-size:15px;line-height:1.6}.v4-projection-group ul{padding-left:1.2rem}
+@media(max-width:1000px){.v4-board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.v4-board{grid-template-columns:1fr}}
+
+/* 班級模式尚未確認時，避免先顯示個人版核心關卡。 */
+#main.u207-mode-pending>.sec,
+#main.u207-mode-pending #u207-lesson,
+#activity-header.u207-mode-pending #rounds,
+#activity-header.u207-mode-pending #activity-subtitle,
+#activity-header.u207-mode-pending #round-unlock-hint{display:none!important}

@@ -1,9 +1,9 @@
-import {createBrowserClient} from './fullrev-client.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
+import {createBrowserClient} from './fullrev-client.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
 export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
  host.classList.add('u207-v4','v4-projection');
  let data=null,busy=false,revision=0,broadcast=false,page=0;

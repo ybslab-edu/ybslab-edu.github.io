@@ -1,16 +1,17 @@
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {growth} from './fullrev-progress.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {enterTrial} from './fullrev-trial.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {growth} from './fullrev-progress.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {creditedRecord} from './fullrev-shell.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {enterTrial} from './fullrev-trial.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {shellCreateRoundFlow} from '../shared/activity-flow.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
 
 let disposePrevious;
 export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount}){
@@ -66,7 +67,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
    renderXP(confirmed);app?.setCompleted(completed());confirm.hidden=rosterMissing;lastRefresh=Date.now();return confirmed;
   }catch(error){if(!current(g)||n!==read)return null;confirmed=null;$('xp-header').hidden=true;app?.setCompleted([]);confirm.hidden=true;problem(error);throw error;}
  }
- const completed=()=>confirmed?.records?.filter(r=>r.activity===8&&r.provider!=='anonymous').map(r=>r.round)||[];
+ const completed=()=>confirmed?.records?.filter(r=>r.activity===8&&creditedRecord(r)).map(r=>r.round)||[];
  async function begin(restarting=false){
   if(blocked()||!client.state().profile||client.state().profile.owner)return;
   const g=++generation;app?.dispose();app=null;gate.hidden=true;main.hidden=false;

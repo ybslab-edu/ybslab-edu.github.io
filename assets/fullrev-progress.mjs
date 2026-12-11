@@ -1,4 +1,4 @@
-import {preferCredit} from './fullrev-credit.mjs?v=82adaaadcb8a916791da20f42ca419b85cb55d0ae6b99e18b9ebefdefdc2ee56';
+import {preferCredit} from './fullrev-credit.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
 // PR3 不開放 list；本模組只消費受控服務已核對的最小投影，不讀私有 gate。
 export const fail = code => Object.assign(new Error(code), {code});
 export const int = (n, min = 0) => Number.isSafeInteger(n) && n >= min && n <= 1e9;
@@ -51,7 +51,9 @@ export function effectiveRecords(snapshot, {project,course,subject,activities}) 
       validatedIds.set(key,r.resultId);
     }
     const old = selected.get(key);
-    if (!preferCredit(r,old)) continue;
+    // 同關有已採計（正式或老師已核可）與未核可匿名並存時，一律顯示已採計那筆；共用的 preferCredit 不動。
+    const credited = x => x.provider !== 'anonymous' || x.source === 'worker-guest-approved';
+    if (old && credited(old) !== credited(r) ? !credited(r) : !preferCredit(r,old)) continue;
     selected.set(key,{...r,...(r.source==='worker-guest-approved'?{provider:'anonymous'}:{}),course});
   }
   return {state:'confirmed',records:[...selected.values()],exclusions};

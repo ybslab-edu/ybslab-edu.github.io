@@ -20,20 +20,55 @@
   --theme-A:#D9480F; --theme-P:#1971C2; --theme-S:#2B8A3E; --theme-D:#6741D9; --theme-T:#0B7285; --theme-H:#C2255C;
 }
 
-/* 切換鈕（assets/theme.js 產生） */
+/* A2：頁首右側的切角雙段工具；色票獨立於送出鈕。 */
 #ybs-theme-toggle{
-  position:fixed;bottom:12px;right:12px;z-index:2147483000;
-  min-height:36px;padding:4px 12px;border-radius:18px;
-  font:600 15px/1.2 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-  cursor:pointer;opacity:.92;
-  background:#FFFFFF;color:#1E2329;border:1px solid #8A94A3;box-shadow:0 1px 3px rgba(0,0,0,.18);
+  --theme-selected:#243247;--theme-on-selected:#FFFFFF;--theme-surface:#FFFFFF;--theme-muted:#4F586E;--theme-border:#56636F;--theme-focus:#0B7285;
+  display:inline-flex;flex:none;align-items:center;gap:4px;position:relative;
+  margin:0 0 0 20px;padding:4px;border:2px solid var(--theme-border);background:var(--theme-surface);
 }
-:root[data-theme="dark"] #ybs-theme-toggle{background:#1C212C;color:#E6E9EF;border-color:#5A6478;box-shadow:0 1px 3px rgba(0,0,0,.5)}
-#ybs-theme-toggle:hover{opacity:1}
-#ybs-theme-toggle:focus-visible{outline:3px solid #1971C2;outline-offset:2px;opacity:1}
-/* 切換鈕固定在右下：頁尾多留空間，捲到底時不會蓋住內容 */
-body:has(> #ybs-theme-toggle){padding-bottom:64px}
-@media print{#ybs-theme-toggle{display:none}}
+:root[data-theme="dark"] #ybs-theme-toggle{--theme-selected:#E6EDF7;--theme-on-selected:#12151C;--theme-surface:#1C212C;--theme-muted:#BBC5D6;--theme-border:#BBC5D6;--theme-focus:#7BD9E8}
+#ybs-theme-toggle::before{content:"";position:absolute;left:-14px;top:0;bottom:0;border-left:2px solid var(--theme-border)}
+#ybs-theme-toggle button{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;
+  min-height:48px;min-width:112px;padding:8px 14px;margin:0;border:3px solid transparent;border-radius:0;
+  font:600 17px/1.3 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color:var(--theme-muted);background:var(--theme-surface);cursor:pointer;white-space:nowrap;
+  clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));
+}
+#ybs-theme-toggle .theme-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font:22px/1 system-ui,sans-serif;flex:none}
+#ybs-theme-toggle button[aria-pressed="true"]{color:var(--theme-on-selected);background:var(--theme-selected);border-color:var(--theme-selected);font-weight:800;box-shadow:inset 0 0 0 1px var(--theme-on-selected)!important}
+#ybs-theme-toggle button:hover{border-color:var(--theme-muted)}
+#ybs-theme-toggle button:focus-visible{outline:3px solid var(--theme-focus);outline-offset:-6px}
+#ybs-theme-toggle button[aria-pressed="true"]:focus-visible{outline-color:var(--theme-on-selected)}
+#ybs-theme-toggle button:active{transform:translateY(1px)}
+body .ybs-theme-host{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+body .ybs-theme-host > nav{margin-left:auto}
+body .header-bar:has(> #ybs-theme-toggle){flex-wrap:wrap}
+.ybs-theme-host > #ybs-theme-toggle{margin-left:20px}
+body [data-theme-header] > div{flex:1}
+body [data-theme-header] h1{margin:8px 0}
+/* 沒有頁首時只用 44px 細條，不加固定全站列。 */
+#ybs-theme-bar{box-sizing:border-box;min-height:44px;justify-content:flex-end;padding:0 16px;background:var(--panel,#FFFFFF)}
+#ybs-theme-bar #ybs-theme-toggle{border:0;padding:0;margin:0}
+#ybs-theme-bar #ybs-theme-toggle::before{display:none}
+#ybs-theme-bar #ybs-theme-toggle button{min-height:44px;padding-block:4px}
+/* 未開放遮罩上方只顯示外觀，其他控制不可誤觸。 */
+body:has(#activity-lock:not([hidden])) .shell-header-wrap header > :not(.header-bar),
+body:has(#activity-lock:not([hidden])) .header-bar > :not(#ybs-theme-toggle){display:none!important}
+body:has(#activity-lock:not([hidden])) :is(.shell-header-wrap,#ybs-theme-bar){position:relative;z-index:10000}
+body:has(#activity-lock:not([hidden])) #activity-lock{padding-top:100px}
+@media(max-width:600px){
+  body .ybs-theme-host{gap:8px}
+  /* 保持返回、狀態與帳號同列；外觀在窄版獨立靠右，長帳號仍可縮排。 */
+  body .header-bar:has(> #ybs-theme-toggle){display:grid;grid-template-columns:auto minmax(24px,1fr) minmax(0,max-content)}
+  body .header-bar:has(> #ybs-theme-toggle) > .header-back{grid-column:1}
+  body .header-bar:has(> #ybs-theme-toggle) > .upload-status{grid-column:2}
+  body .header-bar:has(> #ybs-theme-toggle) > .header-account{grid-column:3}
+  body .header-bar > #ybs-theme-toggle{grid-column:1/-1;justify-self:end}
+  .ybs-theme-host > #ybs-theme-toggle{margin-left:auto}
+  #ybs-theme-toggle button{min-width:96px;padding-inline:10px}
+}
+@media print{#ybs-theme-toggle,#ybs-theme-bar{display:none!important}}
 
 /* ===== 手動微調（自動換算不適合的地方；:root×2 以蓋過各檔結尾的自動產生區塊） ===== */
 /* 登入表單自帶深色變數（登入程式與舊 DF 共用、逐位元固定，不能改原檔）：淺色時在這裡改回共用色票 */

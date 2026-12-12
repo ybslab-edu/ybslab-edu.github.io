@@ -1,4 +1,4 @@
-/* 全站淺色／深色：預設淺色，使用者選擇存 localStorage「ybs-theme」。須在 <head> 內、樣式之前同步載入，避免先閃另一種顏色。 */
+/* 全站淺色／深色：在 head 同步套色；重建頁面後明確呼叫 ybsTheme.mount()。 */
 (function () {
   var KEY = 'ybs-theme';
   var root = document.documentElement;
@@ -8,36 +8,66 @@
   function apply(theme) {
     root.setAttribute('data-theme', theme);
     root.style.colorScheme = theme;
-    var button = document.getElementById('ybs-theme-toggle');
-    if (button) {
-      var dark = theme === 'dark';
-      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
-      button.setAttribute('aria-label', dark ? '目前深色，切換成淺色' : '目前淺色，切換成深色');
-      button.title = button.getAttribute('aria-label');
-      button.textContent = dark ? '☀ 淺色' : '☾ 深色';
-    }
+    var group = document.getElementById('ybs-theme-toggle');
+    if (group) group.querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.theme === theme));
+    });
   }
   function set(theme) {
+    theme = theme === 'dark' ? 'dark' : 'light';
     try { localStorage.setItem(KEY, theme); } catch (e) { /* 無法儲存時本頁仍切換 */ }
     apply(theme);
   }
-  apply(read());
-  function mount() {
-    if (document.getElementById('ybs-theme-toggle') || !document.body) return;
-    if (root.hasAttribute('data-theme-toggle-off')) return;
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.id = 'ybs-theme-toggle';
-    button.addEventListener('click', function () {
-      set(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    });
-    document.body.appendChild(button);
+  function mount(host) {
+    if (!document.body || root.hasAttribute('data-theme-toggle-off')) return;
+    if (!host) {
+      var candidates = document.querySelectorAll('.header-bar, .site-inner, header.bar > .in, [data-theme-header]');
+      for (var i = 0; i < candidates.length; i++) {
+        var hidden = false;
+        for (var parent = candidates[i]; parent; parent = parent.parentElement) if (parent.hidden) hidden = true;
+        if (!hidden) { host = candidates[i]; break; }
+      }
+    }
+    if (!host) {
+      host = document.getElementById('ybs-theme-bar');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'ybs-theme-bar';
+        document.body.prepend(host);
+      }
+    }
+    host.classList.add('ybs-theme-host');
+    var group = document.getElementById('ybs-theme-toggle');
+    if (!group) {
+      group = document.createElement('div');
+      group.id = 'ybs-theme-toggle';
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', '外觀');
+      [['light', '☀', '淺色'], ['dark', '☾', '深色']].forEach(function (item) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.theme = item[0];
+        var icon = document.createElement('span');
+        icon.className = 'theme-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = item[1];
+        button.append(icon, document.createTextNode(item[2]));
+        button.addEventListener('click', function () { set(item[0]); });
+        group.append(button);
+      });
+    }
+    if (group.parentElement !== host) host.append(group);
+    var bar = document.getElementById('ybs-theme-bar');
+    if (bar && bar !== host && !bar.childNodes.length) bar.remove();
     apply(root.getAttribute('data-theme') || read());
+    return group;
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  apply(read());
+  window.ybsTheme = { get: function () { return root.getAttribute('data-theme'); }, set: set, mount: mount };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(); });
   else mount();
+  window.addEventListener('pageshow', function () { mount(); });
   window.addEventListener('storage', function (event) {
-    if (event.key === KEY) apply(read());
+    if (event.key === KEY || event.key === null) apply(read());
   });
-  window.ybsTheme = { get: function () { return root.getAttribute('data-theme'); }, set: set };
 })();

@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {renderRecording} from './fullrev-recording.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {renderRecording} from './fullrev-recording.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {renderPerformance} from './fullrev-performance.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {renderPhotos} from './fullrev-photos.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {renderPerformance} from './fullrev-performance.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -19,7 +19,7 @@ const ACTIVITY_METADATA=[
   {activity:26,file:'115-g9/u1-01/index.html',title:'開賣倒數十秒',unit:1,rounds:['這是哪一種電腦','拆成三層','新的電腦平台','哪一層出問題']},
   {activity:30,file:'115-g9/u0-01/index.html',title:'登入，出發',unit:0,rounds:['登入因材網','電腦教室規則','成績怎麼算','這學期的故事']},
   {activity:6,file:'115-g9/u2-04/index.html',title:'傳給阿嬤的方塊',unit:2,rounds:['用編碼表解密','換成編碼','亂碼是怎麼來的','方塊還是亂碼']},
-  {activity:10,file:'115-g9/u4-01/index.html',title:'馬祖斷線了',unit:4,rounds:['幫訊息找路','斷了會影響誰','選傳輸媒介','訊號要跑多久']},
+  {activity:10,file:'115-g9/u4-01/index.html',title:'馬祖斷線了',unit:4,rounds:['訊息換條路','概念分清楚','幫訊息挑通道','把設備接上網']},
   {activity:11,file:'115-g9/u4-02/index.html',title:'差一個字母的網站',unit:4,rounds:['把封包組回來','網址的真名','少了哪一包','名字換門牌']},
   {activity:12,file:'115-g9/u4-03/index.html',title:'Wi-Fi 死角在哪裡',unit:4,rounds:['選無線技術','收得到嗎','找出 Wi-Fi 死角','路由器放哪裡']},
   {activity:13,file:'115-g9/u4-04/index.html',title:'短影音怎麼猜中我',unit:4,rounds:['這是哪一種服務','猜下一支推薦','是不是物聯網','感測、連網、動作']},
@@ -63,6 +63,8 @@ export const BATCH1=activityBatch([
   {activity:26,managed:[0,1,2,3]},
   {activity:30,managed:[0,1,2,3]}
 ]);
+// BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
+import {renderU401} from './fullrev-u401.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -390,6 +392,7 @@ function aiQuestion(host,d,changed) {
 }
 function renderQuestionControls(q,host,api) {
   const d=q.data;host.dataset.questionType=q.type;host.dataset.slot=q.slot;
+  if(q.type==='u401-v1')return renderU401(q,host,api);
   if(q.type==='finite-bank-v1'&&d.mode===SHEET_MODE)return renderVolunteerSheet(host,d,api);
   if(!api.shell)section(host,d.heading||q.title,d.story||q.instruction);
   if(q.type==='finite-bank-v1') {
@@ -503,7 +506,7 @@ export function renderQuestion(q,host,api={changed(){}}) {
     return n?`還有 ${n} 題沒選或沒排好。`:'請先完成這一題的作答。';
   };
   // 正式題面不變；故事中可能含本組假設或限制，移到操作區後方供查閱。
-  if(api.shell&&q.data.mode!==SHEET_MODE&&(q.data.story||q.instruction)){
+  if(api.shell&&q.type!=='u401-v1'&&q.data.mode!==SHEET_MODE&&(q.data.story||q.instruction)){
     const detail=node('details');detail.className='question-data-notes';
     const notes=(Array.isArray(q.data.story)?q.data.story.join(''):q.data.story||q.instruction).replaceAll('每關答對兩組不同資料才完成；答錯可修正，不扣分。答對後按「下一組」繼續。','').trim();
     detail.append(node('summary','查看本組資料與模擬說明'),node('p',notes));if(notes)host.append(detail);
@@ -572,9 +575,9 @@ export const ROUND_COPY=Object.freeze({
   ],
   "10":[
     ["你要讓訊息沿可用線路抵達目的地。","你依本組起點與終點排出可通行的路線。"],
-    ["你要查出有線線路中斷後失去連線的地點。","你選出所有無法再經有線線路連到台北的地點。"],
-    ["你要替不同連線情境選擇傳輸媒介。","你依距離、環境與用途選出合適的媒介。"],
-    ["你要估算訊號在指定路線上的單程傳播時間。","你依距離與速度換算毫秒，不計處理及排隊時間。"]
+    ["你已找到通路，接著分清三種概念。","你將五張情境卡按主要強調的作用，分入三框。"],
+    ["你要辨認讓訊息通過的材料、光波或電波。","你依影片的材料與用途線索，替三列工單配卡。"],
+    ["你要接好工作室的上網設備。","你先依影片配好三台設備與工作，下一組再做除錯與擴充診斷。"]
   ],
   "11":[
     ["你收到順序打亂的訊息封包。","你依封包編號排回原本的訊息。"],

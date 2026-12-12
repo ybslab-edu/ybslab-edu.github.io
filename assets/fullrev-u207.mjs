@@ -1,11 +1,11 @@
 // Formal entry: the existing shell owns all four rounds, tickets and browser drafts.
-import {personalView,renderSource,node} from '../shared/activities/u2-07/view.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {mountStudentActivity} from '../shared/activities/u2-07/student-flow.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {mountV4Student} from '../shared/activities/u2-07/v4-student.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {CORE_ROUNDS} from '../shared/activities/u2-07/presentation.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {materialURL,HINT_EXAMPLES} from '../shared/activities/u2-07/materials.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
-import {validateCoreQuestion,createFormalIdentity} from './u207-formal-adapter.mjs?v=e65b5f786fb6ec5da1337c153a5ccb3e6e8f312df3fc737b52f9d6b7bf001910';
+import {personalView,renderSource,node} from '../shared/activities/u2-07/view.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {mountStudentActivity} from '../shared/activities/u2-07/student-flow.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {mountV4Student} from '../shared/activities/u2-07/v4-student.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {CORE_ROUNDS} from '../shared/activities/u2-07/presentation.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {materialURL,HINT_EXAMPLES} from '../shared/activities/u2-07/materials.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {validateCoreQuestion,createFormalIdentity} from './u207-formal-adapter.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
 
 // profile.owner is set only after the client's course-owner verification.
 export function mountU207ManagementLink({host,client}){

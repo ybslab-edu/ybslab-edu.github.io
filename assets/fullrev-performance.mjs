@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {indices} from './fullrev-answer-ui.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 // 通用排卡與演出播放器；只顯示授權題面及 Worker 回傳的本次執行，不在前端判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderPerformance(host,d,api){

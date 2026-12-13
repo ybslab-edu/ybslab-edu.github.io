@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
-import {renderRecording} from './fullrev-recording.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {renderRecording} from './fullrev-recording.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
-import {renderPerformance} from './fullrev-performance.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {renderPhotos} from './fullrev-photos.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {renderPerformance} from './fullrev-performance.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,7 +63,7 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {renderU401} from './fullrev-u401.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {renderU401} from './fullrev-u401.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -401,7 +401,7 @@ function renderQuestionControls(q,host,api) {
   if(q.type==='finite-bank-v1') {
     if(!api.shell){section(host,'任務',d.task);section(host,'提示',d.hint);}
     if(d.guide&&!api.shell){const detail=node('details');detail.append(node('summary','拆成步驟'),node('p',Array.isArray(d.guide)?d.guide.join(''):d.guide));host.append(detail);}
-    if(d.references)section(host,'資料卡（課本整理）',d.references.join('\n'));
+    if(d.references)section(host,'資料卡',d.references.join('\n'));
     if(d.prompt&&d.mode!=='scene-choice')section(host,'目標／提示詞',d.prompt);
     if(d.mode?.startsWith('recording-'))return renderRecording(q,host,api);
     const photo=renderPhotos(host,d,api);if(photo)return photo;
@@ -593,13 +593,13 @@ export const ROUND_COPY=Object.freeze({
   ],
   "12": [
     "你為每個連線情境選出對應的無線技術。",
-    "你比較實際距離與本組參考距離，判斷各位置能否收到訊號。",
+    "你比較各位置的距離和題目提供的訊號範圍，判斷能否收到訊號。",
     "你在模擬平面圖點出所有 Wi-Fi 訊號弱於 -70 的格子。",
     "你比較四個位置，選出讓最多格 Wi-Fi 訊號達 -70 或更強的位置。"
   ],
   "13": [
     "你把每個日常操作分到對應的網路服務類型。",
-    "你依觀看紀錄與本組推薦規則，選出最可能推薦的下一支影片。",
+    "你依題目列出的觀看紀錄和推薦條件，選出最可能推薦的下一支影片。",
     "你依感測與連網等特徵，判斷每個裝置是否屬於物聯網。",
     "你把物聯網應用的每個步驟分成感測、連網或動作。"
   ],
@@ -607,7 +607,7 @@ export const ROUND_COPY=Object.freeze({
     "你判斷每個操作主要在裝置本機還是雲端完成。",
     "你把每種雲端使用方式分成 IaaS、PaaS 或 SaaS。",
     "你選出所有租用指定雲端服務後，仍須自行管理的層次。",
-    "你比較資料中心候選地點，選出符合本組條件的位置。"
+    "你比較候選地點和題目列出的條件，選出最適合的位置。"
   ],
   "15": [
     "你排好 AI 問答從輸入、傳輸、運算到回傳的步驟。",
@@ -625,7 +625,7 @@ export const ROUND_COPY=Object.freeze({
     "你為每個 AI 使用事件，選出主要的風險類型。",
     "你判斷每個案例的 AI 用法是否恰當。",
     "你對照資料卡，判斷 AI 回答中的每句話是否正確。",
-    "你查核流傳影片，分辨可疑與不足以證明真實的線索。"
+    "你檢查影片線索，分辨哪些可疑、哪些還不能證明影片是真的。"
   ],
   "18": [
     "你判斷每個例子是否屬於能產生新內容的生成式 AI。",
@@ -672,7 +672,7 @@ export const ROUND_COPY=Object.freeze({
   "25": [
     "你把每個猜拳組合分成玩家贏、平手或電腦贏。",
     "你把猜拳程式的步驟排成正確順序。",
-    "你依模型信心值與本組門檻，判斷出拳結果或要求重新出拳。",
+    "你依題目提供的信心值門檻，判斷是否接受辨識結果；低於門檻就重新出拳。",
     "你找出玩家最常出的拳，再選出電腦能贏它的出拳。"
   ],
   "26": [

@@ -1,4 +1,4 @@
-import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 // 題面及解答只接受教師授權回應；不載入公開舊教材、不持久保存。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function openTeacherQuestion({client,activity,round,current=()=>true}){
@@ -86,10 +86,10 @@ function fillAnswer(handle,host,question,answer){
 export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHandle,toolsHost,solutionHost,changed=()=>{},showSolution=false,solutionTitle='本組解答與說明'}){
  const tools=node('div'),stage=node('section'),solution=node('section');tools.id='tbar';tools.className='teacher-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','教師工具');solution.id='teacher-solution';solution.hidden=true;
  // 保留原 renderer（含未完成操作、展開狀態與回饋），解答只在同位置的唯讀 renderer 顯示。
- let disposed=false,preview=null,showingOriginal=false,savedOriginal=false;
+ let disposed=false,solutionShown=false,preview=null,showingOriginal=false,savedOriginal=false;
  const previewStage=node('section');previewStage.hidden=true;previewStage.dataset.teacherAnswer='';
  const button=(id,text,run)=>{const b=node('button',text);b.id=id;b.type='button';b.className='btn';b.onclick=run;tools.append(b);return b;};
- const reveal=button('tb-ans','顯示解答',()=>setSolution(solution.hidden));
+ const reveal=button('tb-ans','顯示解答',()=>setSolution(!solutionShown));
  button('tb-new','換一組',onNew);
  if(questionHandle){
   stage.append(...host.childNodes);host.append(stage,previewStage);
@@ -98,13 +98,13 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
  else host.replaceChildren(stage,previewStage,tools,solution);
  const handle=questionHandle||renderQuestion(value.question,stage,{changed,demonstration:true,shell:true,originals:value.originals});
  const {answer,notes,performance}=value.solution;
- solution.append(node('h3',value.question.data.mode?.startsWith('u401-')&&solutionTitle==='本組解答與說明'?'解答與說明':solutionTitle));
+ if(notes.length)solution.append(node('h3',value.question.data.mode?.startsWith('u401-')&&solutionTitle==='本組解答與說明'?'解答與說明':solutionTitle));
  notes.forEach(text=>solution.append(node('p',text)));
- const unavailable=node('p','解答暫時無法套入作答區，請先參考下方說明。');unavailable.setAttribute('role','status');unavailable.hidden=true;solution.append(unavailable);
- const activeHandle=()=>solution.hidden?handle:preview;
+ const unavailable=node('p',notes.length?'解答暫時無法套入作答區，請先參考下方說明。':'解答暫時無法套入作答區。');unavailable.setAttribute('role','status');unavailable.hidden=true;solution.append(unavailable);
+ const activeHandle=()=>solutionShown?preview:handle;
  function clearPreview(){preview?.dispose?.();preview=null;previewStage.replaceChildren();}
  function setSolution(show){
-  if(disposed||show===!solution.hidden)return;
+  if(disposed||show===solutionShown)return;
   if(show){
    // 隱藏元件仍在記憶體中；移出 DOM 可保留原 id 與 label 關係，又不與預覽重複。
    savedOriginal=showingOriginal;stage.hidden=true;stage.remove();previewStage.hidden=false;
@@ -121,7 +121,7 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
    clearPreview();previewStage.hidden=true;stage.hidden=false;host.replaceChildren(stage,...host.childNodes);
    showingOriginal=savedOriginal;tools.querySelector('#tb-orig')?.setAttribute('aria-pressed',String(showingOriginal));
   }
-  solution.hidden=!show;reveal.textContent=show?'隱藏解答':'顯示解答';reveal.setAttribute('aria-pressed',String(show));changed();
+  solutionShown=show;solution.hidden=!show||(!notes.length&&unavailable.hidden);reveal.textContent=show?'隱藏解答':'顯示解答';reveal.setAttribute('aria-pressed',String(show));changed();
  }
  if(value.originals?.length===value.question.data.photos?.length&&handle.setOriginal){
   const original=button('tb-orig','對照原圖',()=>{showingOriginal=!showingOriginal;activeHandle()?.setOriginal?.(showingOriginal);original.setAttribute('aria-pressed',String(showingOriginal));});original.setAttribute('aria-pressed','false');
@@ -130,15 +130,15 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
  if(showSolution)setSolution(true);
  const {applyTeacherSolution,fill,...publicHandle}=handle;
  return {...publicHandle,
-  isTeacherSolution:()=>!solution.hidden,
+  isTeacherSolution:()=>solutionShown,
   get:()=>activeHandle()?.get?.(),
-  ready:()=>solution.hidden&&(handle.ready?.()??true),
-  readyReason:()=>solution.hidden?handle.readyReason?.()||'':'請先隱藏解答，再送出自己的作答。',
+  ready:()=>!solutionShown&&(handle.ready?.()??true),
+  readyReason:()=>!solutionShown?handle.readyReason?.()||'':'請先隱藏解答，再送出自己的作答。',
   fields:()=>activeHandle()?.fields?.()||[],
   feedback:(...args)=>activeHandle()?.feedback?.(...args),
   setOriginal:(on)=>{showingOriginal=!!on;activeHandle()?.setOriginal?.(on);tools.querySelector('#tb-orig')?.setAttribute('aria-pressed',String(showingOriginal));},
-  restoreDraft:(draft)=>solution.hidden&&handle.restoreDraft?.(draft),
-  canCheck:()=>solution.hidden&&answer!=null&&!performance&&!/^recording-/.test(value.question.data.mode||''),
+  restoreDraft:(draft)=>!solutionShown&&handle.restoreDraft?.(draft),
+  canCheck:()=>!solutionShown&&answer!=null&&!performance&&!/^recording-/.test(value.question.data.mode||''),
   check:actual=>checkTeacherAnswer(value.question,answer,actual),
   teacherFeedback:actual=>feedbackCode(value.question.data,answer,actual),
   dispose(){if(disposed)return;disposed=true;preview?.dispose?.();previewStage?.remove();handle?.dispose?.();stage.remove();tools.remove();solution.remove();if(!questionHandle)host.replaceChildren();value=null;}

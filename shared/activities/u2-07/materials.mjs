@@ -1,6 +1,6 @@
 // Public teaching sources, never a personal answer key. URLs resolve relative to this module.
 export const MATERIAL_SCHEMA = 'u207-materials-v1';
-export const materialURL = path => ((url)=>{url.searchParams.set('v','44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d');return url.href;})(new URL(path,import.meta.url));
+export const materialURL = path => ((url)=>{url.searchParams.set('v','7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074');return url.href;})(new URL(path,import.meta.url));
 export const VIDEO_SOURCES = Object.freeze({
  conversion: {node:'2-19',title:'資料轉換',sections:['定義','文件轉換目的','實作 1','語音↔文字','實作 2','實作 3','回顧']},
  compression: {node:'2-20',title:'資料壓縮',sections:['方式一','方式二','非破壞性','破壞性','實作 1','實作 2','回顧']}

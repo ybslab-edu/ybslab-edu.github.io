@@ -297,7 +297,7 @@ export function renderVolunteerSheet(host,data,api={changed(){}}){
  // 只有教師示範 renderer 具有此入口；解答不寫進 draft 或持久儲存。
  if(api.demonstration){
   handle.draft=()=>null;handle.restoreDraft=()=>false;
-  handle.applyTeacherSolution=answer=>{if(!model.applyTeacherSolution(answer))return false;selected.clear();draw();say('你已套入教師授權的操作與說明，可逐項對照。');return true;};
+  handle.applyTeacherSolution=answer=>{if(!model.applyTeacherSolution(answer))return false;selected.clear();draw();say('');return true;};
  }
  return handle;
 }

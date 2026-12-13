@@ -1,4 +1,4 @@
-import {fail,int,versions} from './fullrev-progress.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {fail,int,versions} from './fullrev-progress.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 
 export const GUEST_PENDING = '已存待審，尚未採計';
 // 只清登入容器內的身分欄位與訊息，讓共用電腦的下一位從遮蔽密碼開始。
@@ -32,6 +32,7 @@ export async function readGuestContext({profile,course,project,activity,round,re
   const scope=guestScope(profile.guest), body={course,...scope,activity,round};
   const response=await request(body);active();
   const value=await response.json().catch(()=>null);active();
+  if(!response.ok&&['summary_unconfirmed','summary_capacity'].includes(value?.error))throw fail(value.error.replaceAll('_','-'));
   if(!response.ok)throw fail(value?.error==='not_open'?'not-open':response.status===401?'login-required':response.status===429?'retry-later':value?.error==='not_rostered'?'guest-seat-unavailable':'read-model-pending');
   const c={...value,lane:'guest'};
   if(response.headers.get('cache-control')!=='no-store'||!isGuestContext(c)||c.schemaVersion!==1
@@ -63,7 +64,7 @@ export function mountGuestLogin({host,login,trial,loginCard=false,document:doc=g
     input.pattern=name==='cls'?'[1-9][0-9]{2}':'[0-9]{1,2}';input.placeholder=placeholder;
     label.append(input);form.append(label);
   }
-  const note=doc.createElement('p');note.textContent='請確認你的班級與座號；老師核可後會存到你的帳號，請用老師連結或新建的正式帳號查看。';note.style.fontSize='17px';
+  const note=doc.createElement('p');note.textContent='備用登入需經老師核可方能使用，未經核可者作業紀錄可能遺失。';note.style.fontSize='17px';
   const button=doc.createElement('button');button.type='submit';button.className='btn primary';button.textContent='用班級＋座號開始';
   const error=doc.createElement('p');error.setAttribute('role','alert');
   form.append(button);form.onsubmit=async event=>{

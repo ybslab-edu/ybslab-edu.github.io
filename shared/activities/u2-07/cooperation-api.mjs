@@ -1,4 +1,4 @@
-import {VERSION_KEYS} from './submission.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {VERSION_KEYS} from './submission.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 export const LESSONS=Object.freeze({922:'u207v3-922-20261207-p5',999:'u207v3-999-20261206-p1',917:'u207v3-917-20261207-p1'});
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -70,9 +70,11 @@ export function envelope(context,kind,value,requestId=crypto.randomUUID()){
 export function createV4Api({workerOrigin,getToken,getIdentity=()=>null,fetcher=globalThis.fetch}){
  const origin=new URL(workerOrigin);
  if(origin.origin!==workerOrigin||origin.protocol!=='https:'||origin.username||origin.password)fail('invalid_cooperation_api');
- return async function request(id,action='context',body,teacher=false){
+ const reads=new Map();let mutations=Promise.resolve();
+ async function request(id,action,body,teacher,identity){
   if(!Object.values(LESSONS).includes(id))fail('invalid_lesson');
-  const identity=JSON.stringify(getIdentity()),token=await getToken();
+  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
+  const token=await getToken();
   if(!token||JSON.stringify(getIdentity())!==identity)fail('login_required');
   const response=await fetcher(`${workerOrigin}/u207/v4/${teacher?'teacher/':''}lessons/${id}${teacher?'':'/'+action}`,{
    method:body===undefined?'GET':'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),
@@ -80,7 +82,19 @@ export function createV4Api({workerOrigin,getToken,getIdentity=()=>null,fetcher=
    ...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(JSON.stringify(getIdentity())!==identity)fail('login_required');
   const value=await response.json();
+  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
   if(!response.ok)throw Object.assign(Error('v4_request_failed'),{status:response.status,code:value.error});
   return value;
+ }
+ return function call(id,action='context',body,teacher=false){
+  const identity=JSON.stringify(getIdentity()),key=JSON.stringify([identity,id,action,teacher]);
+  if(body!==undefined){
+   // 每次寫入保留 payload 與操作順序，不合併 join／personal／artifact／teacher-set。
+   reads.clear();const work=mutations.then(()=>request(id,action,body,teacher,identity));
+   mutations=work.catch(()=>{});return work;
+  }
+  if(reads.has(key))return reads.get(key);
+  const work=mutations.then(()=>request(id,action,undefined,teacher,identity));reads.set(key,work);
+  const clear=()=>{if(reads.get(key)===work)reads.delete(key);};work.then(clear,clear);return work;
  };
 }

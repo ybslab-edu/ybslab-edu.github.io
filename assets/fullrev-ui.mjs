@@ -1,6 +1,8 @@
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {growth,exportRows} from './fullrev-progress.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {growth,exportRows} from './fullrev-progress.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -13,11 +15,13 @@ const teacherMessages={'capacity-deferred':'目前暫時無法開始作答，請
   'ticket-out-of-order':'作答順序已變更，請重新開始。',
   'ticket-attempt-limit':'這次作答已達嘗試上限，請重新開始。',
   'ticket-stale':'老師已重置、調整授權或你已切換關卡，這次作答無法採計，請重新開始。',
+  'version-changed':'這一關已更新，舊作答已停止上傳。請按「重新開始」重新載入這一關。',
   'ticket-replayed':'這份作答已由另一份完成紀錄取代，請重新開始並確認進度。',
   'tickets-disabled':'老師已關閉作答票，請重新整理頁面後重新開始。',
   'ticket-secret-required':'作答票服務尚未設定完成，請告訴老師。',
   'ticket-scope-not-supported':'這個身分或課程尚未開放作答票，請告訴老師。',
   'summary-unconfirmed':'進度待確認，請告訴老師；目前暫停採計。','summary-capacity':'進度待確認，請告訴老師；目前暫停採計。',
+  'summary-not-ready':'班級紀錄還在準備，請稍後重新讀取或找老師確認。',
   'storage-quota':'伺服器儲存額度不足，請告訴老師或改用舊站。',
   'restart-required':'授權或作答版本已變更，請重新開始這一關。','identity-changed':'身分已變更，請重新登入。',
   'binding-pending':'尚待老師核發身分；目前只能本機練習。','read-model-pending':'雲端紀錄尚未確認，請稍後重新讀取。',
@@ -35,12 +39,14 @@ const messages={
   'ticket-out-of-order':'作答順序已變更，請按「{restart}」。',
   'ticket-attempt-limit':'這次作答已達嘗試上限，請按「{restart}」。',
   'ticket-stale':'老師已重置或調整授權，請按「{restart}」。',
+  'version-changed':'這一關已更新，舊作答已停止上傳。請按「{restart}」重新載入這一關。',
   'ticket-replayed':'這份作答已由另一份完成紀錄取代，請按「{restart}」並確認進度。',
   'tickets-disabled':'老師已關閉作答票，請重新整理頁面後重新開始。',
   'ticket-secret-required':'作答服務尚未設定完成，請找老師。',
   'ticket-scope-not-supported':'這個身分或課程尚未開放作答，請找老師。',
   'summary-unconfirmed':'進度待確認，目前暫停採計，請找老師。',
   'summary-capacity':'進度待確認，目前暫停採計，請找老師。',
+  'person-unconfirmed':'班級座號尚未確認，請找老師確認後按「重新讀取」。',
   'storage-quota':'伺服器儲存額度不足，請找老師；稍後可按「{retry}」。',
   'restart-required':'授權或作答版本已變更，請按「{restart}」。',
   'binding-pending':'身分尚待核發，請找老師確認後按「重新讀取」。',
@@ -71,7 +77,7 @@ for(const code of ['invalid-account','auth/invalid-credential','auth/invalid-log
 messages['auth/user-disabled']='帳號目前無法使用，請找老師。';
 for(const code of ['auth/network-request-failed','auth/too-many-requests','auth/popup-closed-by-user','auth/cancelled-popup-request','auth/popup-blocked'])
   messages[code]='登入尚未完成，請確認連線及登入視窗後再登入；仍無法登入時請找老師。';
-const cannotResume=new Set(['restart-required','not-open','capacity-deferred','ticket-expired','ticket-invalid','ticket-not-owned','ticket-out-of-order',
+const cannotResume=new Set(['restart-required','version-changed','stale-start','stale-session','not-open','capacity-deferred','ticket-expired','ticket-invalid','ticket-not-owned','ticket-out-of-order',
   'ticket-attempt-limit','ticket-stale','ticket-replayed','tickets-disabled','ticket-secret-required','ticket-scope-not-supported']);
 // pending 只表示本機仍持有原請求，不代表伺服器已採計；讀取錯誤也不能推論草稿有保存。
 export function explain(error,{pending=false,answerState,retryLabel=pending?'重試上傳':'重新讀取',restartLabel='重新開始'}={}) {
@@ -110,7 +116,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -158,7 +164,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -188,7 +194,7 @@ const growthMarkup=String.raw`
     <section class="route" id="route-panel" aria-labelledby="route-title"><div class="section-heading"><h2 id="route-title">每週路線</h2><span class="route-caption">學會了什麼・摘自課堂活動主題</span></div><div class="route-legend"><span><i class="legend-dot complete-dot"></i>已完成</span><span><i class="legend-dot current-dot"></i>探索中</span><span><i class="legend-dot future-dot"></i>待開放</span><span class="route-direction">每列左至右 →，再到下一列</span></div><div id="route"></div></section>
     <details class="xp-details" id="xp-details"><summary><span class="xp-heading">XP 明細</span><span class="xp-brief">合計 <b class="mono" id="xp-total"></b></span><span class="expand-icon" aria-hidden="true"></span></summary><div class="xp-content"><p>首次過關 +10 · 開放後 7 天內過關 +5 · 活動全過 +20。舊紀錄無時間時，不計準時加成。</p><div id="details"></div></div></details>
   </div>
-  <footer><span>只跟自己比。XP 與課堂成績分開。</span><span>© YBS Lab · 全權保留</span></footer>
+  <footer><span>只跟自己比。XP 與課堂成績分開。</span></footer>
 </main>
 `;
 const growthCSS=/*theme-css*/String.raw`
@@ -896,9 +902,9 @@ function growthLayout(teacherTarget=null) {
     confirmed = result;
     const current = result.stations.findLast(a => a.isOpen && a.visited && !a.complete)
       || result.stations.findLast(a => a.isOpen && !a.complete);
-    $('current-title').textContent = current?.title || '已完成所有已開放活動';
+    $('current-title').textContent = result.teacher ? '已完成全學期所有活動' : current?.title || '已完成所有已開放活動';
     $('current-week').textContent = current ? 'W' + String(termWeekOf(current)).padStart(2,'0') : '';
-    $('current-description').textContent = current ? '已完成 ' + current.passed + ' / ' + current.rounds.length + ' 關，接著挑戰「' + current.rounds.find(r => !r.passed).name + '」。' : '每走過一站，都算自己的進步。新的活動開放後再來探索。';
+    $('current-description').textContent = result.teacher ? '教師模式・全部活動與關卡已破關。' : current ? '已完成 ' + current.passed + ' / ' + current.rounds.length + ' 關，接著挑戰「' + current.rounds.find(r => !r.passed).name + '」。' : '每走過一站，都算自己的進步。新的活動開放後再來探索。';
     $('continue-action').hidden = !!teacherTarget || !current;
     if (current) { $('remaining').textContent = current.rounds.length-current.passed; $('continue-link').href = '../../' + current.href; }
     else $('continue-link').removeAttribute('href');
@@ -963,39 +969,54 @@ export function growthJourney(result,activities) {
 export async function mountGrowth({client:promise}) {
   if(new URLSearchParams(location.search).has('subject')||new URLSearchParams(location.search).has('classKey'))return mountTeacherGrowth({client:promise});
   if(location.search.includes('cls=')||location.search.includes('seat='))return mountTeacher({client:promise});
-  const p=growthLayout();let reading=0,shownUID=null;
+  const p=growthLayout(),coordinate=createGrowthRefresh();let reading=0,shownUID=null,needsFresh=true,versionNotice='',activeRead=null;
   try{p.client=await promise;if(!p.active())return p.dispose;}catch(e){if(p.active())p.status.textContent=explain(e);p.dispose();return p.dispose;}
-  mountHistory({client:p.client,host:p.$('growth'),scope:()=>({}),life:p});
-  p.refresh=async()=>{
+  mountHistory({client:p.client,host:p.$('growth'),scope:()=>({}),life:p,available:()=>!p.client.state().profile?.owner});
+  p.cleanup(()=>activeRead?.abort());
+  const readGrowth=async(fresh=null)=>{
     if(!p.active())return;
     const n=++reading,uid=p.client.state().profile?.uid;if(!uid)return;
-    const local=p.client.state().profile.provider==='anonymous';
-    p.status.textContent=local?'正在整理你這次的成長…':'正在確認自己的雲端紀錄…';p.retry.hidden=true;
+    const controller=new AbortController();activeRead=controller;
+    const teacher=!!p.client.state().profile.owner,local=!teacher&&p.client.state().profile.provider==='anonymous';
+    p.status.textContent=teacher?'正在整理教師成長…':local?'正在整理你這次的成長…':'正在確認自己的雲端紀錄…';p.retry.hidden=true;
     try{
       const activities=growthActivities();
-      const snapshot=local?null:await p.client.progress({activities}),xp=await xpCore();
+      const snapshot=teacher||local?null:fresh||await p.client.progress({activities,signal:controller.signal}),xp=await xpCore();
       if(!p.active()||n!==reading||p.client.state().profile?.uid!==uid)return;
-      const result=local?p.client.guestGrowth({activities,xp}):growth(snapshot,{project:p.client.project,course:p.client.course,subject:snapshot.subject,
+      const result=teacher?teacherGrowth(activities,xp):local?p.client.guestGrowth({activities,xp}):growth(snapshot,{project:p.client.project,course:p.client.course,subject:snapshot.subject,
         provider:snapshot.provider,activities},xp);
       if(result.state!=='confirmed'&&!result.local&&result.reason!=='guest-xp-policy-pending'){p.clear();p.status.textContent=explain(result);}
-      else{p.render(activities,growthJourney(result,activities));p.status.textContent=local?'這是你這次登入的成長；登出或換人後從 0 開始。'+(result.totalXP?'已存待審，尚未採計。':'完成挑戰後，就能看見自己的進步。'):result.reason==='guest-xp-policy-pending'?'訪客紀錄待老師確認；其餘進度已顯示。':'已確認自己的雲端紀錄。';}
+      else{p.render(activities,growthJourney(result,activities));p.status.textContent=teacher?'教師模式・全部活動與關卡已破關。':local?'這是你這次登入的成長；登出或換人後從 0 開始。'+(result.totalXP?'已存待審，尚未採計。':'完成挑戰後，就能看見自己的進步。'):result.reason==='guest-xp-policy-pending'?'訪客紀錄待老師確認；其餘進度已顯示。':'已確認自己的雲端紀錄。';}
     }catch(e){if(p.active()&&n===reading){p.clear();p.status.textContent=explain(e);}}
-    finally{if(p.active()&&n===reading)p.retry.hidden=false;}
+    finally{if(activeRead===controller)activeRead=null;if(p.active()&&n===reading)p.retry.hidden=false;}
+  };
+  p.refresh=({force=true,snapshot=null}={})=>{
+    const profile=p.client.state().profile;if(!p.active()||!profile)return;
+    const key=JSON.stringify(['ybs:growth-refresh',p.client.project,p.client.course,profile.uid,profile.provider,!!profile.owner]);
+    const required=needsFresh,revision=reading;needsFresh=false;
+    return coordinate(key,()=>{if(revision===reading&&p.client.state().profile?.uid===profile.uid)return readGrowth(snapshot);},
+      {force:force||required,invalidate:required});
   };
   p.subscribe(p.client,state=>{
     const signedIn=!!state.profile;p.$('signin').hidden=signedIn;p.logout.hidden=!signedIn;
     if(!signedIn)resetLoginForms(p.login);
     document.body.querySelector('.page-heading h1').textContent='我的成長紀錄'+(state.profile?.provider==='anonymous'?'（待審）':'');
-    if(!signedIn||state.profile.uid!==shownUID||state.status==='stale'){
-      reading++;p.clear();p.retry.hidden=!signedIn;
+    const notice=state.restartRequired?JSON.stringify(state.restartRequired):'';
+    const invalidated=(!!notice&&notice!==versionNotice)||['binding-changed','context-changed'].includes(state.status);
+    versionNotice=notice;
+    if(!signedIn||state.profile.uid+':'+!!state.profile.owner!==shownUID||state.status==='stale'||invalidated){
+      reading++;activeRead?.abort();needsFresh=true;p.clear();p.retry.hidden=!signedIn;
       p.status.textContent=signedIn?'紀錄待重新確認。':'請先登入帳號。';
     }
-    shownUID=state.profile?.uid||null;
+    shownUID=state.profile?state.profile.uid+':'+!!state.profile.owner:null;
+    // 已帶 fresh 投影的通知沿用該回應，否則立即重讀；不等下一次 focus 或冷卻結束。
+    if(signedIn&&invalidated)p.refresh({snapshot:state.snapshot?.activity===undefined?state.snapshot:null});
   });
   p.logout.onclick=async()=>{if(!p.active())return;reading++;p.clear();try{await p.client.logout();}catch(e){if(p.active())p.status.textContent=explain(e);}};
-  p.retry.onclick=p.refresh;
+  p.retry.textContent='重新讀取';p.retry.onclick=()=>p.refresh();
   await mountLogin({client:p.client,host:p.login,onLogin:p.refresh,oldlook:true,active:p.active});
-  eventsRefresh(p,p.refresh);
+  eventsRefresh(p,()=>p.refresh({force:false}));
+  p.listen(window,'pageshow',event=>{if(event.persisted&&p.active()&&p.client.state().profile)p.refresh({force:false});});
   if(!p.active())return p.dispose;
   try{await p.client.restore();if(p.active()&&p.client.state().profile)await p.refresh();}
   catch(e){if(p.active())p.status.textContent=explain(e);}
@@ -1006,7 +1027,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.client.state().profile)refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');
@@ -1094,7 +1115,7 @@ export async function mountActivity({client:promise,cfg,now}) {
     stopPair();handle?.dispose?.();stage.replaceChildren();send.disabled=true;handle=null;lastView=null;viewKey='';next.hidden=true;
     if(typeof cfg.demonstrate==='function')cfg.demonstrate(stage);
     else stage.append(node('p','此活動的練習介面尚未備妥。'));
-    p.status.textContent='本機練習／教師示範，不送出成績。';
+    p.status.textContent='';
   });
   p.tools.append(begin,restart,retry,refreshClaims,practice);
   function clearView(){read++;stopPair();handle?.dispose?.();stage.replaceChildren();summary.replaceChildren();handle=null;lastView=null;viewKey='';next.hidden=true;send.disabled=true;}
@@ -1107,7 +1128,7 @@ export async function mountActivity({client:promise,cfg,now}) {
     if(['ready','confirmation-pending','teacher-pending'].includes(state.status)&&state.view?.activity===cfg.week&&state.view.round===round)receive(state.view);
   });
   p.login.replaceChildren();await mountLogin({client:p.client,host:p.login,active:p.active,onLogin:profile=>{
-    p.status.textContent=profile.owner?'教師示範不送成績。':profile.provider==='anonymous'?'訪客識別：'+profile.uid+'；請老師核發後重新確認。':'已登入，請選擇關卡。';
+    p.status.textContent=profile.owner?'':profile.provider==='anonymous'?'訪客識別：'+profile.uid+'；請老師核發後重新確認。':'已登入，請選擇關卡。';
     if(!profile.owner)refresh();
   }});
   p.cleanup(clearView);
@@ -1115,14 +1136,14 @@ export async function mountActivity({client:promise,cfg,now}) {
   return p.dispose;
 }
 // Audit pages are requested explicitly and never enter the grading projection.
-export function mountHistory({client,host,scope,life,explainError=explain}){
+export function mountHistory({client,host,scope,life,explainError=explain,available=()=>true}){
   const box=node('section'),rows=node('div'),status=node('p'),kind=node('select');
   kind.setAttribute('aria-label','歷史來源');
   for(const [value,label] of [['formal','正式紀錄'],['legacy','舊站封存']]){const option=node('option',label);option.value=value;kind.append(option);}
   kind.value='formal';let serial=0,next=null,saved=null;
   const clear=()=>{serial++;next=null;saved=null;rows.replaceChildren();status.textContent='';more.hidden=true;client.cancelHistory?.();};
   async function read(advance=false){
-    if(life&&!life.active())return;
+    if(life&&!life.active()||!available())return;
     const target={...scope(),kind:kind.value},key=JSON.stringify(target),n=++serial;
     if(!advance||saved!==key){next=null;rows.replaceChildren();}saved=key;
     more.hidden=true;status.textContent='正在查閱歷史…';
@@ -1133,7 +1154,7 @@ export function mountHistory({client,host,scope,life,explainError=explain}){
   }
   const more=button('下一頁',()=>read(true));more.hidden=true;
   box.append(button('查閱歷史',()=>read()),kind,status,rows,more);host.append(box);kind.onchange=clear;
-  const onState=state=>{if(!state.profile||['stale','binding-changed','context-changed'].includes(state.status))clear();};
+  const onState=state=>{box.hidden=!available();if(box.hidden||!state.profile||['stale','binding-changed','context-changed'].includes(state.status))clear();};
   if(life){life.subscribe(client,onState);life.cleanup(clear);}else client.subscribe(onState);
   return {clear};
 }
@@ -1142,9 +1163,9 @@ export async function mountTeacher({client:promise}) {
   return mountTeacherPanel(p,{catalog,xpCore,teacherSnapshots,mountHistory:options=>mountHistory({...options,explainError:explainTeacher}),eventsRefresh,explain:explainTeacher});
 }
 
-export async function teacherSnapshots(client,classKey,activities,{signal}={}) {
+export async function teacherSnapshots(client,classKey,activities,{signal,subject}={}) {
   const current=()=>{if(signal?.aborted)throw Object.assign(new Error('read-superseded'),{code:'read-superseded'});};
-  const read=async key=>{current();const value=await client.progress({teacher:true,classKey:key,activities,...(signal?{signal}:{})});current();return value;};
+  const read=async key=>{current();const value=await client.progress({teacher:true,classKey:key,activities,...(signal?{signal}:{}),...(subject?{subject}:{})});current();return value;};
   // 班級代碼也可能是完整 gate；只有 owner 確認原 gate 不存在才展開分組。
   try{return [await read(classKey)];}
   catch(e){
@@ -1185,7 +1206,7 @@ async function mountTeacherGrowth({client:promise}) {
     if(!p.active())return;const n=++reading;p.clear();p.status.textContent='正在確認學生的雲端紀錄…';
     if(!target){p.status.textContent='請返回教師紀錄重新選擇學生。';return;}
     try{
-      const activities=growthActivities(),snapshots=await teacherSnapshots(p.client,target.classKey,activities),xp=await xpCore();
+      const activities=growthActivities(),snapshots=await teacherSnapshots(p.client,target.classKey,activities,{subject:target.subject}),xp=await xpCore();
       if(!p.active()||n!==reading||!p.client.state().profile)return;
       const snapshot=snapshots.find(s=>s.classKey===target.classKey),person=snapshot?.people?.find(v=>v.subject===target.subject&&String(v.cls)===target.cls&&String(v.seat)===target.seat);
       if(!person)throw Error('student-not-found');

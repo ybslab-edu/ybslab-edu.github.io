@@ -1,9 +1,9 @@
-import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
+import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
 // Shared teaching adapter; release activation is controlled by the build flag.
-import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
-import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
-import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
+import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
+import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
+import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const clientProfile=client=>client.state?client.state().profile:client.session();
 function projection(q,round){
@@ -52,12 +52,13 @@ export function createWorkerAdapter(client,{confirmCompletion=async()=>{}}={}){
 }
 
 // Called only after the existing identity gate. It never performs login or local grading.
-export async function mountWorkerActivity({host,client,onError=()=>{},confirmCompletion,completed=[],initialRound=0,restart=false,onRound=()=>{}}){
+export async function mountWorkerActivity({host,client,onError=()=>{},confirmCompletion,completed=[],initialRound=0,restart=false,onRound=()=>{},rounds=ROUNDS,prepareTeaching=()=>{}}){
  const sessionProfile=()=>clientProfile(client);
  const profile=sessionProfile();if(!profile?.uid||profile.owner)throw Error("u206_student_identity_required");
- const adapter=createWorkerAdapter(client,{confirmCompletion}),cfg={...CONFIG,rounds:ROUNDS.map(r=>({...r}))};
+ const adapter=createWorkerAdapter(client,{confirmCompletion}),cfg={...CONFIG,rounds:rounds.map(r=>({...r}))};
  const $=id=>host.querySelector("#"+id),esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
  host.classList.add("wrap");host.innerHTML="<header class=\"top\" id=\"activity-header\">"+learningHeaderHTML(cfg,esc)+"</header>"+teachingHTML;
+ prepareTeaching(host);
  let alive=true,loading=0;
  const s={cfg,R:cfg.rounds,$,esc,ri:initialRound,ident:profile,teacher:false,done:new Set(completed),streak:0,previousKey:null,identityGeneration:0,adapter,
   isIdentityCurrent:()=>alive&&sessionProfile()?.uid===profile.uid,

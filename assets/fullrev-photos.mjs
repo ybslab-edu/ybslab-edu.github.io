@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {indices} from './fullrev-answer-ui.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 // 通用取樣／量化介面：只處理授權後的像素，不含照片產生器、身分或過關門檻。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function quantize(px,bits){
@@ -11,15 +11,14 @@ const fmt=n=>n.toLocaleString('en-US');
 function photoShell(host,store,enabled){
   const work=enabled&&host.closest('#original-work'),send=work&&work.querySelector('#b-send'),verdict=work&&work.querySelector('#verdict');
   if(!send||!verdict)return ()=>{};
-  const bar=send.parentElement,parent=bar.parentElement,heading=work.querySelector('.sec-h'),originalHeading=heading&&[...heading.childNodes],originalLabel=send.textContent;
-  if(heading){heading.replaceChildren();const num=node('span','2');num.className='num';heading.append(num,node('span','調設定，拍下來'));}
+  const bar=send.parentElement,parent=bar.parentElement,originalLabel=send.textContent;
   send.textContent='拍下來傳出去';
   // 插在儲存說明之前，避免多出第二顆送出鈕或第二條送出路徑。
   host.append(bar,verdict,store);
   const feedback=()=>{const title=verdict.querySelector('h3');if(verdict.className.split(' ').includes('ok')&&title?.textContent==='過關！')title.textContent='朋友回訊息：「看到了！」';};
   const observer=globalThis.MutationObserver?new MutationObserver(feedback):null;
   observer?.observe(verdict,{childList:true,subtree:true});feedback();
-  return ()=>{observer?.disconnect();parent.append(bar,verdict);send.textContent=originalLabel;if(heading)heading.replaceChildren(...originalHeading);};
+  return ()=>{observer?.disconnect();parent.append(bar,verdict);send.textContent=originalLabel;};
 }
 export function renderPhotos(host,d,api){
   if(d.mode!=='photo')return;
@@ -28,9 +27,9 @@ export function renderPhotos(host,d,api){
   const settings=node('div'),sizeBox=node('section'),sizeLine=node('div'),size=node('strong'),cap=node('span'),photos=node('div'),store=node('section'),note=node('p','照片準備中…');
   settings.className='photo-knobs';sizeBox.className='panel photo-size';sizeLine.className='photo-size-line';size.className='photo-size-value';cap.className='small';photos.className='photo-grid';store.className='sec photo-store';note.className='small';
   sizeLine.append(node('span','每張照片的大小'),size,cap);sizeBox.append(sizeLine);
-  const nums=node('div'),formula=node('p'),numNote=node('p'),heading=node('h2'),number=node('span','3'),storeGrid=node('div'),pixelBox=node('section'),formulaBox=node('section');
-  nums.className='photo-nums';numNote.className='small';formula.className='photo-equation';heading.className='sec-h';number.className='num';storeGrid.className='photo-store-grid';pixelBox.className=formulaBox.className='panel';
-  heading.append(number,node('span','電腦怎麼存這張照片'));
+  const nums=node('div'),formula=node('p'),numNote=node('p'),heading=node('h2'),storeGrid=node('div'),pixelBox=node('section'),formulaBox=node('section');
+  nums.className='photo-nums';numNote.className='small';formula.className='photo-equation';heading.className='sec-h';storeGrid.className='photo-store-grid';pixelBox.className=formulaBox.className='panel';
+  heading.append(node('span','電腦怎麼存這張照片'));
   const panelTitle=(box,title,label,kind)=>{const row=node('div'),tag=node('span',label);row.className='ptitle';tag.className='tag photo-tag-'+kind;row.append(node('h3',title),tag);box.append(row);};
   panelTitle(pixelBox,'照片 1 中間的一小塊','每格一個數字','quant');pixelBox.append(nums,numNote);
   panelTitle(formulaBox,'檔案多大，這樣算','大小','size');

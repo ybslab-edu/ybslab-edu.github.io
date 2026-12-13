@@ -58,10 +58,7 @@ export async function mountTrial({cfg,workerOrigin,fetcher=globalThis.fetch}){
   stage.id='trial-stage';feedback.id='trial-feedback';feedback.setAttribute('role','status');actions.className='btns';
   const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.onclick=run;return b;};
   const send=button('送出',submit),next=button('下一組',()=>load(round));send.id='trial-send';send.classList.add('primary');next.id='trial-next';
-  const footer=node('footer');footer.className='foot';
-  const rights=node('a','保留所有權利，未經同意請勿轉載或改作');rights.href='/about/#h-rights';
-  footer.append(node('span','© 2026 YBS Lab　'),rights);
-  actions.append(send,next);section.append(heading,stage,actions,feedback);root.append(header,section,footer);
+  actions.append(send,next);section.append(heading,stage,actions,feedback);root.append(header,section);
   document.body.replaceChildren(root);
   let round=0,handle=null,busy=false,matched=false,revision=0,alive=true;
   const controller=new AbortController();
@@ -69,7 +66,7 @@ export async function mountTrial({cfg,workerOrigin,fetcher=globalThis.fetch}){
   function problem(error){if(error.code!=='trial-stale')feedback.textContent=messages[error.code]||'暫時無法連線，請重試或按「下一組」。';}
   async function render(question,g){
     if(cfg.week===8&&question.data.mode==='u206-parity-v4'){
-      const [{ROUNDS},{validateProjection}]=await Promise.all([import('../shared/activities/u2-06/presentation.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7'),import('../shared/activities/u2-06/submission.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7')]);
+      const [{ROUNDS},{validateProjection}]=await Promise.all([import('../shared/activities/u2-06/presentation.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2'),import('../shared/activities/u2-06/submission.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2')]);
       if(!alive||g!==revision)return;
       const instance=validateProjection(question.data).instance;
       handle=ROUNDS[round].view(instance,stage,{changed:controls,datasetToken:question.data.datasetToken,previewChart:snapshot=>client.preview(snapshot)});

@@ -1,4 +1,4 @@
-// 活動 10：只繪製 Worker 題面及學生配置；不含題庫、正解或判分。
+// 活動 10：繪製 Worker 題面及學生配置；第 1 關本機確認路線，整組由 Worker 判分。
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
 const button=(text,run,className='u401-button')=>{const b=el('button',text,className);b.type='button';b.onclick=run;return b;};
 const NS='http://www.w3.org/2000/svg';
@@ -56,90 +56,214 @@ function graphic(id,{clue=false,angle=false}={}){
  group.innerHTML=data?.[1]||ICONS[id]||ICONS.computer;svg.append(group);return svg;
 }
 function note(host,text){host.append(el('p',text,'u401-note'));}
+// 確定性選邊：線段序位距中間最近，同距取靠終點者；無合法候選回傳 null。
+export function selectU401SecondCut(d,path){
+  if(!Array.isArray(path)||path.length<2||path[0]!==d.from||path.at(-1)!==d.to
+    ||new Set(path).size!==path.length||!path.every(n=>d.nodes.some(([id])=>id===n)))return null;
+  const edges=path.slice(1).map((n,i)=>d.edges.find(([id,a,b])=>!d.cut.includes(id)
+    &&(a===path[i]&&b===n||b===path[i]&&a===n)));
+  if(edges.some(e=>!e))return null;
+  const middle=(edges.length-1)/2;
+  let selected=null,bestDistance=Infinity;
+  for(let i=0;i<edges.length;i++){
+    const id=edges[i][0],seen=new Set([d.from]),queue=[d.from];
+    for(let j=0;j<queue.length;j++)for(const [edge,a,b] of d.edges){
+      if(edge===id||d.cut.includes(edge))continue;
+      const next=a===queue[j]?b:b===queue[j]?a:null;
+      if(next!==null&&!seen.has(next)){seen.add(next);queue.push(next);}
+    }
+    const distance=Math.abs(i-middle);
+    // Ascending indices plus <= implement the tie toward the destination.
+    if(seen.has(d.to)&&distance<=bestDistance){selected=id;bestDistance=distance;}
+  }
+  return selected;
+}
+export function isU401RouteValid(d,path){
+ return Array.isArray(path)&&path.length>1&&path[0]===d.from&&path.at(-1)===d.to&&new Set(path).size===path.length&&path.every((id,i)=>d.nodes.some(n=>n[0]===id)&&(!i||d.edges.some(([edge,a,b])=>!d.cut.includes(edge)&&(a===path[i-1]&&b===id||b===path[i-1]&&a===id))));
+}
 function route(host,d,changed){
- let path=[d.from],frozen=false;
+ let path=[d.from],firstPath=null,secondCut=null,frozen=false;
+ const steps=el('ol',undefined,'u401-route-steps'),firstStep=el('li','①找到通路'),secondStep=el('li','②斷線後改道');steps.setAttribute('aria-label','改道步驟');steps.append(firstStep,secondStep);host.append(steps);
  const map=el('div',undefined,'u401-map'),svg=shape('svg',{viewBox:'-25 0 650 250',role:'group','aria-label':'六站連線示意圖；叉號代表斷線'});map.append(svg);host.append(map);
  const points=new Map(d.nodes.map(([id,r,x,y],i)=>[id,[x+(d.layoutId==='map-offset'?(i%2?10:-8):0),y,r]]));
  d.regions.forEach(([id,label],i)=>{svg.append(shape('rect',{x:i*200+6,y:3,width:188,height:240,rx:12,class:'u401-region'}),shape('text',{x:i*200+100,y:25,'text-anchor':'middle',class:'u401-region-label'},label));});
  const lines=[];
- for(const [id,a,b] of d.edges){const [x1,y1]=points.get(a),[x2,y2]=points.get(b),cut=d.cut.includes(id),line=shape('line',{x1,y1,x2,y2,class:'u401-edge'+(cut?' is-cut':'')});lines.push([line,a,b]);svg.append(line);if(cut)svg.append(shape('text',{x:(x1+x2)/2,y:(y1+y2)/2+8,class:'u401-cut','text-anchor':'middle'},'×'));}
+ for(const [id,a,b] of d.edges){const [x1,y1]=points.get(a),[x2,y2]=points.get(b),cut=d.cut.includes(id),line=shape('line',{x1,y1,x2,y2,class:'u401-edge'+(cut?' is-cut':'')});lines.push([line,a,b,id]);svg.append(line);if(cut)svg.append(shape('text',{x:(x1+x2)/2,y:(y1+y2)/2+8,class:'u401-cut','text-anchor':'middle'},'×'));}
  // 跳到沒有連線的站也保留選擇軌跡，讓錯答可在圖上核對。
- const gaps=shape('g',{'aria-hidden':'true'});svg.append(gaps);
+ const original=shape('g',{'aria-hidden':'true'}),newCut=shape('g',{'aria-hidden':'true'}),gaps=shape('g',{'aria-hidden':'true'});svg.append(original,newCut,gaps);
  const nodes=[];
  for(const [id,r] of d.nodes){const [x,y]=points.get(id),g=shape('g',{transform:`translate(${x} ${y})`,role:'button',tabindex:0,'data-u401-node':id});
   const vertical=y<120?'上方':'下方',region=d.regions.find(([key])=>key===r)[1];g.setAttribute('aria-label',`${region}${vertical}電腦${id===d.from?'（起點）':id===d.to?'（終點）':''}`);
   g.append(shape('circle',{r:23,class:'u401-node-disc'}),shape('rect',{x:-13,y:-11,width:26,height:18,rx:2,class:'u401-node-screen'}),shape('path',{d:'M-8 13H8M0 7V13',class:'u401-node-screen'}));
   const order=shape('g',{class:'u401-node-order','aria-hidden':'true'}),number=shape('text',{x:19,y:-14,'text-anchor':'middle'});order.append(shape('circle',{cx:19,cy:-20,r:10}),number);g.append(order);
   if(id===d.from||id===d.to)g.append(shape('text',{x:x<300?-31:31,y:6,'text-anchor':x<300?'end':'start',class:'u401-end-label'},id===d.from?'起點':'終點'));
-  const choose=()=>{if(frozen)return;const i=path.indexOf(id);if(i>=0)path=path.slice(0,i+1);else path.push(id);draw();changed();};g.onclick=choose;g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose();}};nodes.push([g,id,order,number]);svg.append(g);
+  const choose=()=>{if(frozen)return;const i=path.indexOf(id);if(i>=0)path=path.slice(0,i+1);else path.push(id);feedback.textContent='';draw();changed();};g.onclick=choose;g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose();}};nodes.push([g,id,order,number]);svg.append(g);
  }
- const bar=el('div',undefined,'u401-route-bar'),status=el('p'),back=button('退一步',()=>{if(path.length>1){path.pop();draw();changed();}});status.setAttribute('aria-live','polite');bar.append(back,status);host.append(bar);
+ const bar=el('div',undefined,'u401-route-bar'),status=el('p'),feedback=el('p',undefined,'u401-route-feedback'),back=button('退一步',()=>{if(!frozen&&path.length>1){path.pop();feedback.textContent='';draw();changed();}});
+ const confirm=button('確認路線',()=>{
+  if(frozen||firstPath)return;
+  const cut=selectU401SecondCut(d,path);
+  if(cut===null){feedback.textContent=u401Feedback('ROUTE',0,0);return;}
+  firstPath=[...path];secondCut=cut;path=[d.from];draw();
+  newCut.classList.add('is-new-cut');feedback.textContent='這段線路剛斷了，你改走另一條路到終點。';changed();nodes.find(([,id])=>id===d.from)?.[0].focus();
+ });confirm.dataset.u401Confirm='';
+ status.setAttribute('aria-live','polite');feedback.setAttribute('aria-live','polite');feedback.setAttribute('role','status');bar.append(back,confirm,status);host.append(bar,feedback);
  function draw(){
-  lines.forEach(([line,a,b])=>line.classList.toggle('is-chosen',path.some((v,i)=>i>0&&(v===a&&path[i-1]===b||v===b&&path[i-1]===a))));
+  firstStep.classList.toggle('is-active',!firstPath);secondStep.classList.toggle('is-active',!!firstPath);
+  firstStep.setAttribute('aria-current',firstPath?'false':'step');secondStep.setAttribute('aria-current',firstPath?'step':'false');
+  host.dataset.routeStage=firstPath?'reroute':'path';
+  lines.forEach(([line,a,b,id])=>{line.classList.toggle('is-cut',d.cut.includes(id)||id===secondCut);line.classList.toggle('is-chosen',path.some((v,i)=>i>0&&(v===a&&path[i-1]===b||v===b&&path[i-1]===a)));});
+  original.replaceChildren();newCut.replaceChildren();newCut.classList.remove('is-new-cut');
+  if(firstPath)firstPath.slice(1).forEach((id,i)=>{const [x1,y1]=points.get(firstPath[i]),[x2,y2]=points.get(id);original.append(shape('line',{x1,y1,x2,y2,class:'u401-edge is-original'}));});
+  if(secondCut){const [,a,b]=d.edges.find(([id])=>id===secondCut),[x1,y1]=points.get(a),[x2,y2]=points.get(b);newCut.append(shape('text',{x:(x1+x2)/2,y:(y1+y2)/2+8,class:'u401-cut u401-second-cut','text-anchor':'middle'},'×'));}
+
   gaps.replaceChildren();
   path.slice(1).forEach((id,i)=>{const previous=path[i];if(lines.some(([,a,b])=>a===previous&&b===id||b===previous&&a===id))return;const [x1,y1]=points.get(previous),[x2,y2]=points.get(id);gaps.append(shape('line',{x1,y1,x2,y2,class:'u401-edge is-chosen u401-gap'}));});
   nodes.forEach(([g,id,order,number])=>{const index=path.indexOf(id);g.classList.toggle('is-chosen',index>=0);g.setAttribute('aria-pressed',String(index>=0));order.setAttribute('display',index>=0?'inline':'none');number.textContent=index>=0?String(index+1):'';});
-  back.disabled=frozen||path.length<=1;status.textContent=path.length===1?'你從起點開始，依序點站到終點。':`你已連起 ${path.length} 站${path.at(-1)===d.to?'，可以送出檢查。':'，繼續點到終點。'}`;
+  back.disabled=frozen||path.length<=1;confirm.hidden=!!firstPath;confirm.disabled=frozen||path.length<=1||path.at(-1)!==d.to;
+  status.textContent=path.length===1?(firstPath?'你從起點重新出發，避開所有叉號；未斷的線仍可走。':'你從起點開始，依序點站到終點。'):`你已連起 ${path.length} 站${path.at(-1)===d.to?(firstPath?'，可以送出檢查。':'，請確認路線。'):'，繼續點到終點。'}`;
  }
  draw();
- return {get:()=>({path:[...path]}),ready:()=>path.length>1&&path.at(-1)===d.to,readyReason:()=> '你先依序點站，讓路徑到達終點。',fields:()=>[{target:map,reason:path.at(-1)===d.to?'':'你先點到終點。'}],draft:()=>({path:[...path]}),restoreDraft(v){if(!v||!Array.isArray(v.path)||v.path[0]!==d.from||v.path.length>d.nodes.length||new Set(v.path).size!==v.path.length||v.path.some(id=>!points.has(id)))return false;path=[...v.path];draw();return true;},freeze(){frozen=true;nodes.forEach(([g])=>{g.setAttribute('tabindex',-1);g.setAttribute('aria-disabled','true');});draw();},routeSummary(){const copy=svg.cloneNode(true);copy.querySelectorAll('[role="button"]').forEach(g=>{g.removeAttribute('tabindex');g.setAttribute('role','img');});return copy;}};
+ const partial=v=>Array.isArray(v)&&v.length>0&&v[0]===d.from&&v.length<=d.nodes.length&&new Set(v).size===v.length&&v.every(id=>points.has(id));
+ return {
+  get:()=>({path:[...(firstPath||path)],reroute:firstPath?[...path]:[]}),
+  ready:()=>!!firstPath&&path.length>1&&path.at(-1)===d.to,
+  readyReason:()=>firstPath?'你先依序點站，讓改道路線到達終點。':'你先找到通路，按「確認路線」後再改道。',
+  fields:()=>[{target:map,reason:firstPath&&path.at(-1)===d.to?'':'你先完成確認路線與斷線後改道。'}],
+  draft:()=>({stage:firstPath?'reroute':'path',path:[...(firstPath||path)],reroute:firstPath?[...path]:[]}),
+  restoreDraft(v){
+   if(!v||!partial(v.path)||v.stage!==undefined&&!['path','reroute'].includes(v.stage))return false;
+   const rerouting=v.stage==='reroute'||v.stage===undefined&&Array.isArray(v.reroute);
+   const cut=rerouting?selectU401SecondCut(d,v.path):null;
+   if(rerouting&&(cut===null||!partial(v.reroute)))return false;
+   firstPath=rerouting?[...v.path]:null;secondCut=cut;path=[...(rerouting?v.reroute:v.path)];
+   draw();feedback.textContent=rerouting?'這段線路剛斷了，你改走另一條路到終點。':'';return true;
+  },
+  freeze(){frozen=true;nodes.forEach(([g])=>{g.setAttribute('tabindex',-1);g.setAttribute('aria-disabled','true');});draw();},
+  routeSummary(){const copy=svg.cloneNode(true);copy.querySelectorAll('[role="button"]').forEach(g=>{g.removeAttribute('tabindex');g.setAttribute('role','img');});return copy;}
+ };
 }
 function placements(host,d,changed){
  const concept=d.mode==='u401-concept',medium=d.mode==='u401-medium',diagnose=d.layoutId==='diagnose';
- let values=new Map(),selected=null,frozen=false;
+ let values=new Map(),selected=null,frozen=false,drag=null,suppressClick=false;
+ const instruction='你把卡片拖進框裡，也可以先點卡片再點框。';
  const work=el('div',undefined,'u401-work'+(concept?' u401-concepts':medium?' u401-media':diagnose?' u401-diagnose':' u401-flow'));
- const bank=el('section',undefined,'u401-bank'),bankTitle=el('h3',concept?'五張情境卡':'圖卡庫（可重複取用）'),selection=el('p','你先點卡片，再點要放入的框。','u401-selection');selection.setAttribute('aria-live','polite');bank.append(bankTitle,selection);
+ const bank=el('section',undefined,'u401-bank'),bankTitle=el('h3',concept?'情境卡':'卡片（可重複取用）'),selection=el('p',instruction,'u401-selection');selection.setAttribute('aria-live','polite');bank.append(bankTitle,selection);
  const pool=el('div',undefined,'u401-pool');bank.append(pool);const poolButtons=[];
- for(const [id,text,icon] of d.cards){const b=button('',()=>{selected=selected===id?null:id;draw();},'u401-card');b.dataset.u401Card=id;if(icon)b.append(graphic(icon));b.append(el('span',text));pool.append(b);poolButtons.push([b,id]);}
+ for(const [id,text,icon] of d.cards){const b=button('',()=>{if(frozen)return;selected=selected===id?null:id;draw();},'u401-card');b.dataset.u401Card=id;if(icon)b.append(graphic(icon));b.append(el('span',text));pool.append(b);poolButtons.push([b,id]);}
  const board=el('section',undefined,'u401-board');
  if(!concept&&!medium){
-  if(diagnose){note(board,`① 你把影片中的寬頻分享器換成只保留「${d.retainedDevice}」這項功能的設備，少了哪兩項工作？`);}
-  else {const direction=el('div',undefined,'u401-direction');direction.append(graphic('provider'),el('strong','網路業者 → 第 1 台 → 第 2 台 → 第 3 台 → 電腦'),graphic('computer'));board.append(direction);note(board,'本圖訊號方向：業者→電腦。你依影片拆成三台設備，分別配上工作。');}
+  if(diagnose){note(board,`① 你將寬頻分享器換成只有「${d.retainedDevice}」功能的設備，找出少掉的兩項工作。`);}
+  else {const direction=el('div',undefined,'u401-direction');direction.append(graphic('provider'),el('strong','網路業者 → 第 1 台 → 第 2 台 → 第 3 台 → 電腦'),graphic('computer'));board.append(direction);}
  }
  const slots=[];
  for(const [index,[id,text,description]] of d.slots.entries()){
-  if(diagnose&&index===2){note(board,`② 另一個正常的分享器：你保留原分享器，依影片從圖卡選加接設備並配工作，讓 ${d.computers} 台電腦都有接孔。`);
-   const diagram=el('div',undefined,'u401-expansion');diagram.append(graphic('combo'),el('span',`原分享器剩 ${d.freePorts} 孔 → 留一孔連接新增設備 → ${d.computers} 台電腦`),graphic('computer'));board.append(diagram);
-   const portMap=el('div',undefined,'u401-port-map');portMap.setAttribute('role','img');portMap.setAttribute('aria-label',`新增設備有 ${d.addedDevicePorts} 個接孔，一孔接原分享器，其餘孔可接電腦`);portMap.append(el('span','原分享器 → '));for(let port=0;port<d.addedDevicePorts;port++)portMap.append(el('span',port===0?'■':'□','u401-port'));portMap.append(el('span',` → ${d.computers} 台電腦（方框代表接孔）`));board.append(portMap);
+  if(diagnose&&index===2){note(board,`② 另一個寬頻分享器運作正常，但接孔不夠；你保留它，選出加接的設備與工作。`);
+   const diagram=el('div',undefined,'u401-expansion');diagram.append(graphic('combo'),el('span',`原分享器剩 ${d.freePorts} 孔 → 新增設備`),graphic('computer'));board.append(diagram);
+   const portMap=el('div',undefined,'u401-port-map');portMap.setAttribute('role','img');portMap.setAttribute('aria-label',`新增設備有 ${d.addedDevicePorts} 個接孔，一孔接原分享器，其餘孔可接電腦；你要連接 ${d.computers} 台電腦`);portMap.append(el('span','原分享器 → '));for(let port=0;port<d.addedDevicePorts;port++)portMap.append(el('span',port===0?'■':'□','u401-port'));portMap.append(el('span',` → ${d.computers} 台電腦（■ 已接原分享器，□ 可接電腦）`));board.append(portMap);
   }
   const row=el('div',undefined,'u401-slot-row');
   if(medium){const fig=el('figure');fig.append(graphic(text,{clue:true,angle:d.layoutId==='figure-angle'}),el('figcaption',`工單 ${index+1}`));row.append(fig);}
   const cell=el('div',undefined,'u401-cell');
-  const b=button('',()=>{if(frozen)return;if(selected){if(concept)values.set(selected,id);else values.set(id,selected);selected=null;draw();changed();}else if(!concept&&values.has(id)){values.delete(id);draw();changed();}},'u401-slot');b.dataset.u401Slot=id;
-  const label=medium?`工單 ${index+1} 配卡`:text;cell.append(b);const assigned=el('div',undefined,'u401-assigned');if(concept)cell.append(el('p',description,'u401-definition'),assigned);
-  row.append(cell);board.append(row);slots.push({id,b,assigned,label});
+  const b=button('',()=>{if(frozen)return;if(selected){place(selected,id);}else if(!concept&&values.has(id)){values.delete(id);draw();changed();}},'u401-slot');b.dataset.u401Slot=id;
+  const label=medium?'配卡':text;cell.append(b);const assigned=el('div',undefined,'u401-assigned');if(concept)cell.append(el('p',description,'u401-definition'),assigned);
+  row.append(cell);board.append(row);slots.push({id,b,assigned,label,row});
  }
  work.append(bank,board);host.append(work);
  const textFor=id=>d.cards.find(c=>c[0]===id)?.[1]||'';
+ // 點選與拖曳共用配置入口；重複取用的卡庫不移除其他槽的同款卡。
+ function place(card,slot,sourceSlot){
+  if(!concept&&sourceSlot&&sourceSlot!==slot)values.delete(sourceSlot);
+  if(concept)values.set(card,slot);else values.set(slot,card);
+  selected=null;draw();changed();
+ }
+ function clearDrag(){
+  const previous=drag;drag=null;
+  if(!previous)return;
+  previous.ghost?.remove();previous.source.classList.remove('is-dragging');
+  previous.target?.classList.remove('is-drop-target');
+  if(previous.captured&&previous.source.hasPointerCapture?.(previous.pointerId))previous.source.releasePointerCapture(previous.pointerId);
+ }
+ function dropTarget(x,y){
+  const hit=document.elementFromPoint(x,y);
+  if(!hit||hit.closest('.u401-work')!==work)return null;
+  return slots.find(({row})=>hit.closest('.u401-slot-row')===row)?.row||
+   (hit.closest('.u401-bank')===bank?bank:null);
+ }
+ work.onpointerdown=e=>{
+  if(frozen||drag||e.isPrimary===false||e.button!==0)return;
+  suppressClick=false;
+  const source=e.target.closest('button');if(!source||source.disabled)return;
+  const card=source.dataset.u401Card||source.dataset.u401Placed||(!concept&&values.get(source.dataset.u401Slot));
+  if(!card)return;
+  drag={source,card,sourceSlot:!concept?source.dataset.u401Slot:null,pointerId:e.pointerId,x:e.clientX,y:e.clientY};
+  // Touch 先保留 implicit capture；Mouse 先 capture，避免移出卡片漏事件。
+  // Capture 只保證事件送達，是否拖曳仍由 pointermove 的距離決定。
+  if(e.pointerType!=='touch'){source.setPointerCapture(e.pointerId);drag.captured=true;}
+ };
+ work.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  if(!drag.ghost){
+   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=6)return;
+   if(!drag.captured){drag.source.setPointerCapture(e.pointerId);drag.captured=true;}
+   const rect=drag.source.getBoundingClientRect(),ghost=drag.source.cloneNode(true);
+   ghost.classList.add('u401-drag-ghost');ghost.setAttribute('aria-hidden','true');ghost.removeAttribute('id');ghost.tabIndex=-1;
+   ghost.style.width=rect.width+'px';work.append(ghost);drag.ghost=ghost;
+   drag.source.classList.add('is-dragging');
+  }
+  e.preventDefault();
+  drag.ghost.style.left=(e.clientX+12)+'px';drag.ghost.style.top=(e.clientY+12)+'px';
+  drag.target?.classList.remove('is-drop-target');drag.target=dropTarget(e.clientX,e.clientY);drag.target?.classList.add('is-drop-target');
+ };
+ work.onpointerup=e=>{
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  const previous=drag,target=previous.ghost?dropTarget(e.clientX,e.clientY):null;
+  clearDrag();
+  // Pointerup 決定短按或拖放，不依賴 capture 後瀏覽器是否補發 click。
+  // 若補發原生 click，只吞一次；下一次 pointerdown 會清除未用掉的標記。
+  suppressClick=true;
+  if(!previous.ghost){if(!frozen)previous.source.click();return;}
+  if(frozen||!target)return;
+  if(target===bank){
+   if(concept)values.delete(previous.card);else if(previous.sourceSlot)values.delete(previous.sourceSlot);
+   else return;
+   selected=null;draw();changed();
+  }else place(previous.card,slots.find(({row})=>row===target).id,previous.sourceSlot);
+ };
+ work.onpointercancel=e=>{if(drag?.pointerId===e.pointerId)clearDrag();};
+ // Touch 從卡片內的 span／SVG 轉移 capture 時，舊目標的 lost 也會冒泡。
+ work.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId&&e.target===drag.source&&!drag.source.hasPointerCapture(e.pointerId))clearDrag();};
+ work.addEventListener('click',e=>{if(suppressClick&&e.detail>0){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+
  function draw(){
-  selection.textContent=selected?'你已選「'+textFor(selected)+'」，接著點要放入的框。':'你先點卡片，再點框；點框內已放的卡可以取回。';
+  selection.textContent=instruction;
   poolButtons.forEach(([b,id])=>{b.setAttribute('aria-pressed',String(selected===id));b.classList.toggle('is-placed',concept&&values.has(id));b.disabled=frozen;});
-  slots.forEach(({id,b,assigned,label})=>{
-   b.disabled=frozen;b.replaceChildren();const placed=values.get(id),icon=!concept&&d.cards.find(c=>c[0]===placed)?.[2];if(icon)b.append(graphic(icon));b.append(el('span',concept?label:label+'：'+(values.has(id)?textFor(placed):'點此放卡')));
-   b.classList.toggle('has-card',!concept&&values.has(id));b.setAttribute('aria-label',b.textContent);
-   if(concept){assigned.replaceChildren();for(const [card,slot] of values)if(slot===id){const remove=button(textFor(card)+' ×',()=>{if(frozen)return;values.delete(card);draw();changed();},'u401-placed');remove.setAttribute('aria-label','取回：'+textFor(card));remove.disabled=frozen;assigned.append(remove);}}
+  slots.forEach(({id,b,assigned,label},index)=>{
+   b.disabled=frozen;b.replaceChildren();const placed=values.get(id),icon=!concept&&d.cards.find(c=>c[0]===placed)?.[2];if(icon)b.append(graphic(icon));b.append(el('span',concept?label:label+'：'+(values.has(id)?textFor(placed):'未配卡')));
+   b.classList.toggle('has-card',!concept&&values.has(id));b.setAttribute('aria-label',(medium?`工單 ${index+1} `:'')+b.textContent);
+   if(concept){assigned.replaceChildren();for(const [card,slot] of values)if(slot===id){const remove=button(textFor(card)+' ×',()=>{if(frozen)return;values.delete(card);draw();changed();},'u401-placed');remove.dataset.u401Placed=card;remove.setAttribute('aria-label','取回：'+textFor(card));remove.disabled=frozen;assigned.append(remove);}}
   });
  }
  draw();
  const get=()=>({placements:concept?d.cards.filter(([id])=>values.has(id)).map(([id])=>[id,values.get(id)]):d.slots.filter(([id])=>values.has(id)).map(([id])=>[values.get(id),id])});
- return {get,ready:()=>values.size===(concept?d.cards.length:d.slots.length),readyReason:()=>concept?'你先把五張情境卡全部放入概念框。':'你先替每個空框配卡，再整組送出。',fields:()=>slots.map(({id,b})=>({target:b,reason:!concept&&!values.has(id)?'你先替這個框配卡。':''})),draft:get,restoreDraft(v){
+ return {get,ready:()=>values.size===(concept?d.cards.length:d.slots.length),readyReason:()=>concept?'你還有情境卡未分類。':'你還有空框未配卡。',fields:()=>slots.map(({id,b})=>({target:b,reason:!concept&&!values.has(id)?'這個框尚未配卡。':''})),draft:get,restoreDraft(v){
   if(!v||!Array.isArray(v.placements))return false;const next=new Map();
   for(const pair of v.placements){if(!Array.isArray(pair)||pair.length!==2)return false;const [card,slot]=pair;if(!d.cards.some(c=>c[0]===card)||!d.slots.some(s=>s[0]===slot)||next.has(concept?card:slot))return false;next.set(concept?card:slot,concept?slot:card);}
-  values=next;selected=null;draw();return true;
- },freeze(){frozen=true;selected=null;draw();}};
+  clearDrag();values=next;selected=null;draw();return true;
+ },freeze(){clearDrag();frozen=true;selected=null;draw();},dispose:clearDrag};
 }
 export function renderU401(q,host,api={changed(){}}){
  const d=q.data,box=el('section',undefined,'u401'),intro=el('div',undefined,'u401-intro');box.dataset.u401Mode=d.mode;host.append(box);box.append(intro);
  const notes={
-  'u401-route':'你避開叉號，依序點站形成通路；選過的站再點一下，可退回那一站。橘線與數字標示你的選擇，不代表可通行；跳站以橘色虛線標示。連線示意，不代表實際地理路線。',
-  'u401-concept':'你按句子「主要強調的作用」分類，每框可放多張。網際網路也是網路；全球資訊網是使用網際網路的網頁服務。協定，就是共同溝通規則。',
-  'u401-medium':'媒介，就是讓訊息通過的材料、光波或電波。你依影片分列名稱，看材料或用途圖配卡。微波也是無線電波的一種；這裡依影片分列。Wi-Fi 是手機、筆電不插線的無線連線；無線特性限影片示例，須與用途合看。',
-  'u401-device':'你沿箭頭核對設備與工作，再整組送出。這是影片的教學流程，不表示家庭必須分買三台設備。'
+  'u401-route':'先找到通路並確認，再避開新增斷線改道。淡色虛線是原路線；未斷的線仍可走。你避開叉號，依序點站形成通路；選過的站再點一下，可退回那一站。橘線與數字標示你的選擇，不代表可通行；跳站以橘色虛線標示。連線示意，不代表實際地理路線。',
+  'u401-concept':'每框可放多張卡。網際網路也是網路；全球資訊網是使用網際網路的網頁服務。協定是設備共同遵守的溝通規則。',
+  'u401-medium':'媒介是讓訊息通過的材料、光波或電波。微波也是無線電波的一種，本題依影片 02 將兩者分列；圖中的無線特性是影片示例，需連同用途判斷。',
+  'u401-device':'數據機將線路上的類比訊號轉成電腦能處理的數位訊號；路由器選擇資料傳送路徑；網路交換器增加可連接設備的節點。影片中的寬頻分享器整合這三種功能，實際使用時不必分買三台設備。'
  };
  if(!notes[d.mode])throw Object.assign(Error('unsupported-question'),{code:'renderer-pending'});
  note(intro,notes[d.mode]);
  const handle=d.mode==='u401-route'?route(box,d,api.changed):placements(box,d,api.changed);
- return {...handle,complete(label){handle.freeze();let mark=box.querySelector('.u401-mark');if(!mark){mark=el('p',undefined,'u401-mark');box.append(mark);}mark.textContent='✓ '+label;box.classList.add('is-complete');if(d.mode==='u401-route'&&!box.querySelector('.u401-limit')){const p=el('p','如果剩下的通路也斷了，就無法繞路。','u401-limit');box.append(p);}},dispose(){}};
+ return {...handle,complete(label){handle.freeze();let mark=box.querySelector('.u401-mark');if(!mark){mark=el('p',undefined,'u401-mark');box.append(mark);}mark.textContent='✓ '+label;box.classList.add('is-complete');if(d.mode==='u401-route'&&!box.querySelector('.u401-limit')){const p=el('p','如果剩下的通路也斷了，就無法繞路。','u401-limit');box.append(p);}},dispose(){handle.dispose?.();}};
 }
 export function showU401Journey(host,completed,routeFigure){
  if(!completed.length)return;

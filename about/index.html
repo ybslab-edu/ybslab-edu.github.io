@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><script src="/assets/theme.js?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7"></script><link rel="stylesheet" href="/assets/theme-light.css?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7">
+<meta charset="utf-8"><script src="/assets/theme.js?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2"></script><link rel="stylesheet" href="/assets/theme-light.css?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>關於｜YBS Lab</title>
-<link rel="icon" href="/assets/favicon.svg?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YBS Lab">
 <meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png">
@@ -58,11 +58,12 @@ a{color:inherit}
 .logo b{font-weight:900;font-size:22px;letter-spacing:.01em}
 .logo b .y{color:var(--why)} .logo b .bb{color:var(--because)} .logo b .s{color:var(--so)}
 .motto{font-size:17px;font-weight:700;color:var(--dim);display:inline-flex;gap:.35em;white-space:nowrap}
-.motto .k{display:inline-block}
+.motto .k{display:inline-block;transition:color .6s,transform .6s cubic-bezier(.2,.8,.2,1.4)}
 
-.motto.lit .k.y{color:var(--why);}
-.motto.lit .k.b{color:var(--because);}
-.motto.lit .k.s{color:var(--so);}
+.motto.lit .k{transform:translateY(-.05em) scale(1.25)}
+.motto.lit .k.y{color:var(--why);transition-delay:.15s}
+.motto.lit .k.b{color:var(--because);transition-delay:.45s}
+.motto.lit .k.s{color:var(--so);transition-delay:.75s}
 @media (max-width:420px){.motto{font-size:var(--text-min,17px)}}
 .bar nav{display:flex;gap:20px;font-size:var(--text-min,17px)}
 .bar nav a{text-decoration:none;color:var(--muted)}
@@ -160,7 +161,7 @@ footer{background:var(--void);border-top:2px solid var(--edge)}
   </section>
 </main>
 
-<footer><div class="in"><span>© 2026 YBS Lab for Education　<a class="tlink" href="#h-rights">保留所有權利</a></span><a class="tlink" href="../115-g9/teacher/">教師專區</a></div></footer>
+<footer><div class="in"><a class="tlink" href="../115-g9/teacher/">教師專區</a></div></footer>
 
 <script>
 requestAnimationFrame(()=>setTimeout(()=>document.getElementById('motto').classList.add('lit'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:300));

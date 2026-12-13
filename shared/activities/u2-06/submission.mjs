@@ -1,5 +1,5 @@
-import {chartSnapshot,applyChartPreview} from "./preview.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
-import {SheetModel as Q} from "./model.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7";
+import {chartSnapshot,applyChartPreview} from "./preview.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
+import {SheetModel as Q} from "./model.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
 // Public wire contract. Only student controls cross this boundary, never derived row sets.
 export const MODE="u206-parity-v4";
 export const LIMITS=Object.freeze({projectionBytes:8192,answerBytes:6144,rows:12,ops:32});

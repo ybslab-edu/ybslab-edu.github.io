@@ -49,6 +49,19 @@ export function mountHintExample({host,example,renderQuestion,onClose=()=>{}}){
 export async function readConfirmedPerson(client,course,value,{missing=()=>{}}={}){
  const profile=client.state().profile;
  if(!profile||profile.owner||!['google.com','password'].includes(profile.provider))return null;
+ // 新 Worker 在同一進度回應確認名冊；欄位存在卻未確認時不得退回 SDK。
+ if(Object.hasOwn(value,'person')){
+  const {auth}=await client.session();
+  const row=value.person;
+  if(auth.currentUser?.uid!==profile.uid||client.state().profile?.uid!==profile.uid||value.course!==course||value.authorization?.uid!==profile.uid
+    ||value.authorization?.provider!==profile.provider||value.authorization?.owner!==false)return null;
+  const valid=row?.subject===value.subject&&Number.isInteger(row.cls)&&row.cls>=100&&row.cls<=999
+    &&Number.isInteger(row.seat)&&row.seat>=1&&row.seat<=60;
+  if(!valid)return null;
+  missing(row.missing===true);
+  return row.confirmed===true&&row.missing===false?{subject:row.subject,studentId:row.studentId,cls:row.cls,seat:row.seat,
+   displayName:typeof row.displayName==='string'?row.displayName.trim():''}:null;
+ }
  const {auth,db}=await client.session(),user=auth.currentUser;
  if(user?.uid!==profile.uid)return null;
  const {claims}=await user.getIdTokenResult(),provider=claims.firebase?.sign_in_provider;

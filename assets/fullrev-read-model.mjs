@@ -1,5 +1,5 @@
 // Only authenticated Worker projections; no direct list or private-control reads.
-import {fail} from './fullrev-progress.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {fail} from './fullrev-progress.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 function retryWait(ms,signal){
  return new Promise(resolve=>{
   const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',done);resolve();},timer=setTimeout(done,ms);
@@ -43,6 +43,10 @@ export function createReadModel({session,project,course,workerOrigin,fetcher=glo
    finally{clearTimeout(timeout);}
    active();
    if(!response.ok&&data?.error==='control_changed')throw fail('control-changed');
+   if(!response.ok&&response.status===400&&data?.error==='invalid_body'
+     &&(body.batch===true||body.person===true||body.authorization===true))throw fail('read-option-unsupported');
+   if(!response.ok&&(['summary_not_ready','person_unconfirmed'].includes(data?.error)||body.batch===true&&data?.error==='controls_unconfirmed'))throw fail(data.error.replaceAll('_','-'));
+   if(!response.ok&&data?.error==='owner_required')throw fail('owner-required');
    // 額度不足與短暫流量限制不同；立即說明原因，交由老師決定替代入口。
    if(!response.ok&&(data?.error==='storage_quota'||response.status===429&&!['rate_limited','storage_busy'].includes(data?.error))){quotaUntil=now()+300000;throw fail('storage-quota');}
    if(!response.ok&&operation==='progress'&&body.controlVersions===null&&response.status===400&&data?.error==='invalid_body')throw fail('progress-unsupported');
@@ -69,13 +73,11 @@ export function createReadModel({session,project,course,workerOrigin,fetcher=glo
  return Object.freeze({
   subscribeRetry(f){listeners.add(f);return()=>listeners.delete(f);},
   cancel(){generation++;for(const c of controllers)c.abort();controllers.clear();waiting.clear();notify();},
-  roster:()=>call('df-roster',{course}),
-  dfPreview:()=>call('df-preview',{course}),
   context:(b,o)=>call('context',{...scope(b),activity:b.activity,round:b.round},o?.signal??b.signal),
-  controls:b=>call('controls',scope(b),b.signal),
+  controls:b=>call('controls',{...scope(b),...(b.authorization===true?{authorization:true}:{})},b.signal),
   page:b=>call('progress',{...scope(b),controlVersions:b.controlVersions,cursor:b.cursor??null,...(b.activity===undefined?{}:{activity:b.activity}),
+   ...(b.person===true?{person:true}:{}),...(b.batch===true?{batch:true,...(b.subject===undefined?{}:{subject:b.subject}),...(b.limit===undefined?{}:{limit:b.limit})}:{}),
    ...(b.progressVersion===2?{progressVersion:2,since:b.since??null,legacyVersion:b.legacyVersion??null}:{})},b.signal),
   history:b=>call('history',{...scope(b),subject:b.subject,kind:b.kind,after:b.after??null},b.signal),
-  dfContent:b=>call('df-content',scope(b))
  });
 }

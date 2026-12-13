@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7');
+@import url('./fullrev-volunteer-sheet.css?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -166,6 +166,9 @@ body .fullrev-activity #says,
 body .fullrev-activity p,
 body .shell-header-wrap.fullrev-activity~#main #says,
 body .shell-header-wrap.fullrev-activity~#main p{max-width:45em}
+/* 單句任務說明直接換行，不再依賴舊版 .tk 子元素。 */
+body .fullrev-activity #says,
+body .shell-header-wrap.fullrev-activity~#main #says{min-width:0;overflow-wrap:anywhere}
 /* ==淺色模式：自動產生（tools/theme-light-gen.py），勿手改== */
 :root[data-theme="light"] .fullrev-activity .lab-canvas{--teach-wave:#464F62;--teach-sample:#955713}
 /* ==淺色模式：自動產生結束== */
@@ -218,3 +221,33 @@ body .shell-header-wrap.fullrev-activity~#main p{max-width:45em}
 @media(max-width:450px){.u401-pool,.u401-concepts .u401-pool{grid-template-columns:1fr}.u401-media .u401-slot-row{grid-template-columns:1fr}.u401-media .u401-graphic{margin:auto}.u401-flow .u401-board{grid-template-columns:1fr}.u401-flow .u401-board>.u401-direction,.u401-flow .u401-board>.u401-note{grid-column:auto}}
 .u401-slot{display:flex;align-items:center;gap:8px}.u401-slot .u401-graphic{width:48px;min-width:48px;height:45px;flex-shrink:0}
 .u401-port-map{padding:10px;border:1px solid var(--edge);font-size:17px;background:var(--panel-hi)}.u401-port{display:inline-block;border:2px solid var(--text);margin:3px;padding:2px 5px;line-height:1}
+
+/* 教師工具獨立於學生的題目與操作區。 */
+.teacher-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;padding:8px;border:1px solid var(--edge);border-radius:10px}
+#teacher-solution{margin-top:18px;padding:16px;border:1px solid var(--edge);border-radius:12px}
+#teacher-solution[hidden]{display:none}
+.u401-reference .u401-route-bar{display:none}
+
+/* 任務句與作答合為一區；工具列可在窄螢幕換行。 */
+body .task-work .work-heading{display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+body .task-work .work-heading #says{flex:1 1 24em;margin:0}
+body .task-work .work-heading #b-hint{flex:none;margin-left:auto}
+body .task-work .work-heading .teacher-tools{margin-left:auto}
+body .task-work #says{line-height:1.7}
+
+/* u4-01 第 2～4 關：Pointer Events 拖曳，卡片外仍可觸控捲動。 */
+.u401-work :is(.u401-card,.u401-placed,.u401-slot.has-card){touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.u401-work .is-dragging{opacity:.45}
+.u401-work .is-drop-target{outline:3px solid var(--ember);outline-offset:3px;background:var(--panel-hi)}
+.u401-work .u401-drag-ghost{position:fixed;z-index:10000;pointer-events:none;margin:0;opacity:.92;box-shadow:0 6px 18px #0005;cursor:grabbing}
+
+/* u4-01 第 1 關：確認通路後新增斷線，保留原路供改道核對。 */
+.u401-route-steps{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:8px 0 16px;color:var(--dim)}
+.u401-route-steps li{padding:8px 12px;border:2px solid var(--edge);border-radius:8px}
+.u401-route-steps .is-active{font-weight:700;color:var(--text);border-color:var(--ember);background:var(--panel-hi)}
+.u401-edge.is-original{stroke:var(--ember);stroke-width:5;stroke-dasharray:8 6;opacity:.35;pointer-events:none}
+.u401-route-bar{flex-wrap:wrap}.u401-route-feedback{min-height:1.6em}
+.u401-second-cut{fill:var(--ember)}
+.is-new-cut .u401-second-cut{animation:u401-cut-alert 1.2s ease-out 1;transform-box:fill-box;transform-origin:center}
+@keyframes u401-cut-alert{0%,50%{transform:scale(1.7)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.is-new-cut .u401-second-cut{animation:none}}

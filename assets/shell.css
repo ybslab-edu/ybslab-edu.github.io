@@ -363,3 +363,10 @@ body header.top:not(#activity-header) .rounds button:focus-visible{outline:3px s
 :root[data-theme="light"] body .rounds button.passed{--key-side:#E3EDEF}
 :root[data-theme="light"] body .rounds button.passed[aria-pressed="true"]{--key-side:#F1E3DF}
 /* ==淺色模式：自動產生結束== */
+
+/* 新版活動頁首：登入前只留工具列；登入後關卡列在上、關卡名稱當大標題，不再重複週次與活動名稱。 */
+body:has(#gate:not([hidden])) .shell-header-wrap.fullrev-activity #activity-header > :not(.header-bar){display:none!important}
+body .shell-header-wrap.fullrev-activity #activity-week{display:none}
+body .shell-header-wrap.fullrev-activity #activity-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+body .shell-header-wrap.fullrev-activity #rounds{margin-top:14px}
+body .shell-header-wrap.fullrev-activity #activity-subtitle{font-size:var(--text-title,clamp(30px,4.5vw,38px));line-height:1.25;font-weight:700;color:inherit;margin:16px 0 4px}

@@ -1,11 +1,10 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {createAccountSession} from './fullrev-account-session.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {createDFReports} from './fullrev-df.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords} from './fullrev-progress.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
-import {validItemHealth} from './fullrev-item-health.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {createAccountSession} from './fullrev-account-session.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,validBatchPeople} from './fullrev-progress.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {validItemHealth} from './fullrev-item-health.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -40,17 +39,25 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   deadlineSchedule=setTimeout,deadlineCancel=clearTimeout}) {
   const project = checkConfig(config);
   let trialSuspended=false;
-  if(!['115-g9','115-df'].includes(course))throw fail('invalid-course');
+  if(course!=='115-g9')throw fail('invalid-course');
   const storageKey = 'ybs:fullrev:'+project+':'+course, signalKey = storageKey+':identity';
   const workStore=createWorkStore({shared,project,course,now});
   const progressWork=new Map(),aborters=new Set();
   let progressCache=createProgressCache({storage:shared,project,course});
   let progressActivities=null,binding=null,summaryIssue=null,legacyControlsFirst=false,legacyProgressBody=false,historyController=null;
+  let batchSupported=true,personSupported=true;
+  function acceptAuthorization(value,m){
+    active(m);
+    const a=value.authorization;
+    if(a!==undefined){
+      if(a?.uid!==m.uid||profile.provider!==undefined&&a.provider!==profile.provider||typeof a.owner!=='boolean')throw fail('subject-mismatch');
+    }
+  }
   const abortRequests=(keep=null)=>{readModel?.cancel?.();for(const c of aborters)if(c!==keep){c.abort();aborters.delete(c);}progressWork.clear();};
   function confirmBinding(m,classKey,subject,keep){
     const changed=binding&&(binding.classKey!==classKey||binding.subject&&subject&&binding.subject!==subject);
     if(changed){
-      abortRequests(keep);progressCache.purge();generation++;m.generation=generation;
+      restartRequired=null;abortRequests(keep);progressCache.purge();generation++;m.generation=generation;
       cancel(timer);timer=null;drafts={};view=null;snapshot=null;lastProgress=null;progressActivities=null;running.clear();gradingWork=Promise.resolve();save();
     }
     binding={classKey,subject:subject??(binding?.classKey===classKey?binding.subject:null)};
@@ -58,7 +65,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   let profile=null, generation=0, startVersion=0, firebaseSession, sessionOpening, drafts={}, readVersion=0, signal='', timer;
   let status='signed-out', snapshot=null, lastProgress=null, view=null, readingRetry=null, guestXP=[], guestIdentity=null;
-  let ticketTimer=null,expiredTicket=null;
+  let ticketTimer=null,expiredTicket=null,restartRequired=null;
   const timingOf=(d,state)=>({state,activity:d.activity,round:d.round,expiresAt:d.expiresAt});
   function ticketTiming(){const d=Object.values(drafts).find(d=>d.ticketMode&&Number.isFinite(workExpiresAt(d)));
     return d?timingOf(d,workExpiresAt(d)-now()>TICKET_WARNING_MS?'active':'warning'):expiredTicket;}
@@ -84,8 +91,8 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const d=Object.values(drafts).find(d=>d.pending?.op==='start'&&d.startRateLimited&&!d.blocked);
     return d?{activity:d.activity,round:d.round,retryAt:d.retryAt,automatic:!d.startRetryUsed}:null;
   };
-  const emit = next => { if(trialSuspended)return;status=profile&&expiredTicket?'restart-required':next; for (const f of listeners) f({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,
-    pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),uploadIssue:uploadIssue(),startRetry:startRetry(),snapshot,view,readingRetry,ticketTiming:ticketTiming()}); };
+  const emit = next => { if(trialSuspended)return;status=profile&&(expiredTicket||restartRequired)&&!['stale','binding-changed','context-changed','not-open'].includes(next)?'restart-required':next; for (const f of listeners) f({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,
+    pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),uploadIssue:uploadIssue(),startRetry:startRetry(),snapshot,view,readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming()}); };
   readModel?.subscribeRetry?.(value=>{readingRetry=profile?value:null;emit(status);});
   const savedSignal = () => {try{return shared?.getItem(signalKey)||'';}catch{return signal;}};
   signal=savedSignal();
@@ -97,7 +104,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       for(const k of keys){
         if(k?.startsWith(roundPrefix)){
           // 外框值可能是關卡數字或過期摘要；以 key 的完整 UID 清理所有活動。
-          const scope=k.slice(roundPrefix.length).match(/^(115-g9|115-df):([1-9]\d*):(.+)$/);
+          const scope=k.slice(roundPrefix.length).match(/^(115-g9):([1-9]\d*):(.+)$/);
           if(scope&&(scope[3]===uid||scope[3]===uid+':guest-completed'))storage.removeItem(k);
         }else if(k?.startsWith('ybs:fullrev:'+project+':')){
           try{if(JSON.parse(storage.getItem(k))?.uid===uid)storage.removeItem(k);}catch{}
@@ -107,7 +114,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     }}
   function storedUID(){try{const uid=JSON.parse(storage?.getItem(storageKey)||'null')?.uid;return typeof uid==='string'?uid:undefined;}catch{}}
   // 尚未還原身分的舊分頁也只清自己的 session 快照；明傳 null 仍保留其他分頁的目前身分。
-  function clear(uid=profile?.uid||storedUID(),{preserveShared=false}={}) {if(trialSuspended)return;abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;
+  function clear(uid=profile?.uid||storedUID(),{preserveShared=false}={}) {if(trialSuspended)return;abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;restartRequired=null;
     if(preserveShared)progressCache=createProgressCache({storage:shared,project,course});else progressCache.purge();
     progressActivities=null;binding=null;summaryIssue=null;purgeUID(uid);
     cancel(timer);timer=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();drafts={};guestXP=[];guestIdentity=null;snapshot=null;lastProgress=null;view=null;readingRetry=null;profile=null;
@@ -122,7 +129,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   const mark = () => {if(!profile)throw fail('login-required');const m={uid:profile.uid,generation};active(m);return m;};
   events?.addEventListener('storage',event=>{if(event.key===signalKey && savedSignal()!==signal){signal=savedSignal();loginSeq++;clear();}});
-  events?.addEventListener('pagehide',()=>{abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();guestIdentity=null;snapshot=null;lastProgress=null;view=null;emit('stale');});
+  events?.addEventListener('pagehide',()=>{for(const d of Object.values(drafts))d.needsVersionCheck=true;save();abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();guestIdentity=null;snapshot=null;lastProgress=null;view=null;emit('stale');});
   events?.addEventListener('focus',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('pageshow',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('online',()=>{if(profile)retry({automatic:true,online:true}).catch(()=>{});});
@@ -159,6 +166,18 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   async function assertOwner(m) {
     const c=await claims(m);
     if(c.firebase?.sign_in_provider!=='google.com'||c.email_verified!==true)throw fail('owner-required');
+    const classKey=c.ybsClassKeys?.[course]||snapshot?.classKey;
+    if(readModel?.controls&&classKey){
+      let value;
+      try{value=await readModel.controls({course,classKey,authorization:true});}
+      catch(error){if(!['read-option-unsupported','class-not-found'].includes(error.code))throw error;}
+      active(m);
+      if(value?.authorization!==undefined){
+        acceptAuthorization(value,m,classKey);
+        if(value.authorization.provider!=='google.com'||value.authorization.owner!==true)throw fail('owner-required');
+        return true;
+      }
+    }
     const db=firebaseSession.db;
     let teacher;
     try{teacher=await db.doc('ybsTeachers/'+m.uid).get({source:'server'});}
@@ -244,6 +263,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
           &&d.project===project&&d.course===course&&key===scopeKey(d.activity,d.round)&&int(d.activity,1)&&d.activity<=30
           &&int(d.round)&&d.round<=4&&(!d.pending||['start','answer','resume'].includes(d.pending.op)));
     for(const [,d] of entries)if(d.input&&(!Number.isFinite(d.input.savedAt)||now()-d.input.savedAt>=WORK_TTL||d.input.savedAt>now()))delete d.input;
+    for(const [,d] of entries)d.needsVersionCheck=true;
     const live=entries.filter(([,d])=>{if(workExpiresAt(d)<=now()){if(d.ticketMode)expiredTicket=timingOf(d,'expired');return false;}return true;});
     return live.length<=8?Object.fromEntries(live):{};
   }
@@ -305,9 +325,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(!map||typeof map!=='object'||Array.isArray(map)||!/^[\w-]{1,40}$/.test(map[course]||''))throw fail('binding-pending');
     return map[course];
   }
-  async function context(activity,round,outer) {
+  async function context(activity,round,outer,{fresh=false}={}) {
     const m=mark();if(profile.owner)throw fail('demonstration-only');
-    if(summaryIssue)throw fail(summaryIssue);
+    if(summaryIssue&&!fresh)throw fail(summaryIssue);
     if(profile.provider==='anonymous') {
       const controller=new AbortController();aborters.add(controller);let timeout;
       // cancelStart 放棄時一併中止訪客 context，釋放換關佇列。
@@ -346,12 +366,13 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
           bindingVersion:hints.bindingVersion,configVersion:hints.configVersions?.[activity],
           unitEpoch:hints.unitEpochs?.[unit],roundEpoch:hints.roundEpochs?.[`${activity}:${round}`],
           classUnitEpoch:hints.classUnitEpochs?.[unit],controlVersions:saved.controlVersions}:null;
-        return {classKey,value:activity!==9&&validContext(cached)?cached:await readModel.context({course,classKey,activity,round},{signal:controller.signal})};
+        return {classKey,value:!fresh&&activity!==9&&validContext(cached)?cached:await readModel.context({course,classKey,activity,round},{signal:controller.signal})};
       })(),
       new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(fail('identity-changed')),{once:true})),
       new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(fail('request-timeout'));controller.abort();},requestTimeoutMs);})]));
     }finally{clearTimeout(timeout);aborters.delete(controller);outer?.removeEventListener('abort',stop);}
     active(m);if(controller.signal.aborted)throw fail('identity-changed');
+    acceptAuthorization(value,m);
     if(!validContext(value)||value.schemaVersion!==1||value.sourceProject!==project||value.course!==course
       ||value.uid!==m.uid||value.classKey!==classKey||value.activity!==activity||value.round!==round
       ||activity===9&&(!(typeof value.contentVersion==='string'&&value.contentVersion.length>0)||!/^[a-f0-9]{64}$/.test(value.contentHash||'')
@@ -361,11 +382,38 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       ...epochKeys,'controlVersions',...(activity===9?['contentVersion','contentHash','graderVersion']:[])].map(k=>[k,clone(value[k])]));
   }
   function arm(d) {
-    cancel(timer); if(d.failures>=4||d.blocked||d.startRetryUsed||d.issue==='storage-quota'||d.issue?.startsWith('summary-'))return;
+    cancel(timer); if(d.failures>=4||d.blocked||d.autoRetryUsed||d.startRetryUsed||d.issue==='storage-quota'||d.issue?.startsWith('summary-'))return;
     const g=generation;timer=schedule(()=>{if(g===generation)retry({automatic:true}).catch(()=>{});},Math.max(0,d.retryAt-now()));
   }
+  function invalidateActivity(d,reason='version-changed',fresh=null){
+    // 只丟棄同活動尚未入帳的作答；其他活動草稿保留，正式成果留給 fresh progress 判定。
+    for(const [key,value] of Object.entries(drafts))if(value.activity===d.activity){value.blocked=true;delete drafts[key];}
+    cancel(timer);timer=null;view=null;snapshot=lastProgress=fresh;
+    if(!fresh){readVersion++;progressWork.clear();}progressCache.purge();
+    restartRequired={activity:d.activity,round:d.round,reason};save();emit('restart-required');
+  }
+  function reconcileDrafts(result,activities){
+    const hints=result.startContext;if(!hints)return;
+    for(const d of Object.values(drafts)){
+      const unit=activities?.find(a=>a.week===d.activity&&a.course===course)?.unit;
+      if(unit===undefined)continue;
+      const current={bindingVersion:hints.bindingVersion,configVersion:hints.configVersions?.[d.activity],
+        unitEpoch:hints.unitEpochs?.[unit],roundEpoch:hints.roundEpochs?.[scopeKey(d.activity,d.round)],classUnitEpoch:hints.classUnitEpochs?.[unit]};
+      if(epochKeys.every(k=>int(current[k],k==='bindingVersion'||k==='configVersion'?1:0))
+        &&epochKeys.some(k=>current[k]!==d.context[k]))invalidateActivity(d,'version-changed',result);
+    }
+  }
+  async function verifyDraft(d,m){
+    const c=await context(d.activity,d.round,undefined,{fresh:true});active(m);
+    if(drafts[scopeKey(d.activity,d.round)]!==d)throw fail('identity-changed');
+    if(!epochKeys.every(k=>c[k]===d.context[k])||!sameVersions(c.controlVersions,d.context.controlVersions)
+      ||['contentVersion','contentHash','graderVersion'].some(k=>c[k]!==d.context[k])){
+      invalidateActivity(d);throw fail('version-changed');
+    }
+    delete d.needsVersionCheck;save();
+  }
   async function send(d,m) {
-    if(!['115-g9','115-df'].includes(course))throw fail('grading-not-supported');
+    if(course!=='115-g9')throw fail('grading-not-supported');
     if(profile?.owner)throw fail('demonstration-only');
     const pending=d.pending;if(!pending)throw fail('nothing-pending');
     if(d.blocked)throw fail('restart-required');
@@ -373,6 +421,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     active(m);if(d.ticketMode&&workExpiresAt(d)<=now()){checkTicketDeadline();throw fail('ticket-expired');}delete d.issue;delete d.serverWait;emit('sending');
     let response;
     try {
+      if(d.needsVersionCheck)await verifyDraft(d,m);
       const body=JSON.stringify(pending.body);
       if(new TextEncoder().encode(body).length>(d.ticketMode?70000:8192))throw fail('answer-too-large');
       let data;
@@ -403,6 +452,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         if(response.status===401)throw fail('login-required');
         if(data?.error==='not_open'){
           delete drafts[scopeKey(d.activity,d.round)];save();emit('not-open');throw fail('not-open');
+        }
+        if(['ticket_stale','stale_start','stale_session','control_changed','version_changed'].includes(data?.error)){
+          invalidateActivity(d);throw fail(data.error.replaceAll('_','-'));
         }
         if(d.ticketMode&&ticketErrors.has(data?.error)){
           if(data.error==='ticket_expired')expiredTicket=timingOf(d,'expired');
@@ -446,7 +498,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(!value.question||d.input?.stamp!==questionStamp(value)||now()-d.input.savedAt>=WORK_TTL)delete d.input;
       d.expiresAt=value.expiresAt;d.stamp=value.question?questionStamp(value):null;
       d.pending=null;delete d.issue;summaryIssue=null;d.failures=0;d.retryAt=0;
-      delete d.startRateLimited;delete d.startRetryUsed;
+      delete d.startRateLimited;delete d.startRetryUsed;delete d.autoRetryUsed;delete d.needsVersionCheck;
       d.sid=value.sid||d.sid;d.nextSeq=value.nextSeq;d.slot=value.question?.slot;
       if(ticketValid(value)){d.ticketMode=true;d.ticket=value.ticket;}
       // A pre-existing legacy session keeps its original protocol after opt-in.
@@ -472,10 +524,13 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       active(m);
       if(error?.code==='login-required'){clear();throw error;}
       if(drafts[scopeKey(d.activity,d.round)]!==d)throw expiredTicket?.activity===d.activity&&expiredTicket.round===d.round?fail('ticket-expired'):error;
-      if(['invalid-answer','not-open','capacity-deferred'].includes(error.code))throw error;
+      if(error.code==='not-open'){
+        delete drafts[scopeKey(d.activity,d.round)];view=null;save();emit('not-open');throw error;
+      }
+      if(['invalid-answer','capacity-deferred'].includes(error.code))throw error;
       if(error.code?.startsWith('summary-')){save();emit('confirmation-pending');throw error;}
       if(d.blocked||error.code==='answer-too-large'){emit('restart-required');throw error;}
-      d.issue||='connection-failed';
+      d.needsVersionCheck=true;d.issue||='connection-failed';
       d.failures=(d.failures||0)+1;
       if(!d.retryAt||d.retryAt<=now())d.retryAt=now()+Math.min(60000,1000*2**Math.min(d.failures-1,6))+Math.floor(random()*500);
       save();emit('pending');arm(d);
@@ -497,9 +552,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const key=scopeKey(activity,round),version=startVersion,abandon=new AbortController();startAborts.add(abandon);
     return exclusive(key,async()=>{
       const m={...mark(),startVersion:version};active(m);if(profile.owner)throw fail('demonstration-only');
-      if(!['115-g9','115-df'].includes(course))throw fail('grading-not-supported');
+      if(course!=='115-g9')throw fail('grading-not-supported');
       if(!int(activity,1)||activity>30||!int(round)||round>4)throw fail('invalid-scope');
-      expiredTicket=null;
+      expiredTicket=null;restartRequired=null;
       if(drafts[key]&&!restart){
         const d=drafts[key];
         // Older versions could restore several drafts; selecting one abandons the others too.
@@ -536,7 +591,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       const body={course,classKey:d.context.classKey,...guestFields(d.context),activity,round,requestId:requestId(),sid:d.sid,seq:d.nextSeq,slot:d.slot,answer:clone(answer)};
       if(new TextEncoder().encode(JSON.stringify(body)).length>8192)throw fail('answer-too-large');
       if(d.ticketMode)body.ticket=d.ticket;
-      delete d.input;d.pending={op:'answer',body};save();return send(d,m);
+      // 活動 10 改道題保留確認過的第一路線；同題錯答／重播後可恢復第二步。
+      // 後續仍由 questionStamp、期限與換組檢查淘汰草稿，pending 期間不可編輯。
+      if(!(activity===10&&round===0&&view?.question?.type==='u401-v1'&&view.question.data?.mode==='u401-route'))delete d.input;
+      d.pending={op:'answer',body};save();return send(d,m);
     });
   }
   async function resume(activity,round,locked=false) {
@@ -555,8 +613,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(trialSuspended)return [];
     const m=mark(), output=[];
     for(const d of Object.values(drafts))if(d.pending&&!d.blocked&&d.retryAt>now()&&(!automatic||online)&&!serverWait(d))d.retryAt=0;
-    for(const [key,d] of Object.entries(drafts))if(d.pending&&!d.blocked&&d.retryAt<=now()&&(!automatic||!d.startRetryUsed&&!d.issue?.startsWith('summary-'))) {
-      if(automatic&&d.startRateLimited)d.startRetryUsed=true;
+    for(const [key,d] of Object.entries(drafts))if(d.pending&&!d.blocked&&d.retryAt<=now()&&(!automatic||!d.autoRetryUsed&&!d.startRetryUsed&&!d.issue?.startsWith('summary-'))) {
+      if(automatic){d.autoRetryUsed=true;if(d.startRateLimited)d.startRetryUsed=true;}else delete d.autoRetryUsed;
+      d.needsVersionCheck=true;
       const attempt=d.pending.op==='start'?{...m,startVersion}:m;
       const value=await exclusive(key,()=>drafts[key]===d?send(d,attempt):null);active(attempt);
       if(value)output.push(value);
@@ -592,16 +651,16 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     return {...xp.calculate(activities,guestXP.map(r=>({...r,course}))),state:'local',local:true,records:[]};
   }
   // 分頁前後重查控制版；完整空頁也是確認後的空集合，查詢失敗絕不回傳 []。
-  async function progress({activities,classKey,activity,teacher=false,signal}={}) {
+  async function progress({activities,classKey,activity,subject,teacher=false,signal}={}) {
     if(profile?.provider==='anonymous')throw fail('guest-pending');
     // A caller-owned query must not reuse an earlier, cancelled read of the same class.
-    if(signal)return readProgress({activities,classKey,activity,teacher,signal});
-    const key=JSON.stringify([profile?.uid,teacher,classKey,activity]);
+    if(signal)return readProgress({activities,classKey,activity,subject,teacher,signal});
+    const key=JSON.stringify([profile?.uid,teacher,classKey,activity,subject]);
     if(progressWork.has(key))return progressWork.get(key);
-    const work=readProgress({activities,classKey,activity,teacher});progressWork.set(key,work);
+    const work=readProgress({activities,classKey,activity,subject,teacher});progressWork.set(key,work);
     try{return await work;}finally{if(progressWork.get(key)===work)progressWork.delete(key);}
   }
-  async function readProgress({activities,classKey,activity,teacher,signal}) {
+  async function readProgress({activities,classKey,activity,subject:targetSubject,teacher,signal}) {
     const m=mark(), request=++readVersion;snapshot=null;emit('confirmation-pending');
     const controller=new AbortController();aborters.add(controller);
     const abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});
@@ -610,19 +669,31 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     try {
       current();
       if(!readModel?.page||!readModel?.controls)throw fail('read-model-pending');
-      if(teacher)await assertOwner(m);else classKey=await classHint(m);
+      if(teacher){if(!profile.owner)throw fail('owner-required');}else classKey=await classHint(m);
       current();
       if(!/^[\w-]{1,40}$/.test(classKey||''))throw fail('invalid-class');
       const input={course,classKey,...(activity===undefined?{}:{activity}),limit:100,signal:controller.signal};
+      let fallback;
+      if(teacher&&batchSupported){
+        if(targetSubject!==undefined&&!id(targetSubject))throw fail('invalid-scope');
+        const result=await batchProgress({...input,limit:targetSubject?1:30,...(targetSubject?{subject:targetSubject}:{})},m,current,activities);
+        if(result?.fallback)fallback=result;
+        else if(result){snapshot=result;emit('confirmed');return clone(result);}
+      }
       if(!teacher&&course==='115-g9'){
         confirmBinding(m,classKey,undefined,controller);
         return await incrementalProgress({input,m,request,activities,activity,controller});
       }
-      const before=await readModel.controls(input);current();
-      if(!versions(before))throw fail('control-unconfirmed');
+      // 新 Worker 可由第一頁確認控制版；摘要回退沿用已驗證的版號，
+      // summary-not-ready 沒有回傳版號時以 null 要求第一頁提供，省去重複 controls。
+      // 舊 Worker 的選項不支援路徑仍先查 controls。
+      let before=fallback?fallback.controlVersions:await readModel.controls(input);current();
+      if(before!==null&&!versions(before))throw fail('control-unconfirmed');
       const records=[],people=[],guestPages=new Map();let cursor=null,subject,provider,seen=new Set();
+      // V1 不支援 subject；Worker 會將此欄位解讀為 batch 查詢，不能直接沿用。
       for(let pageNumber=0;pageNumber<100;pageNumber++) {
         const page=await readModel.page({...input,cursor,controlVersions:before});current();
+        if(before===null){if(!versions(page.controlVersions))throw fail('control-unconfirmed');before=clone(page.controlVersions);}
         if(page.schemaVersion!==1||page.sourceProject!==project||page.course!==course||page.classKey!==classKey
           ||page.state!=='confirmed'||!sameVersions(page.controlVersions,before)||!Array.isArray(page.records)
           ||page.records.length>121||typeof page.complete!=='boolean')throw fail('page-unconfirmed');
@@ -653,22 +724,74 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     }catch(error){active(m);if(request===readVersion&&!controller.signal.aborted){snapshot=null;if(error.code?.startsWith('summary-')){lastProgress=null;summaryIssue=error.code;}emit('confirmation-pending');}throw error;}
     finally{aborters.delete(controller);signal?.removeEventListener('abort',abort);}
   }
+  async function batchProgress(input,m,current,activities){
+    for(let attempt=0;attempt<3;attempt++)try{
+      let cursor=null,controlVersions=null,envelope;const records=[],people=[],seen=new Set();
+      for(let n=0;n<100;n++){
+        let page;
+        try{page=await readModel.page({...input,batch:true,cursor,controlVersions});}
+        catch(error){
+          current();
+          if(n===0&&error.code==='read-option-unsupported'){batchSupported=false;return null;}
+          // 錯誤沒有控制版；新 Worker 的 V1 首頁可直接查核最新控制版。
+          if(error.code==='summary-not-ready')return {fallback:true,controlVersions:null};
+          // 舊版／未分片班級的不存在語意只能由 owner controls 探查確認。
+          if(n===0&&error.code==='controls-unconfirmed')await readModel.controls(input);
+          throw error;
+        }
+        current();
+        if(n===0&&page?.batchVersion===undefined&&page?.schemaVersion===1&&page.sourceProject===project
+          &&page.course===course&&page.classKey===input.classKey&&page.state==='confirmed'){
+          batchSupported=false;return null;
+        }
+        if(!validBatchPeople(page)||page.schemaVersion!==1||page.sourceProject!==project||page.course!==course
+          ||page.classKey!==input.classKey||page.state!=='confirmed'||!versions(page.controlVersions)
+          ||typeof page.complete!=='boolean'||!Array.isArray(page.records)||!Array.isArray(page.guestRecords)
+          ||page.records.length>121*page.people.length||page.guestRecords.length>121*page.people.length
+          ||page.guestRecords.some(r=>r.source!=='worker-guest-approved')
+          ||input.subject&&page.people.some(p=>p.subject!==input.subject))throw fail('page-unconfirmed');
+        acceptAuthorization(page,m,input.classKey);
+        if(controlVersions&&!sameVersions(controlVersions,page.controlVersions))throw fail('control-changed');
+        controlVersions=clone(page.controlVersions);
+        const own={...page,complete:true,records:[...page.records,...page.guestRecords]};
+        // 歷史核可匿名紀錄原可沒有快照，V1 也保留此語意，直接採用 batch。
+        // 正式摘要缺少 XP 時間才退回，沿用本頁已確認的控制版。
+        if(page.records.some(r=>r?.source==='worker-validated'&&r.validity?.state==='effective'&&r.xpPolicySnapshot?.openedAt===undefined))
+          return {fallback:true,controlVersions};
+        const valid=effectiveRecords(own,{project,course,activities});if(valid.state!=='confirmed')throw fail(valid.reason);
+        envelope=page;people.push(...clone(page.people));records.push(...clone(own.records));
+        if(page.complete){if(page.nextCursor!=null)throw fail('cursor-invalid');cursor=null;break;}
+        const next=page.nextCursor,key=JSON.stringify(next);
+        if(!next||!int(next.person)||next.person!==(cursor?.person||0)+page.people.length||next.offset!==0
+          ||!page.people.length||seen.has(key))throw fail('cursor-invalid');
+        seen.add(key);cursor=clone(next);
+      }
+      if(cursor)throw fail('page-capacity');
+      const result={...envelope,complete:true,nextCursor:null,records,people,guestRecords:records.filter(r=>r.source==='worker-guest-approved')};
+      const valid=effectiveRecords(result,{project,course,activities});if(valid.state!=='confirmed')throw fail(valid.reason);
+      return result;
+    }catch(error){current();if(error.code!=='control-changed'||attempt===2)throw error;}
+  }
   async function incrementalProgress({input,m,request,activities,activity,controller}){
     for(let attempt=0;attempt<3;attempt++)try{
       let before=legacyControlsFirst?await readModel.controls(input):null;active(m);
       if(before!==null&&!versions(before))throw fail('control-unconfirmed');
       const state=progressCache.begin({...profile,classKey:input.classKey},activity);
-      const records=[];let cursor=null,subject,protocol,startContext,guestVersion,guests,seen=new Set();
+      const records=[];let cursor=null,subject,protocol,startContext,guestVersion,guests,person,authorization,legacyBridgeEnabled,seen=new Set();
       for(let pageNumber=0;pageNumber<100;pageNumber++){
-        const load=()=>readModel.page({...input,cursor,controlVersions:before,...(!legacyProgressBody?{progressVersion:2,
+        const load=()=>readModel.page({...input,cursor,controlVersions:before,...(personSupported&&cursor===null?{person:true}:{}),...(!legacyProgressBody?{progressVersion:2,
           since:state.since,legacyVersion:state.legacy?.version??null}:{})});
+        const compatibleLoad=async()=>{try{return await load();}catch(error){
+          if(error.code!=='read-option-unsupported'||!personSupported||cursor!==null)throw error;
+          personSupported=false;return load();
+        }};
         let page;
-        try{page=await load();}catch(error){
+        try{page=await compatibleLoad();}catch(error){
           // Only explicit old-protocol rejection can select the compatibility path.
           if(cursor!==null||before!==null||!['control-changed','progress-unsupported'].includes(error.code))throw error;
           legacyControlsFirst=true;legacyProgressBody=error.code==='progress-unsupported';
           before=await readModel.controls(input);active(m);if(!versions(before))throw fail('control-unconfirmed');
-          page=await load();
+          page=await compatibleLoad();
         }active(m);
         if(request!==readVersion)throw fail('read-superseded');
         if(before===null){if(!versions(page.controlVersions))throw fail('control-unconfirmed');before=clone(page.controlVersions);}
@@ -678,6 +801,11 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
           ||page.records.length>121||typeof page.complete!=='boolean')throw fail('page-unconfirmed');
         if(!id(page.subject)||subject&&subject!==page.subject)throw fail('subject-mismatch');
         subject=page.subject;
+        acceptAuthorization(page,m,input.classKey);
+        if(page.authorization!==undefined)authorization=clone(page.authorization);
+        if(page.legacyBridgeEnabled!==undefined)legacyBridgeEnabled=page.legacyBridgeEnabled;
+        // 只有首頁要求確認名冊；續頁仍可能帶未確認的 memberPerson。
+        if(cursor===null&&Object.hasOwn(page,'person'))person=clone(page.person);
         confirmBinding(m,input.classKey,subject,controller);
         const v2=page.progressVersion===2;
         if(protocol!==undefined&&protocol!==v2)throw fail('control-changed');protocol=v2;
@@ -705,11 +833,13 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(request!==readVersion)throw fail('read-superseded');
       if(!sameVersions(before,after))throw fail('control-changed');
       const envelope={schemaVersion:1,sourceProject:project,course,classKey:input.classKey,subject,provider:profile.provider,
-        state:'confirmed',complete:true,controlVersions:after,people:[],...(startContext?{startContext}:{}),...(activity===undefined?{}:{activity})};
+        state:'confirmed',complete:true,controlVersions:after,people:[],...(startContext?{startContext}:{}),...(activity===undefined?{}:{activity}),
+        ...(person===undefined?{}:{person}),...(authorization?{authorization}:{}),...(legacyBridgeEnabled===undefined?{}:{legacyBridgeEnabled})};
       const next=protocol?progressCache.finish(state,envelope):{result:{...envelope,...(guests?{guestRecords:guests,guestVersion}:{}),records:[...records,...(guests||[])]}};
       const validity=effectiveRecords(next.result,{project,course,subject,activities});
       if(validity.state!=='confirmed')throw fail(validity.reason);
       if(protocol)progressCache.commit(state,next.cached,envelope);else progressCache.purge();
+      reconcileDrafts(next.result,activities);
       summaryIssue=null;progressActivities=activities;lastProgress=snapshot=next.result;emit('confirmed');return clone(snapshot);
     }catch(error){
       active(m);if(error.code!=='control-changed'||attempt===2||request!==readVersion)throw error;
@@ -720,7 +850,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(profile.provider==='anonymous')return {historyOnly:true,next:null,local:true,records:kind==='formal'&&!after
       ?guestXP.map(r=>({activity:r.activity,round:r.round,completedAt:new Date(r.at).toISOString(),validity:{state:'pending'}})):[]};
     if(!readModel?.history||!['formal','legacy'].includes(kind))throw fail('history-unconfirmed');
-    if(profile.owner)await assertOwner(m);else{
+    if(!profile.owner){
       classKey=await classHint(m);subject=snapshot?.subject;
       if(snapshot?.classKey!==classKey)throw fail('history-unconfirmed');
     }
@@ -732,6 +862,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(page?.historyOnly!==true||page.sourceProject!==project||page.course!==course||page.classKey!==classKey
         ||!versions(page.controlVersions)||!Array.isArray(page.records)||page.records.length>50
         ||page.records.some(r=>r.subject!==subject)||page.next!==null&&(!id(page.next)||page.next===after))throw fail('history-unconfirmed');
+      acceptAuthorization(page,m);
       return clone(page);
     }finally{aborters.delete(controller);if(historyController===controller)historyController=null;}
   }
@@ -798,27 +929,6 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     return d&&!d.pending&&d.input?.stamp===d.stamp&&view?.question&&view.activity===activity&&view.round===round&&questionStamp(view)===d.stamp&&now()-d.input.savedAt<WORK_TTL&&Date.parse(d.expiresAt)>now()?clone(d.input.value):undefined;
   }
   function savedRound(activity){return Object.values(drafts).find(d=>d.activity===activity)?.round;}
-  const reports=createDFReports({course,getSession,mark,active,claims,context,fail});
-  async function submitManual(round){
-    if(course!=='115-df'||!int(round)||round>2)throw fail('invalid-scope');
-    const v=await start(1,round);
-    return v.completed||v.awaitingTeacher?v:answer(1,round,{session:round+1});
-  }
-  async function dfContent(){
-    const m=mark();if(course!=='115-df'||!readModel?.dfContent)throw fail('read-model-pending');
-    if(profile.owner){
-      await assertOwner(m);if(!readModel.dfPreview)throw fail('read-model-pending');
-      const value=await readModel.dfPreview();active(m);
-      if(value?.schemaVersion!==1||value.sourceProject!==project||value.uid!==m.uid||value.course!==course||!int(value.gateVersion,1)
-       ||!value.scripts||!['pub','enc-b2','enc-rv'].every(k=>typeof value.scripts[k]==='string'))throw fail('context-unconfirmed');
-      return clone(value.scripts);
-    }
-    const c=await context(1,0),value=await readModel.dfContent(c);active(m);
-    if(!value||value.schemaVersion!==1||value.sourceProject!==project||value.uid!==m.uid||value.course!==course
-      ||!sameVersions(value.controlVersions,c.controlVersions)||!value.scripts
-      ||!['pub','enc-b2','enc-rv'].every(k=>typeof value.scripts[k]==='string'))throw fail('context-unconfirmed');
-    return clone(value.scripts);
-  }
   function suspendForTrial(){
     // Terminal for this page; returning to login reloads the page. Invalidate
     // late restore/answer work without signing out, broadcasting or touching storage.
@@ -826,10 +936,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     abortRequests();cancel(timer);deadlineCancel(ticketTimer);timer=null;ticketTimer=null;
     profile=null;drafts={};view=null;snapshot=null;guestIdentity=null;guestXP=[];running.clear();
   }
-  return Object.freeze({project,course,workerOrigin:config.workerOrigin,suspendForTrial,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,whoami:reports.whoami,submitReport:reports.submitReport,submitManual,dfContent,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
+  return Object.freeze({project,course,workerOrigin:config.workerOrigin,suspendForTrial,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
-    state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,snapshot:clone(snapshot),readingRetry,ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});
+    state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,snapshot:clone(snapshot),readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});
 }
 
 export async function createBrowserClient(config) {

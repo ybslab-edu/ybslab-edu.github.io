@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {indices} from './fullrev-answer-ui.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 // 通用排卡與演出播放器；只顯示授權題面及 Worker 回傳的本次執行，不在前端判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderPerformance(host,d,api){
@@ -10,7 +10,7 @@ export function renderPerformance(host,d,api){
   const memory=(label,rows)=>{const e=node('section');e.append(node('h3',label));for(const [key,value] of rows){const row=node('p',`${key}：${value===''?'空格':value}`);row.className='memory-row';e.append(row);}return e;};
   if(d.cells)initial.append(memory('點單牆（RAM）',d.cells.map(([k,v])=>[`${k} ${Object.fromEntries(d.labels)[k]}`,v])));
   else{if(d.task)box.append(node('p',d.task.replaceAll('小安','你')));initial.append(memory(`RAM：${d.machine.cap} 格，${d.machine.power?'開機中':'關機'}`,d.ram||[['空格','']]));initial.append(memory('儲存空間',d.disk));}
-  box.append(node('p','點卡片放入順序格；點已放入的卡片可拿回，▲／▼ 可移動位置。'));
+  box.append(node('p','點卡片放入下一個空格（也可先點空格指定位置），點已放入的卡片可拿回，▲／▼ 可移動位置。'));
   let powerOff=false,values=Array(d.slotCount).fill(null),selected=null,timer=null,steps=[],position=0;
   if(Array.isArray(api.carry)&&api.carry.length===values.length&&api.carry.every(k=>Number.isInteger(k)&&k>=0&&k<d.cards.length))values=[...api.carry];
   const stop=()=>{clearTimeout(timer);timer=null;};

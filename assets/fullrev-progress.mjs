@@ -1,4 +1,4 @@
-import {preferCredit} from './fullrev-credit.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {preferCredit} from './fullrev-credit.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 // PR3 不開放 list；本模組只消費受控服務已核對的最小投影，不讀私有 gate。
 export const fail = code => Object.assign(new Error(code), {code});
 export const int = (n, min = 0) => Number.isSafeInteger(n) && n >= min && n <= 1e9;
@@ -13,6 +13,20 @@ export function versions(value) {
 export const sameVersions = (a,b) => versions(a) && versions(b)
   && a.gateVersion === b.gateVersion && a.classGateVersion === b.classGateVersion;
 
+// 摘要是 owner 專用最小投影；不補造 packed summary 沒有的歷史帳號欄位。
+export function validBatchPeople(snapshot){
+ if(snapshot.batchVersion!==1||snapshot.authorization?.owner!==true||!id(snapshot.authorization.uid)
+   ||snapshot.authorization.provider!=='google.com'||!Array.isArray(snapshot.people)||snapshot.people.length>30)return false;
+ const subjects=new Set(),seats=new Set();
+ for(const p of snapshot.people){
+  const seat=JSON.stringify([p.cls,p.seat]);
+  if(!id(p.subject)||subjects.has(p.subject)||seats.has(seat)||!int(p.cls,100)||p.cls>999||!int(p.seat,1)||p.seat>60
+   ||p.studentId!==null&&!id(p.studentId)||!['google.com','password','anonymous'].includes(p.provider))return false;
+  subjects.add(p.subject);seats.add(seat);
+ }
+ return true;
+}
+
 // 未知控制資料不能變成空集合／0 分；先過濾再去重，避免舊 epoch 佔住新完成。
 export function effectiveRecords(snapshot, {project,course,subject,activities}) {
   const unknown = reason => ({state:'unknown',reason,records:[],exclusions:[]});
@@ -20,8 +34,17 @@ export function effectiveRecords(snapshot, {project,course,subject,activities}) 
       || snapshot.state !== 'confirmed' || snapshot.complete !== true || !versions(snapshot.controlVersions)
       || !Array.isArray(snapshot.records)) return unknown('control-unconfirmed');
   const selected = new Map(), validatedIds = new Map(), exclusions = [];
+  const batch=snapshot.batchVersion===1;
+  if(snapshot.batchVersion!==undefined&&!batch||batch&&!validBatchPeople(snapshot))return unknown('batch-invalid');
+  const batchCounts=new Map(),batchKeys=new Set(),people=new Set(snapshot.people?.map(p=>p.subject));
   for (const r of snapshot.records) {
     if (!r || !id(r.subject) || subject && r.subject !== subject) return unknown('subject-mismatch');
+    if(batch){
+      const kind=r.source==='worker-guest-approved'?'guest':'formal',key=JSON.stringify([kind,r.subject,r.activity,r.round]),countKey=kind+':'+r.subject;
+      const count=(batchCounts.get(countKey)||0)+1;
+      if(!people.has(r.subject)||batchKeys.has(key)||count>121||!sameVersions(r.validity?.controlVersions,snapshot.controlVersions))return unknown('batch-invalid');
+      batchKeys.add(key);batchCounts.set(countKey,count);
+    }
     if (r.validity?.state === 'excluded') { exclusions.push({resultId:r.resultId,reason:r.validity.reason}); continue; }
     if (r.validity?.state !== 'effective' || !sameVersions(r.validity.controlVersions,snapshot.controlVersions)) return unknown('validity-unconfirmed');
     const a = activities.find(a => a.course === course && a.week === r.activity);
@@ -36,15 +59,15 @@ export function effectiveRecords(snapshot, {project,course,subject,activities}) 
     } else if (r.source==='worker-guest-approved') {
       if(!id(r.approvalId)||!a||!int(r.round)||r.round>=a.rounds.length||!Number.isFinite(time(r.completedAt))
         || Object.hasOwn(r,'xpPolicySnapshot') && (!r.xpPolicySnapshot || !Number.isFinite(time(r.xpPolicySnapshot.openedAt))
-          || !id(r.xpPolicySnapshot.classKey) || !['configVersion','gateVersion','classGateVersion'].every(k=>int(r.xpPolicySnapshot[k],1))))return unknown('guest-invalid');
-    } else if (r.schemaVersion !== 1 || r.source !== 'worker-validated' || !id(r.resultId) || !id(r.uid)
-        || !['google.com','password','anonymous'].includes(r.provider) || !id(r.sid) || !id(r.classKeyAtPass)
-        || !int(r.bindingVersion,1) || !a
+          || !batch&&(!id(r.xpPolicySnapshot.classKey) || !['configVersion','gateVersion','classGateVersion'].every(k=>int(r.xpPolicySnapshot[k],1)))) )return unknown('guest-invalid');
+    } else if (r.schemaVersion !== 1 || r.source !== 'worker-validated' || !id(r.resultId)
+        || !batch&&(!id(r.uid)||!id(r.sid)||!id(r.classKeyAtPass)||!int(r.bindingVersion,1))
+        || !(batch&&r.provider===undefined)&&!['google.com','password','anonymous'].includes(r.provider) || !a
         || !int(r.round) || r.round >= a.rounds.length || r.unit !== a.unit
         || !int(r.configVersion,1) || !int(r.unitEpoch) || !int(r.roundEpoch)
         || typeof r.contentVersion !== 'string' || !/^[^/]{1,64}$/.test(r.contentVersion)
         || !/^[a-f0-9]{64}$/.test(r.contentHash) || !id(r.graderVersion)
-        || !Number.isFinite(time(r.completedAt))) return unknown('result-invalid');
+        || !Number.isFinite(time(r.completedAt)) || batch&&!Number.isFinite(time(r.xpPolicySnapshot?.openedAt))) return unknown('result-invalid');
     const key = JSON.stringify([r.subject,r.activity,r.round]);
     if (r.source==='worker-validated') {
       if (validatedIds.has(key) && validatedIds.get(key) !== r.resultId) return unknown('completion-collision');

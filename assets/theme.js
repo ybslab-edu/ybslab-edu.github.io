@@ -5,18 +5,20 @@
   function read() {
     try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
   }
-  function apply(theme) {
+  function apply(theme, notify) {
+    var changed = root.getAttribute('data-theme') !== theme;
     root.setAttribute('data-theme', theme);
     root.style.colorScheme = theme;
     var group = document.getElementById('ybs-theme-toggle');
     if (group) group.querySelectorAll('button').forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.theme === theme));
     });
+    if (notify && changed) document.dispatchEvent(new CustomEvent('ybs-theme-change', { detail: { theme: theme } }));
   }
   function set(theme) {
     theme = theme === 'dark' ? 'dark' : 'light';
     try { localStorage.setItem(KEY, theme); } catch (e) { /* 無法儲存時本頁仍切換 */ }
-    apply(theme);
+    apply(theme, true);
   }
   function mount(host) {
     if (!document.body || root.hasAttribute('data-theme-toggle-off')) return;
@@ -51,7 +53,11 @@
         icon.className = 'theme-icon';
         icon.setAttribute('aria-hidden', 'true');
         icon.textContent = item[1];
-        button.append(icon, document.createTextNode(item[2]));
+        var label = document.createElement('span');
+        label.className = 'theme-label';
+        label.textContent = item[2];
+        button.title = item[2];
+        button.append(icon, label);
         button.addEventListener('click', function () { set(item[0]); });
         group.append(button);
       });
@@ -68,6 +74,6 @@
   else mount();
   window.addEventListener('pageshow', function () { mount(); });
   window.addEventListener('storage', function (event) {
-    if (event.key === KEY || event.key === null) apply(read());
+    if (event.key === KEY || event.key === null) apply(read(), true);
   });
 })();

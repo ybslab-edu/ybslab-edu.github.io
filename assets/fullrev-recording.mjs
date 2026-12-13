@@ -1,4 +1,4 @@
-import {inputState} from './fullrev-answer-ui.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {inputState} from './fullrev-answer-ui.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
 // 通用取樣／量化示意；只顯示目前選擇的觀察，不判題、不產生完成。
 const SR=[8,16,32,64], QL=[4,8,16,32], RES=[16,32,64,128], COLORS=[4,16,64], FPS=[4,8,12,24,30];
 const QUALITY=[{name:'基本',rate:100},{name:'清晰',rate:250},{name:'精細',rate:400}];
@@ -57,6 +57,9 @@ export function renderRecording(question,host,api){
     const r=select('sample-rate','取樣頻率',SR,v=>'每秒 '+v+' 次'),q=select('sample-level','量化階數',QL,v=>'分成 '+v+' 階');
     get=()=>({rate:+r.value,levels:+q.value});
     update=()=>{drawWave(c,d,+r.value,+q.value);if(r.value&&q.value){seen.add(r.value+':'+q.value);const m=soundMetrics(d,+r.value,+q.value);stat.textContent='接近度 '+m.score.toFixed(1)+'%｜資料量 '+bytesText(m.bytes)+'｜已比較 '+seen.size+' 種';}};update();
+    const redraw=()=>drawWave(c,d,+r.value,+q.value);
+    document.addEventListener?.('ybs-theme-change',redraw);
+    dispose=()=>document.removeEventListener?.('ybs-theme-change',redraw);
   }else if(d.mode==='recording-image'){
     const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px';host.append(grid);
     const boxes=['原圖','數位化後'].map(label=>{const box=document.createElement('section'),title=document.createElement('p');title.textContent=label;box.append(title);grid.append(box);return box;});
@@ -71,13 +74,13 @@ export function renderRecording(question,host,api){
     const tick=t=>{if(!alive||!c.isConnected)return;if(start===null)start=t;const fps=+f.value,frame=Math.floor((t-start)/1000*fps);if(fps&&frame!==last){last=frame;movieFrame(c,frame/fps/2);}frameId=requestAnimationFrame(tick);};movieFrame(c,0);frameId=requestAnimationFrame(tick);dispose=()=>{alive=false;cancelAnimationFrame(frameId);};
     update=()=>{if(f.value)seen.add(f.value);stat.textContent=(f.value||'—')+' fps｜已比較 '+seen.size+' 種';};
   }
-  host.append(stat);const notice=document.createElement('p');notice.textContent='請實際比較至少兩種設定。';host.append(notice);
+  host.append(stat);let comparison=stat;if(!api.shell){const notice=document.createElement('p');notice.textContent='請實際比較至少兩種設定。';host.append(notice);comparison=notice;}
   const format=document.createElement('p');format.setAttribute('aria-live','polite');host.append(format);
   for(const e of controls)e.onchange=e.oninput=()=>{update();
     format.textContent=numbers.some(e=>e.value!==''&&integer(e.value)===null)?'請輸入 0～100000 的整數，不含小數點；已填內容會保留，可直接修改。':'';
     api.changed();};
   const state=inputState(controls,(e)=>!e.value.trim()?e.tagName==='SELECT'?'請選一項':'請填數字':numbers.includes(e)&&integer(e.value)===null?'請填 0～100000 的整數':'');
-  return {...state,fields:()=>[...state.fields(),{target:notice,reason:seen.size<2?'請比較至少兩種不同設定':''}],
+  return {...state,fields:()=>[...state.fields(),{target:comparison,reason:seen.size<2?'請比較至少兩種不同設定':''}],
     draft:()=>({values:state.draft(),seen:[...seen]}),restoreDraft(v){if(!v||!Array.isArray(v.seen)||v.seen.length>100||v.seen.some(s=>typeof s!=='string'||!/^\d+(?::\d+)?$/.test(s)))return false;if(!state.restoreDraft(v.values))return false;seen.clear();v.seen.forEach(s=>seen.add(s));update();return true;},get,ready:()=>controls.every(e=>e.value!=='')&&numbers.every(e=>integer(e.value)!==null)&&seen.size>=2,dispose,
     readyReason:()=>{const missing=controls.filter(e=>!e.value.trim()).length;
       return missing?`還有 ${missing} 格沒填或沒選。`:numbers.some(e=>integer(e.value)===null)?'請填 0～100000 的整數，不含小數點。':seen.size<2?'請先比較至少兩種不同設定。':'';}};

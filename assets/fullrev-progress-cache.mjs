@@ -1,4 +1,23 @@
-import {fail,sameVersions} from './fullrev-progress.mjs?v=a05fb8701a632a11d0b313fd5c8aa2b2c66fe7e44bb7419ebfac8669843bb2b7';
+import {fail,sameVersions} from './fullrev-progress.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+
+// 只協調自動刷新時間，不共用身分、成績或授權。首次載入及手動讀取仍取 fresh 投影。
+export function createGrowthRefresh({storage=globalThis.localStorage,locks=globalThis.navigator?.locks,now=Date.now,interval=60000}={}){
+ const memory=new Map();let work=null;
+ return async function refresh(key,read,{force=false,invalidate=false}={}){
+  if(work?.key===key&&!invalidate)return work.promise;
+  const run=async()=>{
+   let at=memory.get(key);
+   try{const saved=storage?.getItem(key);if(saved!==null&&saved!==undefined)at=Math.max(at??0,Number(saved));}catch{}
+   if(!force&&!invalidate&&Number.isFinite(at)&&now()>=at&&now()-at<interval)return false;
+   const stamp=now();memory.set(key,stamp);try{storage?.setItem(key,String(stamp));}catch{}
+   await read();return true;
+  };
+  // 版本失效不可沿用舊讀取，也不能等舊分頁釋放鎖；新讀取仍更新冷卻時間。
+  const promise=locks?.request&&!invalidate?locks.request(key,run):Promise.resolve().then(run);
+  const pending={key,promise};work=pending;
+  try{return await promise;}finally{if(work===pending)work=null;}
+ };
+}
 
 const copy=value=>JSON.parse(JSON.stringify(value));
 export const roundKey=r=>`a${r.activity}_r${r.round}`;

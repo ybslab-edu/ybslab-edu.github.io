@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {renderRecording} from './fullrev-recording.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {renderRecording} from './fullrev-recording.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {renderPerformance} from './fullrev-performance.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {renderPhotos} from './fullrev-photos.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {renderPerformance} from './fullrev-performance.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,7 +63,7 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {renderU401} from './fullrev-u401.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {renderU401} from './fullrev-u401.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -210,7 +210,7 @@ function network(host,d) {
     if(cut)el('text',{x:(x1+x2)/2,y:(y1+y2)/2,fill:'#a40000'}).textContent='✕';
   }
   for(const [name,x,y] of d.nodes){el('circle',{cx:x,cy:y,r:6,fill:'#333'});el('text',{x,y:y>280?y-10:y+20,'text-anchor':'middle','font-size':14}).textContent=name;}
-  host.append(svg);section(host,'線路',d.edges.map(([a,b,t])=>`${a} ↔ ${b}（${types[t]}${d.cut.includes(key(a,b))?'，斷了':''}）`).join('；'));
+  host.append(svg);section(host,'線路',d.edges.map(([a,b,t])=>`${a} ↔ ${b}（${types[t]}${d.cut.includes(key(a,b))?'，斷了':''}）`).join('；'));return svg;
 }
 // 與舊活動相同的教學用訊號模擬；只從授權題面的牆與候選位置計算可觀察數值。
 function signals(walls,ap) {
@@ -294,7 +294,7 @@ function chipJourney(host,d,changed) {
     places.forEach((p,k)=>{if(!k||p===places[k-1])return;const [x,y]=xy[places[k-1]],[tx,ty]=xy[p];el('path',{d:`M${x} ${y} Q${(x+tx)/2} ${Math.min(y,ty)-40} ${tx} ${ty}`,fill:'none',stroke:'#2171b5','stroke-width':3,'stroke-dasharray':'6 5'});});
     for(const [name,[x,y]] of Object.entries(xy)){el('circle',{cx:x,cy:y,r:places.includes(name)?9:5,fill:places.includes(name)?'#2171b5':'#aaa'});el('text',{x,y:y+30,'text-anchor':'middle','font-size':18},name);}
     places.forEach((p,k)=>{const [x,y]=xy[p],offset=places.slice(0,k).filter(v=>v===p).length;el('text',{x:x+14+offset*18,y:y-12,'font-size':18},k+1);});preview.append(svg);
-  }draw();return h;
+  }draw();return {...h,restoreDraft(value){if(!h.restoreDraft(value))return false;draw();return true;}};
 }
 function platformQuestion(host,d,changed) {
   const single=()=>{const h=picks(host,['請選一個'],()=>d.options,changed);return {...h,get:()=>h.get()[0]};};
@@ -393,7 +393,7 @@ function renderQuestionControls(q,host,api) {
   if(q.type==='u401-v1'){
     const handle=renderU401(q,host,api);
     // 第 2～4 關提示交由 C1 維護；只精簡第 1 關重複的路線任務。
-    if(api.shell&&d.mode==='u401-route')host.querySelector('.u401-intro .u401-note').textContent='選過的站再點一下可退回該站；橘線與數字只標示選擇，橘色虛線表示跳站，連線示意不代表實際地理路線。';
+    if(api.shell&&d.mode==='u401-route')host.querySelector('.u401-intro .u401-note').textContent='選過的站再點一下可退回該站；橘色虛線表示跳站。';
     return handle;
   }
   if(q.type==='finite-bank-v1'&&d.mode===SHEET_MODE)return renderVolunteerSheet(host,d,api);
@@ -411,8 +411,11 @@ function renderQuestionControls(q,host,api) {
     const ai=aiQuestion(host,d,api.changed);if(ai)return ai;
     if(d.mode.startsWith('ascii-'))return ascii(host,d,api.changed);
     if(d.mode==='route'){
-      network(host,d);let path=[d.from];const text=node('p'),buttons=node('div');host.append(text,buttons);
-      const draw=()=>{buttons.dataset.routeLength=path.length;text.textContent='走法：'+path.join(' → ');buttons.replaceChildren();
+      const map=network(host,d);let path=[d.from];const text=node('p'),buttons=node('div');host.append(text,buttons);
+      const draw=()=>{
+        const edgeKey=(a,b)=>[a,b].sort().join('|'),chosen=new Set(path.slice(1).map((n,k)=>edgeKey(path[k],n)));
+        map.querySelectorAll('line').forEach((line,k)=>{const [a,b]=d.edges[k],selected=chosen.has(edgeKey(a,b));line.setAttribute('stroke',d.cut.includes(edgeKey(a,b))?'#a40000':selected?'#e68b3f':'#555');line.setAttribute('stroke-width',selected?'5':'2');});
+        buttons.dataset.routeLength=path.length;text.textContent='走法：'+path.join(' → ');buttons.replaceChildren();
         for(const [name] of d.nodes){const b=node('button',name);b.type='button';b.className='pk';b.dataset.routeNode=name;b.onclick=()=>{if(name===path.at(-1)&&path.length>1)path.pop();else if(!path.includes(name))path.push(name);draw();api.changed();};buttons.append(b);}
         const back=node('button','退一步');back.type='button';back.onclick=()=>{if(path.length>1)path.pop();draw();api.changed();};buttons.append(back);
       };draw();return {get:()=>[...path],draft:()=>path.slice(1),restoreDraft(v){if(!Array.isArray(v)||v.length>d.nodes.length||v.some(n=>!d.nodes.some(([name])=>name===n))||new Set([d.from,...v]).size!==v.length+1)return false;path=[d.from,...v];draw();return true;},fields:()=>[{target:buttons,reason:path.length>1?'':'請選下一站'}],ready:()=>path.length>1,readyReason:()=>path.length>1?'':'請先選下一站，排出傳送路線。'};
@@ -577,10 +580,10 @@ export const ROUND_COPY=Object.freeze({
     "你依素材用途選擇保存格式與壓縮方式，保住必要內容。"
   ],
   "10": [
-    "你依本組起點與終點，排出沿可用線路抵達的路線。",
-    "你按主要強調的作用，將五張情境卡分入三種概念框。",
-    "你依影片的材料與用途線索，替三列傳輸通道工單配卡。",
-    "你先依影片配好三台設備與工作，下一組再做除錯與擴充診斷。"
+    "你從起點沿沒有叉號的連線，依序點相鄰的站到終點，不要重複經過同一站。按「確認路線」後，再避開新增斷線改道。",
+    "你讀五張情境卡，把每張卡放進最符合句子重點的「網路」「網際網路」或「全球資訊網」框。",
+    "你讀右側三張工單的材料與用途說明，替每張工單選一張符合的媒介卡，放進旁邊的框。",
+    "你先配好三台設備的連接順序與工作。下一組要找出換機後少掉的兩項工作，再替另一台接孔不足的分享器選出加接設備與工作。"
   ],
   "11": [
     "你依封包編號，將打亂的封包排回原本訊息。",

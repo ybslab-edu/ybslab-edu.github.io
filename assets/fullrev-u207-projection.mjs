@@ -1,14 +1,15 @@
-import {createBrowserClient} from './fullrev-client.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {createBrowserClient} from './fullrev-client.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
+import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
 export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
  host.classList.add('u207-v4','v4-projection');
  let data=null,busy=false,revision=0,broadcast=false,page=0;
  const lesson=select('投影班級',Object.entries(LESSONS).map(([cls,id])=>({value:id,label:cls+' 班'})));lesson.field.value=LESSONS[922];
- const status=node('p');status.setAttribute('role','status');const board=node('div');board.className='v4-board';
+ const status=node('p','載入中…');status.setAttribute('role','status');const board=node('div');board.className='v4-board';
  api||=createV4Api({workerOrigin,getIdentity:()=>client.state().profile,getToken:async()=>{
   const session=await client.session();return session.auth.currentUser?.getIdToken();}});
  async function refresh(body){
@@ -65,21 +66,26 @@ export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
  }
  const login=button('教師登入／重新驗證',()=>client.login('owner').catch(e=>status.textContent=v4Message(e))),logout=button('登出',()=>client.logout().catch(e=>status.textContent=v4Message(e)));
  const note=node('p','移組會清除兩組的團體成果。');
- const mode=button('開啟廣播模式',()=>{broadcast=!broadcast;mode.textContent=broadcast?'關閉廣播模式':'開啟廣播模式';mode.setAttribute('aria-pressed',String(broadcast));host.classList.toggle('v4-broadcast',broadcast);for(const el of [note,login,logout])el.hidden=broadcast;draw();});mode.setAttribute('aria-pressed','false');
- host.append(node('h1','問卷成果展・六組投影'),note,login,logout,lesson.wrap,button('更新',()=>refresh()),mode,status,board);
+ const mode=button('開啟廣播模式',()=>{broadcast=!broadcast;mode.textContent=broadcast?'關閉廣播模式':'開啟廣播模式';mode.setAttribute('aria-pressed',String(broadcast));host.classList.toggle('v4-broadcast',broadcast);note.hidden=broadcast;login.hidden=broadcast||!!client.state().profile?.owner;logout.hidden=broadcast||!client.state().profile?.owner;draw();});mode.setAttribute('aria-pressed','false');
+ const controls=node('section');controls.className='v4-projection-controls';controls.hidden=true;controls.append(note,login,logout,lesson.wrap,button('更新',()=>refresh()),mode,board);
+ host.append(node('h1','問卷成果展・六組投影'),status,controls);
  lesson.field.onchange=()=>{revision++;data=null;board.replaceChildren();status.textContent='請按更新讀取這一班。';};
  const onKey=e=>{if(!broadcast||!data||e.target?.closest?.('input,select,textarea'))return;
   if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();go(page+1);}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(page-1);}};
  host.ownerDocument?.addEventListener?.('keydown',onKey);
- let signedIn=false;
- const unsubscribe=client.subscribe(state=>{if(!state.profile?.owner){signedIn=false;revision++;data=null;board.replaceChildren();status.textContent='請以課程擁有者教師身分登入。';}
-  else if(!signedIn){signedIn=true;if(!data)status.textContent='已登入教師帳號，請按更新。';}});
+ let signedIn=false,restoring=true,restoreError;
+ const renderIdentity=state=>{login.hidden=!!state.profile?.owner;logout.hidden=!state.profile?.owner;controls.hidden=false;if(!state.profile?.owner){signedIn=false;revision++;data=null;board.replaceChildren();status.textContent='請以課程擁有者教師身分登入。';}
+  else if(!signedIn){signedIn=true;if(!data)status.textContent='已登入教師帳號，請按更新。';}};
+ const unsubscribe=client.subscribe(state=>{if(!restoring&&(!state.profile||identityReady(state)))renderIdentity(state);});
+ try{const state=client.state(),p=state.profile;if(!p?.provider||typeof p.owner!=='boolean'||['idle','signed-out','stale'].includes(state.status))await identityStep(()=>client.restore?.());assertIdentity(client.state());}catch(e){restoreError=e;}
+ finally{restoring=false;renderIdentity(restoreError?{profile:null}:client.state());if(restoreError)status.textContent=identityMessage(restoreError);}
  return {refresh,dispose(){revision++;unsubscribe();host.ownerDocument?.removeEventListener?.('keydown',onKey);host.replaceChildren();}};
 }
 export async function mountV4Projection(config){
- const client=await createBrowserClient(config);
+ const host=document.querySelector('main');host.replaceChildren(node('p','載入中…'));
+ let client;try{client=await identityStep(()=>createBrowserClient(config));}catch(e){host.replaceChildren(node('p','登入服務載入失敗，請重新整理。'));return;}
  let manifest=null;
- try{const r=await fetch(materialURL('materials/manifest.json'),{cache:'no-store'});if(r.ok)manifest=await r.json();}catch{}
- await mountV4Teacher({host:document.querySelector('main'),client,workerOrigin:config.workerOrigin,manifest});
- await client.restore();
+ try{const r=await identityStep(()=>fetch(materialURL('materials/manifest.json'),{cache:'no-store'}));if(r.ok)manifest=await r.json();}catch{}
+ host.replaceChildren();
+ await mountV4Teacher({host,client,workerOrigin:config.workerOrigin,manifest});
 }

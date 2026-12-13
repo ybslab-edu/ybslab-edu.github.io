@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2');
+@import url('./fullrev-volunteer-sheet.css?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -177,7 +177,7 @@ body .shell-header-wrap.fullrev-activity~#main #says{min-width:0;overflow-wrap:a
 .u401,.u401-journey,.u401-reflection{--u401-glass:color-mix(in srgb,var(--dim) 18%,var(--panel));--u401-copper:#d39555;--u401-copper-fill:#d39555;color:var(--text);min-width:0}
 :root[data-theme="light"] :is(.u401,.u401-journey,.u401-reflection){--u401-copper:#874717;--u401-copper-fill:#874717}
 .u401 p,.u401-journey p,.u401-reflection p{margin:8px 0;line-height:1.6}
-.u401-note{font-size:17px;color:var(--dim);max-width:70em}
+.u401-note{font-size:17px;color:var(--dim);max-width:none}
 .u401 .changed-number{--ink:#211b17;--highlight:#fff0ad}
 .u401-work{display:grid;grid-template-columns:minmax(240px,0.85fr) minmax(0,1.6fr);gap:20px;align-items:start}
 .u401-bank h3{margin:0;font-size:19px}.u401-selection{font-size:17px;min-height:3.2em;color:var(--dim)}
@@ -218,7 +218,7 @@ body .shell-header-wrap.fullrev-activity~#main #says{min-width:0;overflow-wrap:a
 @keyframes u401-deliver{0%,100%{filter:none}45%{filter:brightness(1.6);stroke-width:10}}
 @media(prefers-reduced-motion:reduce){.u401-delivered .u401-edge.is-chosen,.u401-delivered .u401-direction,.u401-delivered .u401-expansion{animation:none}}
 @media(max-width:760px){.u401-work{grid-template-columns:1fr}.u401-pool,.u401-concepts .u401-pool{grid-template-columns:repeat(2,minmax(0,1fr))}.u401-journey{flex-wrap:wrap}.u401-direction{flex-wrap:wrap}.u401-direction .u401-graphic{display:none}}
-@media(max-width:450px){.u401-pool,.u401-concepts .u401-pool{grid-template-columns:1fr}.u401-media .u401-slot-row{grid-template-columns:1fr}.u401-media .u401-graphic{margin:auto}.u401-flow .u401-board{grid-template-columns:1fr}.u401-flow .u401-board>.u401-direction,.u401-flow .u401-board>.u401-note{grid-column:auto}}
+@media(max-width:450px){.u401-pool,.u401-concepts .u401-pool{grid-template-columns:1fr}.u401-media .u401-slot-row{grid-template-columns:1fr}.u401-media figure .u401-graphic{margin:auto}.u401-flow .u401-board{grid-template-columns:1fr}.u401-flow .u401-board>.u401-direction,.u401-flow .u401-board>.u401-note{grid-column:auto}}
 .u401-slot{display:flex;align-items:center;gap:8px}.u401-slot .u401-graphic{width:48px;min-width:48px;height:45px;flex-shrink:0}
 .u401-port-map{padding:10px;border:1px solid var(--edge);font-size:17px;background:var(--panel-hi)}.u401-port{display:inline-block;border:2px solid var(--text);margin:3px;padding:2px 5px;line-height:1}
 

@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {indices} from './fullrev-answer-ui.mjs?v=44f000da2079e0702a3230ad346c04946af6fb5bc0630b1336dcf47ede4c559d';
 // 通用排卡與演出播放器；只顯示授權題面及 Worker 回傳的本次執行，不在前端判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderPerformance(host,d,api){
@@ -18,9 +18,10 @@ export function renderPerformance(host,d,api){
   function edit(){stop();stage.replaceChildren();draw();api.changed();}
   function draw(){
     pool.replaceChildren(node('h3','可用的卡片'));slots.replaceChildren(node('h3','你的順序'));
-    d.cards.forEach((text,k)=>{if(values.includes(k))return;const b=button(`${d.users[k]?d.users[k]+'｜':''}${text}`,()=>{const j=selected??values.indexOf(null);if(j<0)return;values[j]=k;selected=null;edit();});b.dataset.poolIndex=k;pool.append(b);});
-    values.forEach((k,j)=>{const row=node('div');row.className='slot-row';const b=button(`${j+1}．${k===null?'待放入':d.cards[k]}`,()=>{if(k===null)selected=j;else{values[j]=null;selected=null;}edit();});b.dataset.slotIndex=j;b.setAttribute('aria-pressed',String(selected===j));row.append(b);
-      for(const delta of [-1,1]){const move=button(delta===-1?'▲':'▼',()=>{[values[j],values[j+delta]]=[values[j+delta],values[j]];edit();});move.disabled=j+delta<0||j+delta>=values.length;move.setAttribute('aria-label',`第 ${j+1} 步往${delta===-1?'上':'下'}移`);row.append(move);}slots.append(row);});
+    d.cards.forEach((text,k)=>{if(values.includes(k))return;const b=button(`${d.users[k]?d.users[k]+'｜':''}${text}`,()=>{const j=selected??values.indexOf(null);if(j<0)return;const focused=document.activeElement===b;values[j]=k;selected=null;edit();if(focused)slots.querySelector(`[data-slot-index="${j}"]`)?.focus();});b.dataset.poolIndex=k;pool.append(b);});
+    if(d.cards.every((_,k)=>values.includes(k)))pool.append(node('p','卡片都放好了。'));
+    values.forEach((k,j)=>{const row=node('div');row.className='slot-row';const b=button(`${j+1}．${k===null?'待放入':d.cards[k]+' ×'}`,()=>{const focused=document.activeElement===b;if(k===null)selected=j;else{values[j]=null;selected=null;}edit();if(focused)(k===null?slots.querySelector(`[data-slot-index="${j}"]`):pool.querySelector(`[data-pool-index="${k}"]`))?.focus();});b.dataset.slotIndex=j;b.setAttribute('aria-pressed',String(selected===j));row.append(b);
+      for(const delta of [-1,1]){const move=button(delta===-1?'▲':'▼',()=>{const focused=document.activeElement===move;[values[j],values[j+delta]]=[values[j+delta],values[j]];edit();if(focused)slots.querySelector(`[data-slot-index="${j+delta}"]`)?.focus();});move.disabled=j+delta<0||j+delta>=values.length;move.setAttribute('aria-label',`第 ${j+1} 步往${delta===-1?'上':'下'}移`);row.append(move);}slots.append(row);});
   }
   let powerButton;
   if(d.cells)controls.append(powerButton=button('停電／開店示意',()=>{powerOff=!powerOff;initial.replaceChildren(memory(powerOff?'點單牆斷電：RAM 清空':'點單牆（RAM）',d.cells.map(([k,v])=>[`${k} ${Object.fromEntries(d.labels)[k]}`,powerOff?'':v])));edit();}));

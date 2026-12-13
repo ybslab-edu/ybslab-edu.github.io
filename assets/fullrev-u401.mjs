@@ -8,23 +8,46 @@ const FEEDBACK=[
  ['ROUTE',0,null,'通路','你沿實線核對起終點、叉號與相鄰連線，經過的站不要重複。'],
  ['CONCEPT',1,null,'主要概念','你看句子主要強調設備連起來、全球依共同規則互連，還是用瀏覽器看網頁，別只看到「全球」就選。'],
  ['MEDIUM_LAYER',2,null,'媒介與設備業者層次','你要選讓訊息通過的材料、光波或電波；設備和提供服務的業者是另一類。'],
- ['MEDIUM_MATERIAL',2,null,'材料用途','你再核對玻璃、成對銅線、包絕緣層的中心銅線，或近距遙控的用途線索。'],
- ['MEDIUM_WIRELESS',2,1,'無線分列','外部說法（或 AI）與影片分法不同時，你依影片 02 分列名稱，再核對直線或不限方向的用途圖。'],
- ['DEVICE_FLOW',3,0,'流程分工','你沿業者到電腦的箭頭，按影片三台設備的分工核對；一盒整合的外部建議未必符合本題。'],
+ ['MEDIUM_MATERIAL',2,null,'材料用途','你再核對玻璃纖維、成對纏繞的銅線、中心銅線與外面的絕緣層，或遙控器使用的光波。'],
+ ['MEDIUM_WIRELESS',2,1,'無線分列','你再讀一次工單裡電波的傳送特性，對照卡片名稱。'],
+ ['DEVICE_FLOW',3,0,'流程分工','你沿著網路業者到電腦的順序，核對三台設備及各自的工作；這題要分別配出三台設備。'],
  ['DEVICE_REPLACEMENT',3,1,'換掉設備','你比較換掉前後還保留哪些工作，再找出少了哪些工作。'],
  ['DEVICE_EXPANSION',3,1,'保留設備與擴充','你保留原分享器，核對新增設備要解決的接孔需求。']
 ];
 export function u401Feedback(value,round,slot){
  const codes=new Set(typeof value==='string'?value.split('|'):[]);
  const rows=FEEDBACK.filter(([code,r,s])=>codes.has(code)&&r===round&&(s===null||s===slot));
- if(!rows.length)return '你再核對這一組的題目條件與影片。';
+ if(!rows.length)return '你再核對題目條件與作答內容。';
  return (rows.length>1?rows.map(r=>r[3]).join('、')+'還要核對；':'')+rows[0][4];
+}
+// 僅供呈現查表；不改寫 Worker 題面或草稿中的 id。
+const MEDIUM_NAMES=Object.freeze({m1:'光纖',m2:'雙絞線',m3:'紅外線',m4:'同軸電纜',m5:'微波',m6:'無線電波',m7:'路由器',m8:'網路業者（ISP）'});
+export function u401CardText(d,id){
+ if(d.mode==='u401-medium'){
+  if(!Object.hasOwn(MEDIUM_NAMES,id))throw Object.assign(Error('unsupported-medium-card'),{code:'renderer-pending'});
+  return MEDIUM_NAMES[id];
+ }
+ return d.cards?.find(c=>c[0]===id)?.[1]||'';
+}
+const MEDIUM_WORK_ORDERS=Object.freeze({
+ 'glass-section':'你要架設高速網路，使用極細的玻璃纖維，讓光訊號沿纖維傳送。',
+ 'paired-copper':'你要替工作室的區域網路佈線，使用兩兩互相纏繞的銅線傳送訊號。',
+ 'insulated-core':'你要接一條傳輸線：中心是一條銅線，外面包著絕緣層。',
+ 'tv-remote':'你拿遙控器朝向電視，在約一公尺處換台，利用看不見的光波傳送指令。',
+ 'news-relay':'你要把現場新聞即時傳回電視台，用沿直線傳送的電波，從轉播車對準接收站。',
+ 'gps-link':'你使用 GPS 導航，接收衛星用沿直線傳送的電波送來的定位訊號。',
+ 'bluetooth-link':'你用手機連接藍牙耳機，用不受限於特定方向、穿透力強的電波傳送，不必互相對準。',
+ 'wifi-link':'你讓手機與筆電用 Wi-Fi 上網，用不受限於特定方向、穿透力強的電波傳送，不必接網路線。'
+});
+export function u401MediumWorkOrder(figure){
+ if(!Object.hasOwn(MEDIUM_WORK_ORDERS,figure))throw Object.assign(Error('unsupported-medium-figure'),{code:'renderer-pending'});
+ return MEDIUM_WORK_ORDERS[figure];
 }
 // 靜態向量圖只表示材料／用途；列圖不標媒介名稱，卡庫採不同視角。
 const FIGURES={
  'glass-section':['透明纖維束中有光沿管內前進','<path d="M25 38H170Q188 60 170 82H25Q7 60 25 38Z" fill="var(--u401-glass)"/><ellipse cx="25" cy="60" rx="14" ry="22"/><path d="M40 48H160M40 60H160M40 72H160"/><path class="u401-ray" d="m65 50 18 10-18 10m45-20 18 10-18 10"/>'],
  'paired-copper':['兩條一組的銅線，互相纏繞，旁邊還有另一組','<path class="u401-copper" d="M15 35C45 0 65 80 95 35S145 0 180 35M15 35C45 70 65-10 95 35S145 70 180 35M15 85C45 50 65 130 95 85S145 50 180 85M15 85C45 120 65 40 95 85S145 120 180 85"/>'],
- 'tv-remote':['遙控器朝電視發送訊號，距離約一公尺（影片示例）','<rect x="15" y="70" width="28" height="40" rx="4"/><circle cx="29" cy="81" r="3"/><rect x="125" y="18" width="60" height="48" rx="3"/><path d="M140 78H170M155 66V78M48 73 120 44m-15-2 15 2-5 13"/><text x="54" y="100">約一公尺</text>'],
+ 'tv-remote':['遙控器朝電視發送訊號，距離約一公尺','<rect x="15" y="70" width="28" height="40" rx="4"/><circle cx="29" cy="81" r="3"/><rect x="125" y="18" width="60" height="48" rx="3"/><path d="M140 78H170M155 66V78M48 73 120 44m-15-2 15 2-5 13"/><text x="54" y="100">約一公尺</text>'],
  'insulated-core':['剖面：中心銅線，外面包著絕緣層和保護外皮','<ellipse cx="75" cy="60" rx="48" ry="46"/><ellipse cx="75" cy="60" rx="32" ry="31" fill="var(--u401-glass)"/><ellipse cx="75" cy="60" rx="12" ry="12" class="u401-copper-fill"/><path d="M123 14H178M123 106H178M87 60H178"/><circle cx="178" cy="60" r="6" class="u401-copper-fill"/>'],
  'news-relay':['新聞轉播車和高塔間以直線傳送訊號','<path d="M15 98H80V68H15ZM35 68 60 45M42 40Q65 20 76 46M140 100l20-80 20 80m-30-35h20m-25 20h30"/><circle cx="30" cy="103" r="7"/><circle cx="67" cy="103" r="7"/><path class="u401-ray" d="M78 40H145m-12-7 12 7-12 7"/>'],
  'gps-link':['導航衛星與地面導航裝置間沿直線傳送訊號','<path d="m20 20 20 10-10 20-20-10Zm25 25 18 10-10 20-18-10Zm-13-8 13 8M125 75h40v35h-40Z"/><path class="u401-ray" d="m64 45 50 30m-14-1 14 1-6-13"/><path d="m140 101 6-15 8 15-8-5Z"/>'],
@@ -33,11 +56,11 @@ const FIGURES={
 };
 const ICONS={
  computer:'<rect x="40" y="20" width="120" height="70" rx="5"/><path d="M100 90v15M70 108h60"/>',
- fiber:'<path d="m25 30 150 60M25 50l150 40M25 70l150 40"/><path class="u401-ray" d="m80 50 20 5-10-18"/>',
- twisted:'<path class="u401-copper" d="M30 20c100 10-30 70 100 80M55 15c100 10-30 70 100 80"/>',
- infrared:'<rect x="70" y="15" width="45" height="90" rx="8"/><circle cx="92" cy="35" r="6"/><path d="M80 55h25M80 70h25M80 85h25"/>',
- coax:'<path d="M30 85 120 30l30 40-90 35Z"/><ellipse cx="135" cy="50" rx="22" ry="27"/><circle cx="135" cy="50" r="7" class="u401-copper-fill"/>',
- microwave:'<path d="M30 100 65 30l35 70M48 70h35M65 28q25-30 50 0M90 15q25-22 50 0"/>',
+ fiber:'<path d="M135 90c-80 0-90-65-35-65s65 60 10 60-65-45-15-45 45 30 10 30M135 90h40v15"/>',
+ twisted:'<path d="M20 90h65V55h35V20h50v40h-50M130 20v18m10-18v18m10-18v18m10-18v18M85 65h20v25H85"/>',
+ infrared:'<path d="M20 60q12-30 24 0t24 0 24 0 24 0 24 0 24 0"/>',
+ coax:'<path d="M20 95h65V55h25V30h50v40h-50M120 30v40m10-40v40m10-40v40m20-30h20v20h-20"/>',
+ microwave:'<circle cx="100" cy="60" r="9"/><path d="M75 35q-25 25 0 50M125 35q25 25 0 50M55 15q-40 45 0 90M145 15q40 45 0 90"/>',
  radio:'<circle cx="100" cy="60" r="9"/><path d="M75 35q-25 25 0 50M125 35q25 25 0 50M55 15q-40 45 0 90M145 15q40 45 0 90"/>',
  modem:'<rect x="30" y="35" width="140" height="60" rx="6"/><path d="M45 55h40M45 73h40M125 55h25M125 73h25"/>',
  router:'<rect x="25" y="55" width="150" height="45" rx="5"/><path d="M45 55V12M155 55V12M75 78h10M100 78h10M125 78h10"/>',
@@ -105,7 +128,7 @@ function route(host,d,changed){
   const cut=selectU401SecondCut(d,path);
   if(cut===null){feedback.textContent=u401Feedback('ROUTE',0,0);return;}
   firstPath=[...path];secondCut=cut;path=[d.from];draw();
-  newCut.classList.add('is-new-cut');feedback.textContent='這段線路剛斷了，你改走另一條路到終點。';changed();nodes.find(([,id])=>id===d.from)?.[0].focus();
+  newCut.classList.add('is-new-cut');feedback.textContent='✓ 第 1 步正確，你的路線通了。現在有一段線路剛斷了，你改走另一條路到終點。';changed();nodes.find(([,id])=>id===d.from)?.[0].focus();
  });confirm.dataset.u401Confirm='';
  status.setAttribute('aria-live','polite');feedback.setAttribute('aria-live','polite');feedback.setAttribute('role','status');bar.append(back,confirm,status);host.append(bar,feedback);
  function draw(){
@@ -121,7 +144,7 @@ function route(host,d,changed){
   path.slice(1).forEach((id,i)=>{const previous=path[i];if(lines.some(([,a,b])=>a===previous&&b===id||b===previous&&a===id))return;const [x1,y1]=points.get(previous),[x2,y2]=points.get(id);gaps.append(shape('line',{x1,y1,x2,y2,class:'u401-edge is-chosen u401-gap'}));});
   nodes.forEach(([g,id,order,number])=>{const index=path.indexOf(id);g.classList.toggle('is-chosen',index>=0);g.setAttribute('aria-pressed',String(index>=0));order.setAttribute('display',index>=0?'inline':'none');number.textContent=index>=0?String(index+1):'';});
   back.disabled=frozen||path.length<=1;confirm.hidden=!!firstPath;confirm.disabled=frozen||path.length<=1||path.at(-1)!==d.to;
-  status.textContent=path.length===1?(firstPath?'你從起點重新出發，避開所有叉號；未斷的線仍可走。':'你從起點開始，依序點站到終點。'):`你已連起 ${path.length} 站${path.at(-1)===d.to?(firstPath?'，可以送出檢查。':'，請確認路線。'):'，繼續點到終點。'}`;
+  status.textContent=path.length===1?(firstPath?'你從起點重新出發，避開所有叉號；未斷的線仍可走。':''):`你已連起 ${path.length} 站${path.at(-1)===d.to?(firstPath?'，可以送出檢查。':'，請確認路線。'):'，繼續點到終點。'}`;
  }
  draw();
  const partial=v=>Array.isArray(v)&&v.length>0&&v[0]===d.from&&v.length<=d.nodes.length&&new Set(v).size===v.length&&v.every(id=>points.has(id));
@@ -137,7 +160,7 @@ function route(host,d,changed){
    const cut=rerouting?selectU401SecondCut(d,v.path):null;
    if(rerouting&&(cut===null||!partial(v.reroute)))return false;
    firstPath=rerouting?[...v.path]:null;secondCut=cut;path=[...(rerouting?v.reroute:v.path)];
-   draw();feedback.textContent=rerouting?'這段線路剛斷了，你改走另一條路到終點。':'';return true;
+   draw();feedback.textContent=rerouting?'✓ 第 1 步正確，你的路線通了。現在有一段線路剛斷了，你改走另一條路到終點。':'';return true;
   },
   freeze(){frozen=true;nodes.forEach(([g])=>{g.setAttribute('tabindex',-1);g.setAttribute('aria-disabled','true');});draw();},
   routeSummary(){const copy=svg.cloneNode(true);copy.querySelectorAll('[role="button"]').forEach(g=>{g.removeAttribute('tabindex');g.setAttribute('role','img');});return copy;}
@@ -146,31 +169,31 @@ function route(host,d,changed){
 function placements(host,d,changed){
  const concept=d.mode==='u401-concept',medium=d.mode==='u401-medium',diagnose=d.layoutId==='diagnose';
  let values=new Map(),selected=null,frozen=false,drag=null,suppressClick=false;
- const instruction='你把卡片拖進框裡，也可以先點卡片再點框。';
+ const instruction=(concept?'每框可放多張卡。':'')+'你把卡片拖進框裡，也可以先點卡片再點框。';
  const work=el('div',undefined,'u401-work'+(concept?' u401-concepts':medium?' u401-media':diagnose?' u401-diagnose':' u401-flow'));
  const bank=el('section',undefined,'u401-bank'),bankTitle=el('h3',concept?'情境卡':'卡片（可重複取用）'),selection=el('p',instruction,'u401-selection');selection.setAttribute('aria-live','polite');bank.append(bankTitle,selection);
- const pool=el('div',undefined,'u401-pool');bank.append(pool);const poolButtons=[];
- for(const [id,text,icon] of d.cards){const b=button('',()=>{if(frozen)return;selected=selected===id?null:id;draw();},'u401-card');b.dataset.u401Card=id;if(icon)b.append(graphic(icon));b.append(el('span',text));pool.append(b);poolButtons.push([b,id]);}
+ const pool=el('div',undefined,'u401-pool'),emptyBank=el('p','卡片都放好了。','u401-pool-empty');emptyBank.hidden=true;bank.append(pool,emptyBank);const poolButtons=[];
+ for(const [id,,icon] of d.cards){const b=button('',()=>{if(frozen)return;selected=selected===id?null:id;draw();},'u401-card');b.dataset.u401Card=id;if(icon)b.append(graphic(icon));b.append(el('span',u401CardText(d,id)));pool.append(b);poolButtons.push([b,id]);}
  const board=el('section',undefined,'u401-board');
  if(!concept&&!medium){
-  if(diagnose){note(board,`① 你將寬頻分享器換成只有「${d.retainedDevice}」功能的設備，找出少掉的兩項工作。`);}
-  else {const direction=el('div',undefined,'u401-direction');direction.append(graphic('provider'),el('strong','網路業者 → 第 1 台 → 第 2 台 → 第 3 台 → 電腦'),graphic('computer'));board.append(direction);}
+  if(diagnose){note(board,`① 你把寬頻分享器換成只有「${d.retainedDevice}」功能的設備。請在下方兩框各放一張少掉的工作卡，兩張先後不限。`);}
+  else {note(board,'你要先把業者提供的線路訊號轉成數位訊號，再選擇資料傳送路徑，最後讓多台電腦接上網路。請在每台設備的兩個框，分別放設備卡和工作卡。');const direction=el('div',undefined,'u401-direction');direction.append(graphic('provider'),el('strong','網路業者 → 第 1 台 → 第 2 台 → 第 3 台 → 電腦'),graphic('computer'));board.append(direction);}
  }
  const slots=[];
  for(const [index,[id,text,description]] of d.slots.entries()){
-  if(diagnose&&index===2){note(board,`② 另一個寬頻分享器運作正常，但接孔不夠；你保留它，選出加接的設備與工作。`);
-   const diagram=el('div',undefined,'u401-expansion');diagram.append(graphic('combo'),el('span',`原分享器剩 ${d.freePorts} 孔 → 新增設備`),graphic('computer'));board.append(diagram);
-   const portMap=el('div',undefined,'u401-port-map');portMap.setAttribute('role','img');portMap.setAttribute('aria-label',`新增設備有 ${d.addedDevicePorts} 個接孔，一孔接原分享器，其餘孔可接電腦；你要連接 ${d.computers} 台電腦`);portMap.append(el('span','原分享器 → '));for(let port=0;port<d.addedDevicePorts;port++)portMap.append(el('span',port===0?'■':'□','u401-port'));portMap.append(el('span',` → ${d.computers} 台電腦（■ 已接原分享器，□ 可接電腦）`));board.append(portMap);
+  if(diagnose&&index===2){note(board,`② 你另有一台運作正常的寬頻分享器，只剩 ${d.freePorts} 個空接孔，卻要接上 ${d.computers} 台電腦。請保留它，選出加接的設備與工作；新增設備的一個接孔要先接回原分享器。`);
+   const diagram=el('div',undefined,'u401-expansion');diagram.append(graphic('combo'),el('span',`原分享器 → 新增設備 → 電腦`),graphic('computer'));board.append(diagram);
+   const portMap=el('div',undefined,'u401-port-map');portMap.setAttribute('role','img');portMap.setAttribute('aria-label',`新增設備有 ${d.addedDevicePorts} 個接孔，一孔接原分享器，其餘孔可接電腦；你要連接 ${d.computers} 台電腦`);portMap.append(el('span',`新增設備共 ${d.addedDevicePorts} 孔；■ 已接原分享器，□ 可接電腦 `));for(let port=0;port<d.addedDevicePorts;port++)portMap.append(el('span',port===0?'■':'□','u401-port'));board.append(portMap);
   }
   const row=el('div',undefined,'u401-slot-row');
   if(medium){const fig=el('figure');fig.append(graphic(text,{clue:true,angle:d.layoutId==='figure-angle'}),el('figcaption',`工單 ${index+1}`));row.append(fig);}
   const cell=el('div',undefined,'u401-cell');
   const b=button('',()=>{if(frozen)return;if(selected){place(selected,id);}else if(!concept&&values.has(id)){values.delete(id);draw();changed();}},'u401-slot');b.dataset.u401Slot=id;
-  const label=medium?'配卡':text;cell.append(b);const assigned=el('div',undefined,'u401-assigned');if(concept)cell.append(el('p',description,'u401-definition'),assigned);
+  const label=medium?'配卡':text;if(medium)cell.append(el('p',u401MediumWorkOrder(text),'u401-definition'));cell.append(b);const assigned=el('div',undefined,'u401-assigned');if(concept)cell.append(el('p',description,'u401-definition'),assigned);
   row.append(cell);board.append(row);slots.push({id,b,assigned,label,row});
  }
  work.append(bank,board);host.append(work);
- const textFor=id=>d.cards.find(c=>c[0]===id)?.[1]||'';
+ const textFor=id=>u401CardText(d,id);
  // 點選與拖曳共用配置入口；重複取用的卡庫不移除其他槽的同款卡。
  function place(card,slot,sourceSlot){
   if(!concept&&sourceSlot&&sourceSlot!==slot)values.delete(sourceSlot);
@@ -236,13 +259,20 @@ function placements(host,d,changed){
  work.addEventListener('click',e=>{if(suppressClick&&e.detail>0){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 
  function draw(){
+  const focused=document.activeElement,focusedCard=focused?.dataset?.u401Card||focused?.dataset?.u401Placed;
   selection.textContent=instruction;
-  poolButtons.forEach(([b,id])=>{b.setAttribute('aria-pressed',String(selected===id));b.classList.toggle('is-placed',concept&&values.has(id));b.disabled=frozen;});
+  poolButtons.forEach(([b,id])=>{b.setAttribute('aria-pressed',String(selected===id));b.classList.toggle('is-placed',concept&&values.has(id));b.disabled=frozen;b.hidden=concept&&values.has(id);});
+  emptyBank.hidden=!concept||values.size!==d.cards.length;
   slots.forEach(({id,b,assigned,label},index)=>{
    b.disabled=frozen;b.replaceChildren();const placed=values.get(id),icon=!concept&&d.cards.find(c=>c[0]===placed)?.[2];if(icon)b.append(graphic(icon));b.append(el('span',concept?label:label+'：'+(values.has(id)?textFor(placed):'未配卡')));
    b.classList.toggle('has-card',!concept&&values.has(id));b.setAttribute('aria-label',(medium?`工單 ${index+1} `:'')+b.textContent);
    if(concept){assigned.replaceChildren();for(const [card,slot] of values)if(slot===id){const remove=button(textFor(card)+' ×',()=>{if(frozen)return;values.delete(card);draw();changed();},'u401-placed');remove.dataset.u401Placed=card;remove.setAttribute('aria-label','取回：'+textFor(card));remove.disabled=frozen;assigned.append(remove);}}
   });
+  // 隱藏卡庫或重建框內卡時，把鍵盤焦點交給同一張卡的新位置。
+  if(concept&&focusedCard){
+   const target=values.has(focusedCard)?slots.find(s=>s.id===values.get(focusedCard))?.assigned.querySelector(`[data-u401-placed="${focusedCard}"]`):poolButtons.find(([,id])=>id===focusedCard)?.[0];
+   if(target&&!target.disabled)target.focus();
+  }
  }
  draw();
  const get=()=>({placements:concept?d.cards.filter(([id])=>values.has(id)).map(([id])=>[id,values.get(id)]):d.slots.filter(([id])=>values.has(id)).map(([id])=>[values.get(id),id])});
@@ -255,15 +285,15 @@ function placements(host,d,changed){
 export function renderU401(q,host,api={changed(){}}){
  const d=q.data,box=el('section',undefined,'u401'),intro=el('div',undefined,'u401-intro');box.dataset.u401Mode=d.mode;host.append(box);box.append(intro);
  const notes={
-  'u401-route':'先找到通路並確認，再避開新增斷線改道。淡色虛線是原路線；未斷的線仍可走。你避開叉號，依序點站形成通路；選過的站再點一下，可退回那一站。橘線與數字標示你的選擇，不代表可通行；跳站以橘色虛線標示。連線示意，不代表實際地理路線。',
-  'u401-concept':'每框可放多張卡。網際網路也是網路；全球資訊網是使用網際網路的網頁服務。協定是設備共同遵守的溝通規則。',
-  'u401-medium':'媒介是讓訊息通過的材料、光波或電波。微波也是無線電波的一種，本題依影片 02 將兩者分列；圖中的無線特性是影片示例，需連同用途判斷。',
-  'u401-device':'數據機將線路上的類比訊號轉成電腦能處理的數位訊號；路由器選擇資料傳送路徑；網路交換器增加可連接設備的節點。影片中的寬頻分享器整合這三種功能，實際使用時不必分買三台設備。'
+  'u401-route':'先找到通路並確認，再避開新增斷線改道。淡色虛線是原路線；未斷的線仍可走。你避開叉號，依序點站形成通路；選過的站再點一下，可退回那一站。跳站以橘色虛線標示。',
+  'u401-concept':'網際網路也是網路；全球資訊網是使用網際網路的網頁服務。協定是設備共同遵守的溝通規則。',
+  'u401-medium':'媒介是讓訊息通過的材料、光波或電波。微波也是一種無線電波，這題把兩者分成兩張卡。',
+  'u401-device':'這題的數據機負責「訊號轉換」，把線路上的類比訊號轉成電腦能處理的數位訊號；路由器負責「路徑選擇」；網路交換器提供更多接孔，負責「增加連接節點」。題目中的寬頻分享器整合這三項功能。'
  };
  if(!notes[d.mode])throw Object.assign(Error('unsupported-question'),{code:'renderer-pending'});
  note(intro,notes[d.mode]);
  const handle=d.mode==='u401-route'?route(box,d,api.changed):placements(box,d,api.changed);
- return {...handle,complete(label){handle.freeze();let mark=box.querySelector('.u401-mark');if(!mark){mark=el('p',undefined,'u401-mark');box.append(mark);}mark.textContent='✓ '+label;box.classList.add('is-complete');if(d.mode==='u401-route'&&!box.querySelector('.u401-limit')){const p=el('p','如果剩下的通路也斷了，就無法繞路。','u401-limit');box.append(p);}},dispose(){handle.dispose?.();}};
+ return {...handle,complete(label){handle.freeze();if(!label){box.classList.add('is-complete');return;}let mark=box.querySelector('.u401-mark');if(!mark){mark=el('p',undefined,'u401-mark');box.append(mark);}mark.textContent='✓ '+label;box.classList.add('is-complete');if(d.mode==='u401-route'&&!box.querySelector('.u401-limit')){const p=el('p','如果剩下的通路也斷了，就無法繞路。','u401-limit');box.append(p);}},dispose(){handle.dispose?.();}};
 }
 export function showU401Journey(host,completed,routeFigure){
  if(!completed.length)return;
@@ -275,6 +305,6 @@ export function showU401Journey(host,completed,routeFigure){
 export function showU401Reflection(host){
  const box=el('section',undefined,'u401-reflection');box.append(el('h3','訊息送達！'),el('p','你找到了能走的路，也分清媒介和設備的工作。'),el('p','這節卡關時你最後靠哪一招對出來？（可略過，不影響過關）'));
  const choices=el('div',undefined,'u401-reflection-choices'),message=el('p');message.setAttribute('role','status');
- for(const text of ['自己看圖或想影片','核對 AI 或直覺與影片、題目條件','依提示重查箭頭與材料']){const b=button(text,()=>{choices.querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));message.textContent='你把答案和本題依據核對，就是查證的方法。';});b.setAttribute('aria-pressed','false');choices.append(b);}
+ for(const text of ['你重讀題目文字與圖片','你把原先的想法和題目條件比對','你依提示重查箭頭與材料']){const b=button(text,()=>{choices.querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));message.textContent='你把答案和本題依據核對，就是查證的方法。';});b.setAttribute('aria-pressed','false');choices.append(b);}
  box.append(choices,message);host.append(box);
 }

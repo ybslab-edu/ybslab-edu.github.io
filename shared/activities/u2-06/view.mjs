@@ -1,7 +1,7 @@
-import {chartSnapshot,sameSnapshot,applyChartPreview,chartMessages} from "./preview.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
+import {chartSnapshot,sameSnapshot,applyChartPreview,chartMessages} from "./preview.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074";
 // Canonical extraction: ybs-old a38519a, 115-g9/u2-06/index.html.
-import {SheetModel as Q} from "./model.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
-import {encodeSubmission,replayControls} from "./submission.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2";
+import {SheetModel as Q} from "./model.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074";
+import {encodeSubmission,replayControls} from "./submission.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074";
 export const qEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const qOptions=(items,selected="")=>"<option value=\"\">請選擇</option>"+items.map(x=>"<option value=\""+qEsc(x)+"\""+(x===selected?" selected":"")+">"+qEsc(x)+"</option>").join("");
 const qSelect=(id,label,items)=>"<label for=\""+id+"\">"+qEsc(label)+"</label><select id=\""+id+"\">"+qOptions(items)+"</select>";

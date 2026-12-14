@@ -253,7 +253,7 @@ export const shellCreateJudging = (s) => {
     if (s.streak < (r.confirmations ?? NEED)) {
       if (retained) {
         v.className = 'verdict mid';
-        v.innerHTML = '<h3>答對了！累積答對 ' + s.streak + '/2</h3><p>按「下一組」挑戰不同資料，累積答對 2/2 就過關。</p><div class="btns"><button class="btn primary" id="b-next-group" type="button">下一組</button></div>';
+        v.innerHTML = '<h3>答對了！累積答對 ' + s.streak + '/2</h3><p>再答對一組就過關。</p><div class="btns"><button class="btn primary" id="b-next-group" type="button">下一組</button></div>';
         v.hidden = false; s.renderStreak(); s.changed();
         $('b-next-group').onclick = () => { v.hidden = true; s.fresh(true); };
         return;

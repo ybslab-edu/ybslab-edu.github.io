@@ -1,4 +1,4 @@
-import {validatePersonalInstance} from '../shared/activities/u2-07/submission.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
+import {validatePersonalInstance} from '../shared/activities/u2-07/submission.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
 export function validateCoreQuestion(question,round=question?.data?.instance?.round){
  const d=question?.data;
  if(d?.mode!=='u207-core-v1'||d.schema!==1||![0,1].includes(round)||d.instance?.round!==round||

@@ -1,8 +1,11 @@
-import {preferCredit} from './fullrev-credit.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {preferCredit} from './fullrev-credit.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
 // PR3 不開放 list；本模組只消費受控服務已核對的最小投影，不讀私有 gate。
 export const fail = code => Object.assign(new Error(code), {code});
 export const int = (n, min = 0) => Number.isSafeInteger(n) && n >= min && n <= 1e9;
 export const id = value => typeof value === 'string' && /^[\w-]{1,128}$/.test(value);
+// v4 分組補登的 sid 是課堂來源識別，只用於活動 9 的成果投影；作答票仍用原 session 驗證。
+const resultSid = r => id(r.sid) || r.activity === 9 && r.unit === 2 && typeof r.sid === 'string'
+  && /^u207-v4:u207v3-[1-9]\d{2}-\d{8}-p[1-8]$/.test(r.sid);
 export const time = value => {
   if (typeof value?.toMillis === 'function') return value.toMillis();
   return typeof value === 'string' ? Date.parse(value) : NaN;
@@ -61,7 +64,7 @@ export function effectiveRecords(snapshot, {project,course,subject,activities}) 
         || Object.hasOwn(r,'xpPolicySnapshot') && (!r.xpPolicySnapshot || !Number.isFinite(time(r.xpPolicySnapshot.openedAt))
           || !batch&&(!id(r.xpPolicySnapshot.classKey) || !['configVersion','gateVersion','classGateVersion'].every(k=>int(r.xpPolicySnapshot[k],1)))) )return unknown('guest-invalid');
     } else if (r.schemaVersion !== 1 || r.source !== 'worker-validated' || !id(r.resultId)
-        || !batch&&(!id(r.uid)||!id(r.sid)||!id(r.classKeyAtPass)||!int(r.bindingVersion,1))
+        || !batch&&(!id(r.uid)||!resultSid(r)||!id(r.classKeyAtPass)||!int(r.bindingVersion,1))
         || !(batch&&r.provider===undefined)&&!['google.com','password','anonymous'].includes(r.provider) || !a
         || !int(r.round) || r.round >= a.rounds.length || r.unit !== a.unit
         || !int(r.configVersion,1) || !int(r.unitEpoch) || !int(r.roundEpoch)

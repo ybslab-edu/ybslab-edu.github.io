@@ -1,9 +1,9 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
-import {growth,exportRows} from './fullrev-progress.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
+import {growth,exportRows} from './fullrev-progress.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -130,7 +130,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -179,7 +179,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -1041,7 +1041,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');

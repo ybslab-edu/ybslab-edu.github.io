@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074');
+@import url('./fullrev-volunteer-sheet.css?v=00885870675970bf979dfd015cc51b57a2658042254612e454dcb7e7b652bb35');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}

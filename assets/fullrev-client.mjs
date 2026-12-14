@@ -1,10 +1,10 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {createAccountSession} from './fullrev-account-session.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,validBatchPeople} from './fullrev-progress.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {validItemHealth} from './fullrev-item-health.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {createAccountSession} from './fullrev-account-session.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,validBatchPeople} from './fullrev-progress.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {validItemHealth} from './fullrev-item-health.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];

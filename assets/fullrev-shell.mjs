@@ -1,13 +1,13 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {u401Feedback,U401_MARKS,showU401Journey,showU401Reflection} from './fullrev-u401.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {answerValidation} from './fullrev-answer-ui.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {mountHintExample,readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {u401Feedback,U401_MARKS,showU401Journey,showU401Reflection} from './fullrev-u401.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {answerValidation} from './fullrev-answer-ui.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {mountHintExample,readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
 // 共用活動外框：正式題庫與判分由 Worker 管理；公開暖身只供不上傳的複習。
-import {growth,int,versions,sameVersions} from './fullrev-progress.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {WORK_TTL} from './fullrev-work-store.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {enterTrial} from './fullrev-trial.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
+import {growth,int,versions,sameVersions} from './fullrev-progress.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {WORK_TTL} from './fullrev-work-store.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {enterTrial} from './fullrev-trial.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
 
 // 老師已核可的訪客紀錄（worker-guest-approved）算正式過關、可解鎖；其他匿名紀錄仍待審，不能過關。
 export const creditedRecord=r=>r.provider!=='anonymous'||r.source==='worker-guest-approved';
@@ -32,7 +32,7 @@ export function createFocusRefresh(refresh,{now=Date.now,intervalMs=60000}={}){
  run.touch=()=>{last=now();};
  run.reset=()=>{last=-Infinity;inflight=null;};return run;
 }
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
 // 短版題與原活動關卡分離；不引用過關、成績或上傳介面。
 function warmupRandom(rnd) {
   if (typeof rnd !== 'function') throw new TypeError('暖身 rnd 必須是函式');
@@ -234,7 +234,7 @@ export function mergeTaskSections(host){
  task.classList.add('task-work');task.setAttribute('aria-label','任務與作答');
 }
 export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,now=Date.now}){
- if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';document.head.append(css);}
+ if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';document.head.append(css);}
  const activity=typeof ACTIVITIES==='undefined'?null:ACTIVITIES.find(a=>a.course===cfg.course&&a.week===cfg.week);
  const courseClosed=()=>typeof COURSES!=='undefined'&&COURSES.some(c=>c.id===cfg.course&&!c.open);
  // OPEN 由舊站共用清單提供；日期與台灣週日邊界沿用 activities.js。
@@ -292,7 +292,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const closeAccount=(focus=false)=>{account.open=false;if(focus)toggle.focus();};
  document.body.addEventListener('keydown',e=>{if(e.key==='Escape'&&account.open){e.preventDefault();closeAccount(true);}});
  document.body.addEventListener('click',e=>{if(!account.contains(e.target))closeAccount();});
- if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount,identityLoading});
+ if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount,identityLoading});
  let client;try{client=await identityStep(promise);}catch(e){identityLoading.failed();para(login,identityMessage(e)).setAttribute('role','alert');return;}
  let u207=null;
  if(cfg.sharedU207===true&&cfg.course==='115-g9'&&cfg.week===9){

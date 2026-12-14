@@ -1,9 +1,10 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {growth,exportRows} from './fullrev-progress.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';
+import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {growth,exportRows} from './fullrev-progress.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -121,16 +122,18 @@ function layout(title) {
   const root=node('main');root.className='wrap paper fullrev';
   root.style.cssText='max-width:960px;margin:24px auto;padding:16px;overflow-wrap:anywhere';
   const header=node('header');header.dataset.themeHeader='';
-  const heading=node('div'),back=node('a','← YBS Lab');back.href='/';heading.append(back,node('h1',title));header.append(heading);root.append(header);
+  header.className='site-bar';
+  const heading=node('div');heading.className='site-inner';heading.innerHTML=brandMarkup.replace('../../','/');header.append(heading);root.append(header,node('h1',title));
   const status=node('p','載入中…');status.setAttribute('role','status');status.dataset.fullrevStatus='';
   const login=node('section'), tools=node('section'), content=node('section');login.hidden=true;tools.hidden=true;content.hidden=true;
   root.append(status,login,tools,content);document.body.replaceChildren(root);
-  globalThis.window?.ybsTheme?.mount(header);
+  brandStyles();animateBrand(header);
+  globalThis.window?.ybsTheme?.mount(heading);
   return {root,status,login,tools,content,...life};
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -179,7 +182,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -192,13 +195,13 @@ function showGrowth(host,snapshot,client,xp) {
     host.append(node('p',`${a.title}：${detail.passed}／${detail.rounds.length} 關 · ${detail.totalXP} XP${detail.completeXP?' · 已獲得徽章':''}`));}
 }
 // 成長頁視圖沿用 origin/main:115-g9/me/；只接收已驗證的 growth 結果。
-// HTML/CSS 隨既有發布模組攜帶，避免另改發布檔案白名單。
+// 成長內容隨既有發布模組攜帶；品牌使用白名單中的共用資源。
 const growthMarkup=String.raw`
-<header class="site-bar"><div class="site-inner"><a class="brand" href="../../"><b><i>Y</i><i>B</i><i>S</i> Lab</b><span>為什麼・因為・所以</span></a><nav aria-label="網站導覽"><a href="../">九年級活動</a><button id="logout" hidden>登出</button></nav></div></header>
-<main class="paper">
-  <header class="page-heading"><div><p class="eyebrow">九年級資訊科技 <span>／</span> 115 學年度</p><h1>我的成長紀錄</h1></div><p class="term" id="term"></p></header>
+<header class="site-bar"><div class="site-inner">${brandMarkup}<nav aria-label="網站導覽"><button id="logout" hidden>登出</button></nav></div></header>
+<main class="paper growth-page">
+  <header class="page-heading"><div><p class="eyebrow">九年級資訊科技 <span>／</span> 115 學年度</p><h1>我的成長紀錄</h1></div><div class="growth-tools"><p class="term" id="term"></p><button id="retry" hidden>重新讀取</button></div></header>
   <section id="signin" aria-labelledby="signin-title" hidden><h2 id="signin-title">用帳號登入就能累積等級</h2><p>班座模式的紀錄不計入這裡。登入後，查看自己已確認的過關紀錄。</p><div id="login"></div></section>
-  <div class="notice" role="status"><span id="status">載入中…</span> <button id="retry" hidden>重新讀取</button></div>
+  <div class="notice" role="status"><span id="status">載入中…</span></div>
   <div id="growth" hidden>
     <section class="next-step" aria-labelledby="current-title"><div class="current-context"><span class="status-mark" aria-hidden="true"></span><span>現在的任務</span><span class="mono" id="current-week"></span></div><div class="current-content"><div><h2 id="current-title"></h2><p id="current-description"></p></div><div class="continue-action" id="continue-action"><span>還有 <b class="mono" id="remaining"></b> 關</span><a class="continue-link" id="continue-link">繼續挑戰 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></a></div></div></section>
     <div class="overview">
@@ -802,13 +805,20 @@ button:hover,a:hover,.site-inner nav [aria-current]{color:var(--text)}
 :root[data-theme="light"]{--track:#D6D4D7}
 :root[data-theme="light"]:where([data-theme="dark"]){--passed-ink:#3E9362;--green-soft:#F0F5F2;--track:#CFCCD2;--theme-A:#A03D08;--theme-P:#155893;--theme-D:#2408A0;--theme-H:#921641}
 :root[data-theme="light"]{--void:#F7F7F9;--panel:#F2F3F5;--panel-hi:#EEEFF2;--edge:#D1D4DA;--text:#1E232D;--dim:#4F586E;--frost:#1D7B8B;--why:#462188;--because:#1A568E;--so:#955713;--theme-A:#A03D08;--theme-P:#155893;--theme-D:#2408A0;--theme-H:#921641}
-/* ==淺色模式：自動產生結束== */`;
+/* ==淺色模式：自動產生結束== */
+/* 與首頁 .in 相同的內容寬度及留白；明確撐滿可用寬度，避免內容縮窄。 */
+.paper.growth-page{box-sizing:border-box;width:100%;max-width:1180px;margin:0 auto;padding:0 20px}
+.growth-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px 16px;flex-wrap:wrap}
+.notice:has(> #status:empty){display:none}
+@media(max-width:700px){.growth-tools{flex-direction:column;align-items:flex-end;gap:6px}}
+`;
 function growthLayout(teacherTarget=null) {
   const life=pageLife();
   for(const link of document.querySelectorAll('link[rel="stylesheet"]'))if(/\/assets\/shell\.css(?:[?]|$)/.test(link.href))link.disabled=true;
   const style=node('style',growthCSS);document.head.append(style);
   const font=node('link');font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap';document.head.append(font);
   document.body.innerHTML=growthMarkup;
+  brandStyles();animateBrand(document.body);
   globalThis.window?.ybsTheme?.mount();
   const root=document.body;
   const $ = id => root.querySelector('#'+id);
@@ -1000,7 +1010,7 @@ export async function mountGrowth({client:promise}) {
       const result=teacher?teacherGrowth(activities,xp):local?p.client.guestGrowth({activities,xp}):growth(snapshot,{project:p.client.project,course:p.client.course,subject:snapshot.subject,
         provider:snapshot.provider,activities},xp);
       if(result.state!=='confirmed'&&!result.local&&result.reason!=='guest-xp-policy-pending'){p.clear();p.status.textContent=explain(result);}
-      else{p.render(activities,growthJourney(result,activities));p.status.textContent=teacher?'教師模式・全部活動與關卡已破關。':local?'這是你這次登入的成長；登出或換人後從 0 開始。'+(result.totalXP?'已存待審，尚未採計。':'完成挑戰後，就能看見自己的進步。'):result.reason==='guest-xp-policy-pending'?'訪客紀錄待老師確認；其餘進度已顯示。':'已確認自己的雲端紀錄。';}
+      else{p.render(activities,growthJourney(result,activities));p.status.textContent=teacher?'':local?'這是你這次登入的成長；登出或換人後從 0 開始。'+(result.totalXP?'已存待審，尚未採計。':'完成挑戰後，就能看見自己的進步。'):result.reason==='guest-xp-policy-pending'?'訪客紀錄待老師確認；其餘進度已顯示。':'已確認自己的雲端紀錄。';}
     }catch(e){if(p.active()&&n===reading){p.clear();p.status.textContent=explain(e);}}
     finally{if(activeRead===controller)activeRead=null;if(p.active()&&n===reading)p.retry.hidden=false;}
   };
@@ -1041,7 +1051,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=ec0feec69b1474de8a1cbe8eb1209dda63d12a20581a00d3951e48afa9724917')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');

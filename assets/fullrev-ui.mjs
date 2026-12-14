@@ -1,8 +1,9 @@
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {growth,exportRows} from './fullrev-progress.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {growth,exportRows} from './fullrev-progress.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -102,21 +103,34 @@ function pageLife() {
   life.listen(window,'pagehide',event=>{if(!event?.persisted)life.dispose();});
   return life;
 }
+// 先完成既有的身分還原，才把登入／登出狀態交給畫面；不額外查進度或名冊。
+function identityLoading(client,life,login,status,render){
+ let waiting=true,failed=false;
+ life.identityConfirmed=false;login.hidden=true;status.textContent='載入中…';
+ life.subscribe(client,state=>{if(state.status==='signed-in'&&identityReady(state)){failed=false;if(!waiting)life.identityConfirmed=true;}if(!waiting&&!failed&&(!state.profile||identityReady(state)))render(state);});
+ return async()=>{
+  try{const state=client.state(),p=state.profile;
+   if(!p?.provider||typeof p.owner!=='boolean'||['idle','signed-out','stale'].includes(state.status))await identityStep(()=>client.restore());assertIdentity(client.state());
+  }
+  catch(e){failed=true;throw e;}
+  finally{waiting=false;life.identityConfirmed=!failed;if(life.active()){const state=client.state();render(failed||state.profile&&!identityReady(state)?{...state,profile:null}:state);}}
+ };
+}
 function layout(title) {
   const life=pageLife();
   const root=node('main');root.className='wrap paper fullrev';
   root.style.cssText='max-width:960px;margin:24px auto;padding:16px;overflow-wrap:anywhere';
   const header=node('header');header.dataset.themeHeader='';
   const heading=node('div'),back=node('a','← YBS Lab');back.href='/';heading.append(back,node('h1',title));header.append(heading);root.append(header);
-  const status=node('p','請先登入。');status.setAttribute('role','status');status.dataset.fullrevStatus='';
-  const login=node('section'), tools=node('section'), content=node('section');
+  const status=node('p','載入中…');status.setAttribute('role','status');status.dataset.fullrevStatus='';
+  const login=node('section'), tools=node('section'), content=node('section');login.hidden=true;tools.hidden=true;content.hidden=true;
   root.append(status,login,tools,content);document.body.replaceChildren(root);
   globalThis.window?.ybsTheme?.mount(header);
   return {root,status,login,tools,content,...life};
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -142,29 +156,30 @@ async function setup(promise,title,{ownerOnly=false}={}) {
   const page=layout(title);
   const explainPage=ownerOnly?explainTeacher:explain;
   try {
-    const client=await promise;if(!page.active())return page;
+    const client=await identityStep(promise);if(!page.active())return page;
     const logout=button('登出／換人',async()=>{if(page.active())await client.logout().catch(e=>{if(page.active())page.status.textContent=explainPage(e);});});
     page.tools.append(logout);
-    page.subscribe(client,state=>{
-      if(!state.profile){resetLoginForms(page.login);page.content.replaceChildren();page.login.hidden=false;page.status.textContent='請先登入。';}
-      else page.login.hidden=true;
+    const restoreIdentity=identityLoading(client,page,page.login,page.status,state=>{
+      const signed=!!state.profile&&(!ownerOnly||state.profile.owner);page.tools.hidden=page.content.hidden=!signed;
+      if(!signed){resetLoginForms(page.login);page.content.replaceChildren();page.login.hidden=false;page.status.textContent='請先登入。';}
+      else{page.login.hidden=true;if(page.status.textContent==='載入中…')page.status.textContent='';}
       logout.hidden=!state.profile;
       if(state.status==='pending')page.status.textContent=explainPage({code:'pending'},state);
       if(state.status==='restart-required')page.status.textContent=explainPage({code:'restart-required'},state);
       if(state.status==='stale'){page.content.replaceChildren();page.status.textContent='紀錄待重新確認。';}
     });
-    await mountLogin({client,host:page.login,active:page.active,ownerOnly,onLogin:()=>page.refresh?.()});
+    await identityStep(()=>mountLogin({client,host:page.login,active:page.active,ownerOnly,onLogin:()=>page.refresh?.()}));
     // 還原登入的暫時錯誤不應停用已建立的手動登入與訂閱。
-    if(!ownerOnly)try{await client.restore();}catch(e){if(page.active())page.status.textContent=explainPage(e);}
+    try{await restoreIdentity();}catch(e){if(page.active())page.status.textContent=identityMessage(e);}
     if(!page.active())return page;
     return {...page,client};
-  }catch(e){if(page.active())page.status.textContent=explainPage(e);page.dispose();return page;}
+  }catch(e){if(page.active())page.status.textContent=identityMessage(e);page.dispose();return page;}
 }
 const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -182,19 +197,18 @@ const growthMarkup=String.raw`
 <header class="site-bar"><div class="site-inner"><a class="brand" href="../../"><b><i>Y</i><i>B</i><i>S</i> Lab</b><span>為什麼・因為・所以</span></a><nav aria-label="網站導覽"><a href="../">九年級活動</a><button id="logout" hidden>登出</button></nav></div></header>
 <main class="paper">
   <header class="page-heading"><div><p class="eyebrow">九年級資訊科技 <span>／</span> 115 學年度</p><h1>我的成長紀錄</h1></div><p class="term" id="term"></p></header>
-  <section id="signin" aria-labelledby="signin-title"><h2 id="signin-title">用帳號登入就能累積等級</h2><p>班座模式的紀錄不計入這裡。登入後，查看自己已確認的過關紀錄。</p><div id="login"></div></section>
-  <div class="notice" role="status"><span id="status">請先登入帳號。</span> <button id="retry" hidden>重新讀取</button></div>
+  <section id="signin" aria-labelledby="signin-title" hidden><h2 id="signin-title">用帳號登入就能累積等級</h2><p>班座模式的紀錄不計入這裡。登入後，查看自己已確認的過關紀錄。</p><div id="login"></div></section>
+  <div class="notice" role="status"><span id="status">載入中…</span> <button id="retry" hidden>重新讀取</button></div>
   <div id="growth" hidden>
     <section class="next-step" aria-labelledby="current-title"><div class="current-context"><span class="status-mark" aria-hidden="true"></span><span>現在的任務</span><span class="mono" id="current-week"></span></div><div class="current-content"><div><h2 id="current-title"></h2><p id="current-description"></p></div><div class="continue-action" id="continue-action"><span>還有 <b class="mono" id="remaining"></b> 關</span><a class="continue-link" id="continue-link">繼續挑戰 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></a></div></div></section>
     <div class="overview">
-      <section class="level-panel" aria-labelledby="level"><div class="level-inline"><span id="mobile-level"></span><span id="mobile-next"></span></div><div class="level-top"><span>目前等級</span><span class="mono level-number" id="level-number"></span></div><h2 id="level"></h2><p class="level-next" id="next"></p><progress id="progress" max="1" value="0" aria-label="升級進度"></progress><div class="progress-label mono"><span id="floor"></span><span id="ceiling"></span></div><dl class="level-totals"><div><dt>已過關卡</dt><dd><b class="mono" id="completed"></b> 關</dd></div><div><dt>活動徽章</dt><dd><b class="mono" id="badge-count"></b> 枚</dd></div><div><dt>累積經驗</dt><dd class="xp-number mono" id="total"></dd></div></dl><p class="level-footnote">XP 與課堂成績分開。</p></section>
+      <section class="level-panel" aria-labelledby="level"><div class="level-inline"><span id="mobile-level"></span><span id="mobile-next"></span></div><div class="level-top"><span>目前等級</span><span class="mono level-number" id="level-number"></span></div><h2 id="level"></h2><p class="level-next" id="next"></p><progress id="progress" max="1" value="0" aria-label="升級進度"></progress><div class="progress-label mono"><span id="floor"></span><span id="ceiling"></span></div><dl class="level-totals"><div><dt>已過關卡</dt><dd><b class="mono" id="completed"></b> 關</dd></div><div><dt>活動徽章</dt><dd><b class="mono" id="badge-count"></b> 枚</dd></div><div><dt>累積經驗</dt><dd class="xp-number mono" id="total"></dd></div></dl></section>
       <div id="growth-tabs" class="mobile-tabs" role="tablist" aria-label="成長紀錄內容" hidden><button id="exploration-tab" role="tab" aria-controls="exploration-panel" aria-selected="true">探索六邊形</button><button id="route-tab" role="tab" aria-controls="route-panel" aria-selected="false" tabindex="-1">每週路線</button></div>
       <section class="exploration" id="exploration-panel" aria-labelledby="exploration-title"><div class="section-heading"><h2 id="exploration-title">探索六邊形</h2><div class="chart-switch" role="group" aria-label="探索度計算範圍"><button type="button" data-scope="open" aria-pressed="true">已開放</button><button type="button" data-scope="term" aria-pressed="false">全學期</button></div></div><div class="learning-summary" aria-live="polite" aria-atomic="true"><p><strong class="mono" id="completion-rate"></strong><span id="completion-label"></span></p><p id="completion-detail"></p></div><div class="chart-layout"><div id="radar"></div><ul id="axes" class="axes"></ul></div><p class="chart-note" id="chart-note"></p></section>
     </div>
     <section class="route" id="route-panel" aria-labelledby="route-title"><div class="section-heading"><h2 id="route-title">每週路線</h2><span class="route-caption">學會了什麼・摘自課堂活動主題</span></div><div class="route-legend"><span><i class="legend-dot complete-dot"></i>已完成</span><span><i class="legend-dot current-dot"></i>探索中</span><span><i class="legend-dot future-dot"></i>待開放</span><span class="route-direction">每列左至右 →，再到下一列</span></div><div id="route"></div></section>
     <details class="xp-details" id="xp-details"><summary><span class="xp-heading">XP 明細</span><span class="xp-brief">合計 <b class="mono" id="xp-total"></b></span><span class="expand-icon" aria-hidden="true"></span></summary><div class="xp-content"><p>首次過關 +10 · 開放後 7 天內過關 +5 · 活動全過 +20。舊紀錄無時間時，不計準時加成。</p><div id="details"></div></div></details>
   </div>
-  <footer><span>只跟自己比。XP 與課堂成績分開。</span></footer>
 </main>
 `;
 const growthCSS=/*theme-css*/String.raw`
@@ -970,7 +984,7 @@ export async function mountGrowth({client:promise}) {
   if(new URLSearchParams(location.search).has('subject')||new URLSearchParams(location.search).has('classKey'))return mountTeacherGrowth({client:promise});
   if(location.search.includes('cls=')||location.search.includes('seat='))return mountTeacher({client:promise});
   const p=growthLayout(),coordinate=createGrowthRefresh();let reading=0,shownUID=null,needsFresh=true,versionNotice='',activeRead=null;
-  try{p.client=await promise;if(!p.active())return p.dispose;}catch(e){if(p.active())p.status.textContent=explain(e);p.dispose();return p.dispose;}
+  try{p.client=await identityStep(promise);if(!p.active())return p.dispose;}catch(e){if(p.active())p.status.textContent=identityMessage(e);p.dispose();return p.dispose;}
   mountHistory({client:p.client,host:p.$('growth'),scope:()=>({}),life:p,available:()=>!p.client.state().profile?.owner});
   p.cleanup(()=>activeRead?.abort());
   const readGrowth=async(fresh=null)=>{
@@ -997,7 +1011,7 @@ export async function mountGrowth({client:promise}) {
     return coordinate(key,()=>{if(revision===reading&&p.client.state().profile?.uid===profile.uid)return readGrowth(snapshot);},
       {force:force||required,invalidate:required});
   };
-  p.subscribe(p.client,state=>{
+  const restoreIdentity=identityLoading(p.client,p,p.$('signin'),p.status,state=>{
     const signedIn=!!state.profile;p.$('signin').hidden=signedIn;p.logout.hidden=!signedIn;
     if(!signedIn)resetLoginForms(p.login);
     document.body.querySelector('.page-heading h1').textContent='我的成長紀錄'+(state.profile?.provider==='anonymous'?'（待審）':'');
@@ -1018,16 +1032,16 @@ export async function mountGrowth({client:promise}) {
   eventsRefresh(p,()=>p.refresh({force:false}));
   p.listen(window,'pageshow',event=>{if(event.persisted&&p.active()&&p.client.state().profile)p.refresh({force:false});});
   if(!p.active())return p.dispose;
-  try{await p.client.restore();if(p.active()&&p.client.state().profile)await p.refresh();}
-  catch(e){if(p.active())p.status.textContent=explain(e);}
+  try{await restoreIdentity();if(p.active()&&p.client.state().profile)await p.refresh();}
+  catch(e){if(p.active())p.status.textContent=identityMessage(e);}
   return p.dispose;
 }
 function eventsRefresh(p,refresh) {
-  p.listen(window,'focus',()=>{if(p.active()&&p.client.state().profile)refresh();});
-  p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.client.state().profile)refresh();});
+  p.listen(window,'focus',()=>{if(p.active()&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
+  p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');
@@ -1123,7 +1137,7 @@ export async function mountActivity({client:promise,cfg,now}) {
     if(!state.profile){clearView();return;}
     p.content.replaceChildren(stage,send,next,summary);
     begin.disabled=restart.disabled=!!state.profile.owner||typeof cfg.renderQuestion!=='function';
-    refreshClaims.hidden=!!state.profile.owner;
+    refreshClaims.hidden=!!state.profile.owner;practice.hidden=!!state.profile.owner;
     if(state.status==='stale'||state.status==='restart-required'&&state.ticketTiming?.state==='expired'&&!state.view)clearView();
     if(['ready','confirmation-pending','teacher-pending'].includes(state.status)&&state.view?.activity===cfg.week&&state.view.round===round)receive(state.view);
   });
@@ -1201,7 +1215,7 @@ async function mountTeacherGrowth({client:promise}) {
   p.$('signin-title').textContent='教師登入後查看學生成長';
   p.$('signin').querySelector('p').textContent='僅限課程擁有者查閱；這裡不提供學生作答操作。';
   const back=node('a','← 返回教師紀錄');back.href='/115-g9/teacher/';heading.after(back);
-  try{p.client=await promise;if(!p.active())return p.dispose;}catch(e){p.status.textContent=explainTeacher(e);return p.dispose;}
+  try{p.client=await identityStep(promise);if(!p.active())return p.dispose;}catch(e){p.status.textContent=identityMessage(e);return p.dispose;}
   async function refresh(){
     if(!p.active())return;const n=++reading;p.clear();p.status.textContent='正在確認學生的雲端紀錄…';
     if(!target){p.status.textContent='請返回教師紀錄重新選擇學生。';return;}
@@ -1218,12 +1232,14 @@ async function mountTeacherGrowth({client:promise}) {
       p.render(activities,growthJourney(result,activities));p.status.textContent=result.totalXP===null?'訪客紀錄待老師確認；唯讀檢視。':'已確認學生的雲端紀錄；唯讀檢視。';
     }catch(e){if(p.active()&&n===reading){p.clear();if(['owner-required','reauth-required','login-required','identity-changed'].includes(e.code))forgetTarget();p.status.textContent=explainTeacher(e);}}
   }
-  p.subscribe(p.client,state=>{const signed=!!state.profile;p.$('signin').hidden=signed;p.logout.hidden=!signed;p.retry.hidden=!signed;
+  const restoreIdentity=identityLoading(p.client,p,p.$('signin'),p.status,state=>{const signed=!!state.profile?.owner;p.$('signin').hidden=signed;p.logout.hidden=!signed;p.retry.hidden=!signed;
     if(shownUID&&state.profile?.uid!==shownUID)forgetTarget();
-    if(!signed||state.profile.uid!==shownUID||['stale','binding-changed','context-changed'].includes(state.status)){reading++;p.clear();p.status.textContent='請教師登入並重新確認紀錄。';}shownUID=state.profile?.uid;});
+    if(!signed||state.profile.uid!==shownUID||['stale','binding-changed','context-changed'].includes(state.status)){reading++;p.clear();p.status.textContent=signed?'紀錄待重新確認。':'請教師登入並重新確認紀錄。';}shownUID=state.profile?.uid;});
   p.logout.onclick=async()=>{reading++;p.clear();forgetTarget();try{await p.client.logout();}catch(e){if(p.active())p.status.textContent=explainTeacher(e);}};
   p.retry.onclick=refresh;
   await mountLogin({client:p.client,host:p.login,ownerOnly:true,onLogin:refresh,active:p.active});
   eventsRefresh(p,()=>{reading++;p.clear();p.status.textContent='請重新確認學生紀錄。';});
+  try{await restoreIdentity();if(p.active()&&p.client.state().profile?.owner)await refresh();}
+  catch(e){if(p.active())p.status.textContent=identityMessage(e);}
   return p.dispose;
 }

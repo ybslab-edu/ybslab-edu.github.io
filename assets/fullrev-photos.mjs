@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=c826b91f65236812a35444078de56050af41acf39351c08c96e6b34a8feba8d2';
+import {indices} from './fullrev-answer-ui.mjs?v=7453c2643bf5bf4011fa77be150120ad9dac8cb362d49d1744c765d359507074';
 // 通用取樣／量化介面：只處理授權後的像素，不含照片產生器、身分或過關門檻。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function quantize(px,bits){
@@ -36,7 +36,7 @@ export function renderPhotos(host,d,api){
   const explanation=node('p','8 位元 = 1 位元組（Byte）。容量有兩種算法：電腦常用 1024 位元組 = 1 KiB；手機、記憶卡標示用 1000 位元組 = 1 KB，下一站會用這一種。真的手機照片有幾千萬格、每格 24 位元，所以一張就要好幾 MB（還會再壓縮）。');explanation.className='small';
   formulaBox.append(formula,explanation);storeGrid.append(pixelBox,formulaBox);store.append(heading,storeGrid);
   host.append(settings,sizeBox,photos,note,store);
-  const restoreShell=photoShell(host,store,api.shell);
+  const restoreShell=photoShell(host,store,api.shell&&!api.demonstration);
   // 教師原圖經 teacher-question 獨立欄位傳入，學生題面 photos 不含原圖。
   const originals=[];
   if(api.demonstration&&Array.isArray(api.originals)&&api.originals.length===d.photos.length){

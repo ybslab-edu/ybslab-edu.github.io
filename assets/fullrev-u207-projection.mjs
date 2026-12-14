@@ -1,10 +1,11 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {createBrowserClient} from './fullrev-client.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {createBrowserClient} from './fullrev-client.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
 export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
  host.classList.add('u207-v4','v4-projection');
  let data=null,busy=false,revision=0,broadcast=false,page=0;
@@ -16,7 +17,7 @@ export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
   if(busy)return;busy=true;const g=revision,lessonId=lesson.field.value;
   const controls=[...host.querySelectorAll('button,input,select')];controls.forEach(c=>c.disabled=true);
   try{const value=await api(lessonId,'teacher',body,true);if(g!==revision)return;data=value;draw();status.textContent=body?'操作完成。':'已更新。';}
-  catch(e){if(g===revision)status.textContent=v4Message(e);}
+  catch(e){if(g===revision){status.textContent=v4Message(e);if(e?.code==='reauth_required')signin.hidden=login.hidden=false;}}
   finally{busy=false;controls.forEach(c=>c.disabled=false);}
  }
  function go(i){if(!data?.groups.length)return;const n=data.groups.length;page=(i+n)%n;draw();board.scrollIntoView?.({block:'start'});}
@@ -64,17 +65,18 @@ export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
    board.append(card);
   }
  }
- const login=button('教師登入／重新驗證',()=>client.login('owner').catch(e=>status.textContent=v4Message(e))),logout=button('登出',()=>client.logout().catch(e=>status.textContent=v4Message(e)));
+ const signin=node('section'),remember=mountTeacherRemember({client,host:signin});
+ const login=button('教師登入／重新驗證',()=>client.login('owner',undefined,undefined,{rememberTeacher:remember.checked}).catch(e=>status.textContent=v4Message(e))),logout=button('登出',()=>client.logout().catch(e=>status.textContent=v4Message(e)));
  const note=node('p','移組會清除兩組的團體成果。');
- const mode=button('開啟廣播模式',()=>{broadcast=!broadcast;mode.textContent=broadcast?'關閉廣播模式':'開啟廣播模式';mode.setAttribute('aria-pressed',String(broadcast));host.classList.toggle('v4-broadcast',broadcast);note.hidden=broadcast;login.hidden=broadcast||!!client.state().profile?.owner;logout.hidden=broadcast||!client.state().profile?.owner;draw();});mode.setAttribute('aria-pressed','false');
- const controls=node('section');controls.className='v4-projection-controls';controls.hidden=true;controls.append(note,login,logout,lesson.wrap,button('更新',()=>refresh()),mode,board);
+ const mode=button('開啟廣播模式',()=>{broadcast=!broadcast;mode.textContent=broadcast?'關閉廣播模式':'開啟廣播模式';mode.setAttribute('aria-pressed',String(broadcast));host.classList.toggle('v4-broadcast',broadcast);note.hidden=broadcast;signin.hidden=login.hidden=broadcast||!!client.state().profile?.owner;logout.hidden=broadcast||!client.state().profile?.owner;draw();});mode.setAttribute('aria-pressed','false');
+ const controls=node('section');controls.className='v4-projection-controls';controls.hidden=true;controls.append(note,signin,login,logout,lesson.wrap,button('更新',()=>refresh()),mode,board);
  host.append(node('h1','問卷成果展・六組投影'),status,controls);
  lesson.field.onchange=()=>{revision++;data=null;board.replaceChildren();status.textContent='請按更新讀取這一班。';};
  const onKey=e=>{if(!broadcast||!data||e.target?.closest?.('input,select,textarea'))return;
   if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();go(page+1);}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(page-1);}};
  host.ownerDocument?.addEventListener?.('keydown',onKey);
  let signedIn=false,restoring=true,restoreError;
- const renderIdentity=state=>{login.hidden=!!state.profile?.owner;logout.hidden=!state.profile?.owner;controls.hidden=false;if(!state.profile?.owner){signedIn=false;revision++;data=null;board.replaceChildren();status.textContent='請以課程擁有者教師身分登入。';}
+ const renderIdentity=state=>{signin.hidden=login.hidden=!!state.profile?.owner;logout.hidden=!state.profile?.owner;controls.hidden=false;if(!state.profile?.owner){signedIn=false;revision++;data=null;board.replaceChildren();status.textContent='請以課程擁有者教師身分登入。';}
   else if(!signedIn){signedIn=true;if(!data)status.textContent='已登入教師帳號，請按更新。';}};
  const unsubscribe=client.subscribe(state=>{if(!restoring&&(!state.profile||identityReady(state)))renderIdentity(state);});
  try{const state=client.state(),p=state.profile;if(!p?.provider||typeof p.owner!=='boolean'||['idle','signed-out','stale'].includes(state.status))await identityStep(()=>client.restore?.());assertIdentity(client.state());}catch(e){restoreError=e;}

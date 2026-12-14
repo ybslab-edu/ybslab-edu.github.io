@@ -1,10 +1,10 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {createAccountSession} from './fullrev-account-session.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,validBatchPeople} from './fullrev-progress.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
-import {validItemHealth} from './fullrev-item-health.mjs?v=c7bbfa23dbdb3bbd2e22b7bdff2be547a253966b15bc5c82f48fd17654be658a';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {validItemHealth} from './fullrev-item-health.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -38,6 +38,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   requestId=()=>crypto.randomUUID(),schedule=setTimeout,cancel=clearTimeout,requestTimeoutMs=20000,
   deadlineSchedule=setTimeout,deadlineCancel=clearTimeout}) {
   const project = checkConfig(config);
+  const teacherSession=createTeacherSession({storage:shared,project});
   let trialSuspended=false;
   if(course!=='115-g9')throw fail('invalid-course');
   const storageKey = 'ybs:fullrev:'+project+':'+course, signalKey = storageKey+':identity';
@@ -208,22 +209,25 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   const serialAuth = fn => {const work=authWork.then(fn);authWork=work.catch(()=>{});return work;};
   // 每次登入取號；後按的登入作廢尚未完成的前一次。
   let loginSeq=0,loginGeneration=-1;
-  async function login(kind,account,password) {
+  async function login(kind,account,password,{rememberTeacher=teacherSession.preferred()}={}) {
     if(trialSuspended)throw fail('identity-changed');
+    const keepTeacher=kind==='owner'&&rememberTeacher===true;
     const guest=kind==='guest'?guestScope(account):null;
     if(guest&&course!=='115-g9')throw fail('grading-not-supported');
     // 按下登入立即停用舊身分的工作並通知其他分頁；世代在排隊輪到時才記，restore 不會作廢這次登入。
     const seq=++loginSeq;let g;
-    firebaseSession?.browserSession?.clear();clear();broadcast();
+    teacherSession.clear();firebaseSession?.browserSession?.clear();clear();broadcast();
     return serialAuth(async()=>{
       // 排在頁面載入的 restore() 之後才清除、廣播並記世代，先按登入不會被 restore 作廢。
       const {auth,googleProvider,persistence,accountPersistence,browserSession}=await sessionWithin();
+      try {
       if(seq!==loginSeq)throw fail('identity-changed');
       browserSession?.clear();clear();g=generation;
       await auth.signOut();
       if(g!==generation)throw fail('identity-changed');
       browserSession?.clear();
-      await auth.setPersistence(!['guest','google','owner'].includes(kind)?accountPersistence||persistence:persistence);
+      if(kind==='owner')teacherSession.preferred(rememberTeacher);
+      await auth.setPersistence(keepTeacher||!['guest','google','owner'].includes(kind)?accountPersistence||persistence:persistence);
       if(g!==generation)throw fail('identity-changed');
       let credential;
       if(kind==='guest')credential=await auth.signInAnonymously();
@@ -248,10 +252,19 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(owner)await assertOwner(m);
       else if(provider==='google.com')try{owner=await assertOwner(m);}catch(e){if(e.code!=='owner-required')throw e;}
       profile={...profile,provider,owner};
+      if(keepTeacher&&!teacherSession.mark(profile.uid))throw fail('storage-pending');
       progressCache.retain(profile);
       workStore.retain(profile.uid);if(!owner)drafts=restorable(workStore.read(profile.uid));
       loginGeneration=generation;save();emit('signed-in');return {...profile};
-    }).catch(error=>{if(g!==undefined&&g===generation)clear();throw error;});
+      }catch(error){
+        // 持久化彈窗若未通過教師查核，立即移除 Auth 憑證；在同一序列內完成，避免清掉下一個人。
+        if(g!==undefined&&g===generation&&seq===loginSeq){
+          if(kind==='owner'){teacherSession.clear();await auth.signOut();if(persistence)await auth.setPersistence(persistence);}
+          clear();
+        }
+        throw error;
+      }
+    });
   }
   function restorable(value){
     const entries=Object.entries(value).filter(([key,d])=>inProgress(d)&&validContext(d.context)&&d.uid===profile.uid
@@ -284,20 +297,25 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     });
   }
   async function restoreNow(dead=()=>false) {
-    const {auth}=await getSession();
+    const {auth,persistence}=await getSession();
     if(dead())return null;
     if(profile&&loginGeneration===generation&&auth.currentUser?.uid===profile.uid&&savedSignal()===signal){emit('signed-in');checkTicketDeadline();return {...profile};}
     if (!auth.currentUser) {workStore.retain(null);clear();return null;}
     signal=savedSignal();
     let saved;
     try{saved=JSON.parse(storage?.getItem(storageKey)||'null');}catch{}
+    const rememberedTeacher=teacherSession.has(auth.currentUser);
+    if(rememberedTeacher&&(saved?.uid!==auth.currentUser.uid||saved.signal!==signal)){
+      if(saved?.uid&&saved.uid!==auth.currentUser.uid)purgeUID(saved.uid);
+      saved={uid:auth.currentUser.uid,signal,drafts:{}};
+    }
     if(!saved){const local=workStore.read(auth.currentUser.uid);if(Object.keys(local).length||firebaseSession.browserSession?.isAccount(auth.currentUser)&&firebaseSession.browserSession.has())saved={uid:auth.currentUser.uid,signal,drafts:local};}
     if(saved?.uid!==auth.currentUser.uid||saved.signal!==signal){
       // 舊分頁只丟棄自己的快照；目前的 LOCAL 登入、cookie 與新草稿屬於其他分頁。
       const previousUID=saved?.uid||profile?.uid;
       clear(previousUID&&previousUID!==auth.currentUser.uid?previousUID:null,{preserveShared:true});return null;
     }
-    // 帳密可跨分頁還原；Google／訪客仍限分頁。持久草稿僅含加密票及輸入。
+    // 帳密與已選保持登入的教師可跨分頁還原；學生 Google／訪客仍限分頁。
     const g=generation;
     profile={uid:auth.currentUser.uid,kind:'student',owner:false};
     const m=mark(), c=await claims(m);
@@ -312,13 +330,19 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(!['google.com','password','anonymous'].includes(profile.provider)){clear();throw fail('provider-invalid');}
     if(profile.provider==='google.com')try{profile.owner=await assertOwner(m);}catch(e){if(dead())return null;if(e.code!=='owner-required'){clear();throw e;}}
     if(dead())return null;
+    if(rememberedTeacher&&!profile.owner){teacherSession.clear();clear();await auth.signOut();if(persistence)await auth.setPersistence(persistence);throw fail('owner-required');}
     try {
       if(saved?.uid===profile.uid&&saved.signal===signal&&saved.drafts) {
         drafts=restorable(saved.drafts);
       }
     }catch{} progressCache.retain(profile);workStore.retain(profile.uid);save();emit('signed-in');checkTicketDeadline();return {...profile};
   }
-  function logout() {if(trialSuspended)return Promise.resolve();loginSeq++;firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();return serialAuth(async()=>{const {auth,browserSession}=await sessionWithin();browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();});}
+  function logout() {
+    if(trialSuspended)return Promise.resolve();
+    const wasTeacher=profile?.owner===true||teacherSession.has(firebaseSession?.auth.currentUser);
+    loginSeq++;teacherSession.clear();firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();
+    return serialAuth(async()=>{const {auth,browserSession,persistence}=await sessionWithin();const resetPersistence=wasTeacher||!!auth.currentUser?.providerData?.some(p=>p.providerId==='google.com');browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();if(resetPersistence&&persistence)await auth.setPersistence(persistence);});
+  }
   async function classHint(m,force=false) {
     const c=await claims(m,force), map=c.ybsClassKeys;
     if(c.firebase?.sign_in_provider!==profile.provider){clear();throw fail('identity-changed');}
@@ -515,7 +539,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         &&!guestXP.some(r=>r.activity===d.activity&&r.round===d.round))guestXP.push({activity:d.activity,round:d.round,at:now()});
       view=output;
       save();
-      if(value.completed&&!isGuestContext(d.context))applyProgressDelta(value,d);
+      if(value.completed&&!isGuestContext(d.context)){
+        // 進度投影失敗只退回重查；已提交的過關回條仍須送達畫面。
+        try{applyProgressDelta(value,d);}catch{snapshot=null;lastProgress=null;progressCache.purge();}
+      }
       emit(guestCompletion(value)?'guest-pending':value.awaitingTeacher?'teacher-pending':value.completed?'confirmation-pending':'ready');
       checkTicketDeadline(false);
       // 只有 Worker 已提交且 epoch 相符的 v2 投影可直接更新進度。
@@ -637,13 +664,19 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     readVersion++;progressWork.clear();
     if(!previous||previous.progressVersion!==2||previous.activity!==undefined||!progressActivities
       ||!value.progressDelta?.records?.some(r=>r.resultId===value.resultId))return;
+    const coldRead=()=>{snapshot=null;lastProgress=null;progressCache.purge();};
+    // 同 epoch 的同關不同完成識別不可用 delta 覆蓋；保留回條並冷讀對帳。
+    if(value.progressDelta.records.some(r=>previous.records.some(old=>old.source==='worker-validated'
+      &&old.validity?.state==='effective'&&old.activity===r.activity&&old.round===r.round&&old.resultId!==r.resultId))){coldRead();return;}
     const next=progressCache.delta({...profile,classKey:previous.classKey},value.progressDelta,
       {...previous,activity:d.activity,round:d.round});
     if(!next)return;
     delete next.result.activity;delete next.result.round;
-    if(effectiveRecords(next.result,{project,course,subject:previous.subject,activities:progressActivities}).state!=='confirmed')return;
+    const projected=studentProgress(next.result,{project,course,subject:previous.subject,activities:progressActivities});
+    if(projected.ignoredRecords.some(r=>r.reason==='completion-collision')){coldRead();return;}
+    next.result=projected;
     // Reads already in flight used an older baseline; their replies cannot overwrite this receipt.
-    progressCache.commit(next.state,next.cached,next.result);lastProgress=snapshot=next.result;
+    progressCache.commit(next.state,next.cached,previous);lastProgress=snapshot=next.result;
   }
   function guestGrowth({activities,xp}){
     mark();if(profile.provider!=='anonymous'||!profile.guest)throw fail('guest-seat-required');
@@ -719,7 +752,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       const result={schemaVersion:1,sourceProject:project,course,classKey,subject,provider,state:'confirmed',complete:true,
         controlVersions:after,records,people};
       const validity=effectiveRecords(result,{project,course,subject,activities});
-      if(validity.state!=='confirmed')throw fail(validity.reason);
+      if(validity.state!=='confirmed')throw progressFailure(result,{project,course,subject,activities},validity.reason);
       snapshot=result;emit('confirmed');return clone(result);
     }catch(error){active(m);if(request===readVersion&&!controller.signal.aborted){snapshot=null;if(error.code?.startsWith('summary-')){lastProgress=null;summaryIssue=error.code;}emit('confirmation-pending');}throw error;}
     finally{aborters.delete(controller);signal?.removeEventListener('abort',abort);}
@@ -758,7 +791,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         // 正式摘要缺少 XP 時間才退回，沿用本頁已確認的控制版。
         if(page.records.some(r=>r?.source==='worker-validated'&&r.validity?.state==='effective'&&r.xpPolicySnapshot?.openedAt===undefined))
           return {fallback:true,controlVersions};
-        const valid=effectiveRecords(own,{project,course,activities});if(valid.state!=='confirmed')throw fail(valid.reason);
+        const valid=effectiveRecords(own,{project,course,activities});if(valid.state!=='confirmed')throw progressFailure(own,{project,course,activities},valid.reason);
         envelope=page;people.push(...clone(page.people));records.push(...clone(own.records));
         if(page.complete){if(page.nextCursor!=null)throw fail('cursor-invalid');cursor=null;break;}
         const next=page.nextCursor,key=JSON.stringify(next);
@@ -768,7 +801,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       }
       if(cursor)throw fail('page-capacity');
       const result={...envelope,complete:true,nextCursor:null,records,people,guestRecords:records.filter(r=>r.source==='worker-guest-approved')};
-      const valid=effectiveRecords(result,{project,course,activities});if(valid.state!=='confirmed')throw fail(valid.reason);
+      const valid=effectiveRecords(result,{project,course,activities});if(valid.state!=='confirmed')throw progressFailure(result,{project,course,activities},valid.reason);
       return result;
     }catch(error){current();if(error.code!=='control-changed'||attempt===2)throw error;}
   }
@@ -836,8 +869,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         state:'confirmed',complete:true,controlVersions:after,people:[],...(startContext?{startContext}:{}),...(activity===undefined?{}:{activity}),
         ...(person===undefined?{}:{person}),...(authorization?{authorization}:{}),...(legacyBridgeEnabled===undefined?{}:{legacyBridgeEnabled})};
       const next=protocol?progressCache.finish(state,envelope):{result:{...envelope,...(guests?{guestRecords:guests,guestVersion}:{}),records:[...records,...(guests||[])]}};
-      const validity=effectiveRecords(next.result,{project,course,subject,activities});
-      if(validity.state!=='confirmed')throw fail(validity.reason);
+      next.result=studentProgress(next.result,{project,course,subject,activities});
       if(protocol)progressCache.commit(state,next.cached,envelope);else progressCache.purge();
       reconcileDrafts(next.result,activities);
       summaryIssue=null;progressActivities=activities;lastProgress=snapshot=next.result;emit('confirmed');return clone(snapshot);
@@ -936,7 +968,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     abortRequests();cancel(timer);deadlineCancel(ticketTimer);timer=null;ticketTimer=null;
     profile=null;drafts={};view=null;snapshot=null;guestIdentity=null;guestXP=[];running.clear();
   }
-  return Object.freeze({project,course,workerOrigin:config.workerOrigin,suspendForTrial,studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
+  return Object.freeze({project,course,workerOrigin:config.workerOrigin,suspendForTrial,teacherRemember:value=>teacherSession.preferred(value),studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,login,restore,logout,context,start,answer,resume,retry,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
     state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,snapshot:clone(snapshot),readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});
@@ -961,8 +993,9 @@ export async function createBrowserClient(config) {
     await new Promise((resolve,reject)=>{const off=auth.onAuthStateChanged(()=>{resolve();Promise.resolve().then(off);},reject);});
     if(!active())throw fail('identity-changed');
     const browserSession=createAccountSession({document,location,project});
+    const teacherSession=createTeacherSession({storage:globalThis.localStorage,project});
     if(browserSession.isAccount(auth.currentUser)&&browserSession.has())await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    else if(!browserSession.isAccount(auth.currentUser))await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    else if(!browserSession.isAccount(auth.currentUser)&&!teacherSession.has(auth.currentUser))await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
     return {app,auth,db:app.firestore(),persistence:firebase.auth.Auth.Persistence.SESSION,accountPersistence:firebase.auth.Auth.Persistence.LOCAL,browserSession,
       googleProvider:()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p;}};
   })().catch(error=>{opening=null;throw error;});

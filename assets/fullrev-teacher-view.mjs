@@ -1,4 +1,5 @@
-import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
 // 題面及解答只接受教師授權回應；不載入公開舊教材、不持久保存。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function openTeacherQuestion({client,activity,round,current=()=>true}){
@@ -12,6 +13,7 @@ const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof v
 const contentKey=value=>JSON.stringify(canonical(value));
 export function checkTeacherAnswer(question,expected,actual){
  const d=question.data;
+ if(d.mode?.startsWith('u402-'))return gradeU402Teacher(question,expected,actual).correct;
  if(d.mode==='u401-route'){
   const cut=selectU401SecondCut(d,actual?.path);
   return cut!==null&&isU401RouteValid({...d,cut:[...d.cut,cut]},actual?.reroute);
@@ -23,6 +25,7 @@ export function checkTeacherAnswer(question,expected,actual){
  return contentKey(actual)===contentKey(expected);
 }
 function feedbackCode(d,expected,actual){
+ if(d.mode?.startsWith('u402-'))return gradeU402Teacher({data:d},expected,actual).feedback;
  if(d.mode==='u401-route')return 'ROUTE';
  if(d.mode==='u401-concept')return 'CONCEPT';
  const ps=actual?.placements||[],matched=slot=>{const chosen=ps.filter(p=>p[1]===slot);return chosen.length===1&&expected.placements.some(p=>p[1]===slot&&p[0]===chosen[0][0]);};
@@ -83,25 +86,48 @@ function fillAnswer(handle,host,question,answer){
  }
  return handle.restoreDraft?.(draft)===true;
 }
-export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHandle,toolsHost,solutionHost,changed=()=>{},showSolution=false,solutionTitle='本組解答與說明'}){
+export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHandle,toolsHost,solutionHost,changed=()=>{},showSolution=false,solutionTitle='本組解答與說明',onPairChange=null}){
  const tools=node('div'),stage=node('section'),solution=node('section');tools.id='tbar';tools.className='teacher-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','教師工具');solution.id='teacher-solution';solution.hidden=true;
  // 保留原 renderer（含未完成操作、展開狀態與回饋），解答只在同位置的唯讀 renderer 顯示。
  let disposed=false,solutionShown=false,preview=null,showingOriginal=false,savedOriginal=false;
  const previewStage=node('section');previewStage.hidden=true;previewStage.dataset.teacherAnswer='';
  const button=(id,text,run)=>{const b=node('button',text);b.id=id;b.type='button';b.className='btn';b.onclick=run;tools.append(b);return b;};
+ const entries=Array.isArray(value.pair)&&value.pair.length?value.pair:[{question:value.question,solution:value.solution}];
+ let currentIndex=Math.max(0,entries.findIndex(e=>e?.question?.slot===value.question?.slot));
+ let currentQuestion=entries[currentIndex]?.question||value.question;
+ let currentSolution=entries[currentIndex]?.solution||value.solution;
  const reveal=button('tb-ans','顯示解答',()=>setSolution(!solutionShown));
+ const pairButtons=entries.length>1?entries.map((entry,idx)=>{
+  const label=entry.question?.slot===1?'第 2 組':entry.question?.slot===0?'第 1 組':`第 ${idx+1} 組`;
+  const b=button('tb-slot-'+idx,label,()=>selectPair(idx));
+  b.setAttribute('aria-pressed',String(idx===currentIndex));
+  return b;
+ }):[];
  button('tb-new','換一組',onNew);
  if(questionHandle){
   stage.append(...host.childNodes);host.append(stage,previewStage);
   (toolsHost||host).append(tools);(solutionHost||host).append(solution);
  }
  else host.replaceChildren(stage,previewStage,tools,solution);
- const handle=questionHandle||renderQuestion(value.question,stage,{changed,demonstration:true,shell:true,originals:value.originals});
- const {answer,notes,performance}=value.solution;
- if(notes.length)solution.append(node('h3',value.question.data.mode?.startsWith('u401-')&&solutionTitle==='本組解答與說明'?'解答與說明':solutionTitle));
- notes.forEach(text=>solution.append(node('p',text)));
- const unavailable=node('p',notes.length?'解答暫時無法套入作答區，請先參考下方說明。':'解答暫時無法套入作答區。');unavailable.setAttribute('role','status');unavailable.hidden=true;solution.append(unavailable);
- const activeHandle=()=>solutionShown?preview:handle;
+ let currentHandle=questionHandle||renderQuestion(currentQuestion,stage,{changed,demonstration:true,shell:true,originals:value.originals});
+ const unavailable=node('p','');unavailable.setAttribute('role','status');unavailable.hidden=true;
+ function hasSolutionBody(sol,q){
+  return Boolean((Array.isArray(sol.notes)&&sol.notes.length)||(q.data?.mode==='u402-url-parts'&&sol.urlBreakdown));
+ }
+ function renderSolutionPanel(sol,q){
+  solution.replaceChildren();
+  const notes=Array.isArray(sol.notes)?sol.notes:[];
+  const hasBreakdown=Boolean(q.data?.mode==='u402-url-parts'&&sol.urlBreakdown);
+  const title=(q.data?.mode?.startsWith('u401-')||q.data?.mode?.startsWith('u402-'))&&solutionTitle==='本組解答與說明'?'解答與說明':solutionTitle;
+  if(notes.length||hasBreakdown)solution.append(node('h3',title));
+  if(hasBreakdown)renderU402UrlBreakdown(solution,q,sol.urlBreakdown);
+  notes.forEach(text=>solution.append(node('p',text)));
+  unavailable.textContent=notes.length||hasBreakdown?'解答暫時無法套入作答區，請先參考下方說明。':'解答暫時無法套入作答區。';
+  unavailable.hidden=true;
+  solution.append(unavailable);
+ }
+ renderSolutionPanel(currentSolution,currentQuestion);
+ const activeHandle=()=>solutionShown?preview:currentHandle;
  function clearPreview(){preview?.dispose?.();preview=null;previewStage.replaceChildren();}
  function setSolution(show){
   if(disposed||show===solutionShown)return;
@@ -109,8 +135,8 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
    // 隱藏元件仍在記憶體中；移出 DOM 可保留原 id 與 label 關係，又不與預覽重複。
    savedOriginal=showingOriginal;stage.hidden=true;stage.remove();previewStage.hidden=false;
    try{
-    preview=renderQuestion(structuredClone(value.question),previewStage,{changed(){},demonstration:true,shell:false,originals:structuredClone(value.originals)});
-    if(!fillTeacherAnswer(preview,previewStage,value.question,answer))clearPreview();
+    preview=renderQuestion(structuredClone(currentQuestion),previewStage,{changed(){},demonstration:true,shell:false,originals:structuredClone(value.originals)});
+    if(!fillTeacherAnswer(preview,previewStage,currentQuestion,currentSolution.answer))clearPreview();
    }catch{clearPreview();}
    unavailable.hidden=!!preview;
    previewStage.inert=true;
@@ -121,26 +147,51 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
    clearPreview();previewStage.hidden=true;stage.hidden=false;host.replaceChildren(stage,...host.childNodes);
    showingOriginal=savedOriginal;tools.querySelector('#tb-orig')?.setAttribute('aria-pressed',String(showingOriginal));
   }
-  solutionShown=show;solution.hidden=!show||(!notes.length&&unavailable.hidden);reveal.textContent=show?'隱藏解答':'顯示解答';reveal.setAttribute('aria-pressed',String(show));changed();
+  solutionShown=show;solution.hidden=!show||(!hasSolutionBody(currentSolution,currentQuestion)&&unavailable.hidden);reveal.textContent=show?'隱藏解答':'顯示解答';reveal.setAttribute('aria-pressed',String(show));changed();
  }
- if(value.originals?.length===value.question.data.photos?.length&&handle.setOriginal){
+ function selectPair(idx){
+  if(disposed||idx<0||idx>=entries.length||idx===currentIndex)return false;
+  if(solutionShown)setSolution(false);
+  currentIndex=idx;
+  currentQuestion=entries[currentIndex].question;
+  currentSolution=entries[currentIndex].solution;
+  currentHandle?.dispose?.();
+  stage.replaceChildren();
+  currentHandle=renderQuestion(currentQuestion,stage,{changed,demonstration:true,shell:true,originals:value.originals});
+  renderSolutionPanel(currentSolution,currentQuestion);
+  pairButtons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===currentIndex)));
+  onPairChange?.({question:currentQuestion,solution:currentSolution,slot:currentQuestion.slot,index:currentIndex});
+  changed();
+  return true;
+ }
+ if(value.originals?.length===currentQuestion.data.photos?.length&&currentHandle.setOriginal){
   const original=button('tb-orig','對照原圖',()=>{showingOriginal=!showingOriginal;activeHandle()?.setOriginal?.(showingOriginal);original.setAttribute('aria-pressed',String(showingOriginal));});original.setAttribute('aria-pressed','false');
  }
- if(performance)button('tb-play','播放解答演出',()=>{setSolution(true);preview?.feedback?.(performance);});
+ if(currentSolution.performance)button('tb-play','播放解答演出',()=>{setSolution(true);preview?.feedback?.(currentSolution.performance);});
  if(showSolution)setSolution(true);
- const {applyTeacherSolution,fill,...publicHandle}=handle;
+ const {applyTeacherSolution,fill,...publicHandle}=currentHandle;
  return {...publicHandle,
   isTeacherSolution:()=>solutionShown,
   get:()=>activeHandle()?.get?.(),
-  ready:()=>!solutionShown&&(handle.ready?.()??true),
-  readyReason:()=>!solutionShown?handle.readyReason?.()||'':'請先隱藏解答，再送出自己的作答。',
+  ready:()=>!solutionShown&&(currentHandle.ready?.()??true),
+  readyReason:()=>!solutionShown?currentHandle.readyReason?.()||'':'請先隱藏解答，再送出自己的作答。',
   fields:()=>activeHandle()?.fields?.()||[],
+  snapshot:()=>activeHandle()?.snapshot?.(),
+  draft:()=>currentHandle.draft?.(),
+  applyStepResults:(results,expectedJson)=>currentHandle.applyStepResults?.(results,expectedJson),
+  setStepState:(...args)=>currentHandle.setStepState?.(...args),
+  setFrozen:next=>currentHandle.setFrozen?.(next),
+  complete:label=>currentHandle.complete?.(label),
+  freeze:()=>currentHandle.freeze?.(),
   feedback:(...args)=>activeHandle()?.feedback?.(...args),
   setOriginal:(on)=>{showingOriginal=!!on;activeHandle()?.setOriginal?.(on);tools.querySelector('#tb-orig')?.setAttribute('aria-pressed',String(showingOriginal));},
-  restoreDraft:(draft)=>!solutionShown&&handle.restoreDraft?.(draft),
-  canCheck:()=>!solutionShown&&answer!=null&&!performance&&!/^recording-/.test(value.question.data.mode||''),
-  check:actual=>checkTeacherAnswer(value.question,answer,actual),
-  teacherFeedback:actual=>feedbackCode(value.question.data,answer,actual),
-  dispose(){if(disposed)return;disposed=true;preview?.dispose?.();previewStage?.remove();handle?.dispose?.();stage.remove();tools.remove();solution.remove();if(!questionHandle)host.replaceChildren();value=null;}
+  restoreDraft:(draft)=>!solutionShown&&currentHandle.restoreDraft?.(draft),
+  canCheck:()=>!solutionShown&&currentSolution.answer!=null&&!currentSolution.performance&&!/^recording-/.test(currentQuestion.data.mode||''),
+  check:actual=>checkTeacherAnswer(currentQuestion,currentSolution.answer,actual),
+  teacherFeedback:actual=>feedbackCode(currentQuestion.data,currentSolution.answer,actual),
+  teacherFeedbackDetail:actual=>currentQuestion.data?.mode?.startsWith('u402-')?gradeU402Teacher(currentQuestion,currentSolution.answer,actual):{correct:checkTeacherAnswer(currentQuestion,currentSolution.answer,actual),feedback:feedbackCode(currentQuestion.data,currentSolution.answer,actual)},
+  selectPair,
+  currentEntry:()=>({question:currentQuestion,solution:currentSolution}),
+  dispose(){if(disposed)return;disposed=true;preview?.dispose?.();previewStage?.remove();currentHandle?.dispose?.();stage.remove();tools.remove();solution.remove();if(!questionHandle)host.replaceChildren();value=null;}
  };
 }

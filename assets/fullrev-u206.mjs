@@ -1,20 +1,20 @@
-import {identityMessage,identityStep,assertIdentity} from './fullrev-identity.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {identityMessage,identityStep,assertIdentity} from './fullrev-identity.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {growth} from './fullrev-progress.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {creditedRecord,mergeTaskSections} from './fullrev-shell.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {ROUND_COPY} from './fullrev-activities.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {openTeacherQuestion,mountTeacherQuestion,checkTeacherAnswer} from './fullrev-teacher-view.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {enterTrial} from './fullrev-trial.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from '../shared/activity-flow.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=a0159e250da153dbb0d270698e4fa387504d36cb7872e779d589f644fc87c733';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {growth} from './fullrev-progress.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {creditedRecord,mergeTaskSections} from './fullrev-shell.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {ROUND_COPY} from './fullrev-activities.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {openTeacherQuestion,mountTeacherQuestion,checkTeacherAnswer} from './fullrev-teacher-view.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {enterTrial} from './fullrev-trial.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from '../shared/activity-flow.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
 
 const releaseRounds=ROUNDS.map((r,i)=>({...r,instruction:()=>ROUND_COPY[8][i]}));
 

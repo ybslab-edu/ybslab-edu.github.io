@@ -1,10 +1,10 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
-import {validItemHealth} from './fullrev-item-health.mjs?v=b07cb4ea9710ca7c7d31b598ce0f6e1b8fa9fb6cd2418d0cfe704dc5eb57d829';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {validItemHealth} from './fullrev-item-health.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -97,8 +97,25 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   readModel?.subscribeRetry?.(value=>{readingRetry=profile?value:null;emit(status);});
   const savedSignal = () => {try{return shared?.getItem(signalKey)||'';}catch{return signal;}};
   signal=savedSignal();
-  function save() {if(trialSuspended)return true;try{storage?.setItem(storageKey,JSON.stringify({uid:profile?.uid,signal,drafts,guest:profile?.guest,
-    ...(profile?.provider==='anonymous'?{guestXP}:{})}));}catch{emit('storage-pending');}return workStore.write(profile?.uid,drafts);}
+  let savedWork;
+  let expiredWork={};
+  function save(fresh=false) {if(trialSuspended)return true;
+    if(savedWork===undefined){try{savedWork=JSON.parse(storage?.getItem(storageKey)||'null');}catch{}savedWork??={};}
+    const previous=savedWork.uid===profile?.uid?savedWork.drafts||{}:{};
+    const expiredBefore=savedWork.uid===profile?.uid?expiredWork:{};
+    expiredWork=expiredBefore;
+    savedWork={uid:profile?.uid,signal,drafts:clone(previous),
+      guest:profile?.guest,...(profile?.provider==='anonymous'?{guestXP}:{})};
+    // 每個關卡只在共享儲存成功後推進比較基準；失敗的輸入仍留在記憶體供下次重試。
+    const accepted=workStore.write(profile?.uid,drafts,previous,(scope,d)=>{
+      if(d)savedWork.drafts[scope]=clone(d);else delete savedWork.drafts[scope];
+    },{expiredBefore,fresh,onExpired:(scope,old)=>{
+      if(old)expiredWork[scope]=clone(old);else delete expiredWork[scope];
+    }});
+    // TTL 淘汰基準僅留本分頁記憶體；重新載入不帶回已淘汰草稿。
+    const persisted={...savedWork,drafts:Object.fromEntries(Object.entries(savedWork.drafts).filter(([scope])=>!expiredWork[scope]))};
+    try{storage?.setItem(storageKey,JSON.stringify(persisted));}catch{emit('storage-pending');}
+    return accepted;}
   function purgeUID(uid){if(uid){workStore.purge(uid);
     try{
       const keys=Array.from({length:storage?.length||0},(_,i)=>storage.key(i)),roundPrefix='ybs:fullrev:round:'+project+':';
@@ -119,7 +136,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(preserveShared)progressCache=createProgressCache({storage:shared,project,course});else progressCache.purge();
     progressActivities=null;binding=null;summaryIssue=null;purgeUID(uid);
     cancel(timer);timer=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();drafts={};guestXP=[];guestIdentity=null;snapshot=null;lastProgress=null;view=null;readingRetry=null;profile=null;
-    try{storage?.removeItem(storageKey);}catch{} emit('signed-out');}
+    savedWork={};expiredWork={};try{storage?.removeItem(storageKey);}catch{} emit('signed-out');}
   function broadcast() {if(trialSuspended)return;signal=requestId();try{shared?.setItem(signalKey,signal);}catch{}}
   function active(mark) {
     if(trialSuspended)throw fail('identity-changed');
@@ -267,6 +284,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     });
   }
   function restorable(value){
+    savedWork={uid:profile.uid,signal,drafts:clone(value)};expiredWork={};
     const entries=Object.entries(value).filter(([key,d])=>inProgress(d)&&validContext(d.context)&&d.uid===profile.uid
           &&(isGuestContext(d.context)?profile.provider==='anonymous'&&profile.guest?.classKey===d.context.classKey
             &&profile.guest?.cls===d.context.cls&&profile.guest?.seat===d.context.seat&&!d.ticketMode&&d.ticket===undefined:profile.provider!=='anonymous')
@@ -538,7 +556,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(isGuestContext(d.context)&&guestCompletion(value)&&pending.op==='answer'
         &&!guestXP.some(r=>r.activity===d.activity&&r.round===d.round))guestXP.push({activity:d.activity,round:d.round,at:now()});
       view=output;
-      save();
+      save(true);
       if(value.completed&&!isGuestContext(d.context)){
         // 進度投影失敗只退回重查；已提交的過關回條仍須送達畫面。
         try{applyProgressDelta(value,d);}catch{snapshot=null;lastProgress=null;progressCache.purge();}

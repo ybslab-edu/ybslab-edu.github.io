@@ -327,7 +327,7 @@ body .rounds .done{color:inherit}
 
 body [style*="font-size: 11px"],body [style*="font-size: 12px"],body [style*="font-size: 13px"],body [style*="font-size: 14px"],body [style*="font-size: 15px"],body [style*="font-size: 16px"]{font-size:var(--text-min,17px)!important}
 body :where(h5,h6){font-size:var(--text-min,17px)}
-body header.top:not(#activity-header) .rounds button{white-space:normal;overflow-wrap:anywhere}
+body header.top:where(:not(#activity-header)) .rounds button{white-space:normal;overflow-wrap:anywhere}
 
 /* 共用 CSS 仍由舊外框的相容測試／頁面載入；新版頁首之外保留原有結構。 */
 body header.top:not(#activity-header){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;padding:22px 20px;background:var(--panel);border-top:2px solid var(--edge)}
@@ -345,12 +345,12 @@ body header.top:not(#activity-header) .xp-header progress::-webkit-progress-bar{
 body header.top:not(#activity-header) .xp-header progress::-webkit-progress-value{background:var(--frost)}
 body header.top:not(#activity-header) .xp-header progress::-moz-progress-bar{background:var(--frost)}
 body header.top:not(#activity-header) .xp-header .small{grid-column:1/-1}
-body header.top:not(#activity-header) .rounds{display:flex;flex-wrap:wrap;gap:12px;padding:4px}
-body header.top:not(#activity-header) .rounds button{background:var(--panel-hi);border:2px solid var(--line);padding:5px 14px;min-height:0;transform:skewX(var(--skew));font-family:var(--f-num);font-style:italic;outline:none}
-body header.top:not(#activity-header) .rounds button::before,body header.top:not(#activity-header) .rounds button::after{content:none}
-body header.top:not(#activity-header) .rounds button.passed{color:var(--round-passed-ink);border-color:var(--frost)}
-body header.top:not(#activity-header) .rounds button[aria-pressed="true"]{color:var(--ember);border-color:var(--ember)}
-body header.top:not(#activity-header) .rounds button:focus-visible{outline:3px solid var(--frost);outline-offset:-5px}
+body header.top:where(:not(#activity-header)) .rounds{display:flex;flex-wrap:wrap;gap:12px;padding:4px}
+body header.top:where(:not(#activity-header)) .rounds button{background:var(--panel-hi);border:2px solid var(--line);padding:5px 14px;min-height:0;transform:skewX(var(--skew));font-family:var(--f-num);font-style:italic;outline:none}
+body header.top:where(:not(#activity-header)) .rounds button::before,body header.top:where(:not(#activity-header)) .rounds button::after{content:none}
+body header.top:where(:not(#activity-header)) .rounds button.passed{color:var(--round-passed-ink);border-color:var(--frost)}
+body header.top:where(:not(#activity-header)) .rounds button[aria-pressed="true"]{color:var(--ember);border-color:var(--ember)}
+body header.top:where(:not(#activity-header)) .rounds button:focus-visible{outline:3px solid var(--frost);outline-offset:-5px}
 @media(max-width:640px){
   body header.top:not(#activity-header){grid-template-columns:minmax(0,1fr)}
   body header.top:not(#activity-header) .xp-header{width:100%;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:12px}

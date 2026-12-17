@@ -16,3 +16,24 @@
 .site-bar .site-inner nav{display:flex;align-items:center;gap:16px;margin-left:auto}
 .site-bar .site-inner nav:has(> [hidden]:only-child){display:none}
 @media(prefers-reduced-motion:reduce){.logo .motto .k{transition:none!important}.logo .motto.lit .k{transform:none}}
+
+/* 成長頁會停用 shell.css；此共用品牌資源仍由正式 builder 載入。 */
+body .site-bar:has(+ .growth-page) .site-inner{
+ box-sizing:border-box;width:auto;max-width:none;margin-inline:3.5%;padding-inline:0;
+}
+body .paper.growth-page{width:auto;max-width:none;margin-inline:3.5%;padding-inline:0;border-inline:0;background:transparent}
+body .growth-page :is(h1,h2,h3){font-family:var(--body,sans-serif);font-weight:700}
+body .growth-page :is(.next-step,.level-panel){border-top-width:2px}
+body .growth-page :is(.current-description,.chart-note,.notice p){max-width:46em}
+@media(min-width:1400px){
+ body .growth-page .overview{grid-template-columns:minmax(250px,1fr) minmax(0,3fr);gap:4%}
+ body .growth-page .chart-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:600px){
+ body .paper.growth-page,body .site-bar:has(+ .growth-page) .site-inner{width:calc(100% - 32px);margin-inline:auto}
+}
+
+body .growth-page :is(.next-step,.level-panel,.station-body,.station.locked){border-radius:4px}
+body .growth-page .station-body{background:transparent;border:0;border-top:1px solid var(--line);padding-inline:0}
+body .growth-page .level-panel{background:transparent;border-bottom:1px solid var(--line)}
+body .growth-page .learning-summary strong{font-size:28px}

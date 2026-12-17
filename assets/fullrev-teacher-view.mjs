@@ -1,5 +1,5 @@
-import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
 // 題面及解答只接受教師授權回應；不載入公開舊教材、不持久保存。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function openTeacherQuestion({client,activity,round,current=()=>true}){

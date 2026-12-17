@@ -1,4 +1,4 @@
-import {inputState} from './fullrev-answer-ui.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {inputState} from './fullrev-answer-ui.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
 // 通用成果介面；題目、素材與教學內容均來自授權回應，不含答案或判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const urls=new WeakMap();

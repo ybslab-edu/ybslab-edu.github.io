@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><script src="/assets/theme.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script><link rel="stylesheet" href="/assets/theme-light.css?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906">
+<meta charset="utf-8"><script src="/assets/theme.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><link rel="stylesheet" href="/assets/theme-light.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script id="oldsite-redirect">
 // 舊站 origin/main 的轉址頁對照；測試資料保留來源 commit 與所有目錄別名。
@@ -101,7 +101,7 @@ if (oldsiteTarget !== null) location.replace(oldsiteTarget);
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>找不到這一頁｜YBS Lab</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/assets/favicon.svg?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca" type="image/svg+xml">
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -182,6 +182,16 @@ footer{background:var(--void);border-top:2px solid var(--edge)}
 /* ==淺色模式：自動產生（tools/theme-light-gen.py），勿手改== */
 :root[data-theme="light"]{--void:#F7F7F9;--panel:#F2F3F5;--panel-hi:#EEEFF2;--edge:#D1D4DA;--text:#1E232D;--dim:#4F586E;--frost:#1D7B8B;--alert:#A01A08;--alert-wash:#F2EEEF;--why:#462188;--because:#1A568E;--so:#955713}
 /* ==淺色模式：自動產生結束== */
+
+/* 滿版錯誤入口，文字維持適合閱讀的行長。 */
+.in,main.in{width:100%;max-width:none;padding-inline:3.5%}
+.bar{border-bottom-width:1px}
+.bar nav{flex-wrap:wrap}
+main.in p{max-width:46em}
+h1{font-weight:700}
+.go a{clip-path:none;border-radius:4px;min-height:44px;font-weight:500}
+.go a:focus-visible{outline-color:var(--frost);outline-offset:3px}
+@media(max-width:600px){.in,main.in{padding-inline:16px}.bar nav{gap:10px 18px}}
 </style>
 </head>
 <body>

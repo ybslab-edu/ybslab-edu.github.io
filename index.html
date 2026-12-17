@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><script src="/assets/theme.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script><link rel="stylesheet" href="/assets/theme-light.css?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906">
+<meta charset="utf-8"><script src="/assets/theme.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><link rel="stylesheet" href="/assets/theme-light.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YBS Lab</title>
-<link rel="icon" href="/assets/favicon.svg?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YBS Lab">
 <meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png">
@@ -289,9 +289,69 @@ footer .in{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;pa
 /* ==淺色模式：自動產生（tools/theme-light-gen.py），勿手改== */
 :root[data-theme="light"]{--void:#F7F7F9;--panel:#F2F3F5;--panel-hi:#EEEFF2;--edge:#D1D4DA;--text:#1E232D;--dim:#4F586E;--frost:#1D7B8B;--A:#A03D08;--P:#155893;--D:#2408A0;--H:#921641;--Da:#7A1693;--I:#0827A0;--why:#462188;--because:#1A568E;--so:#955713}
 /* ==淺色模式：自動產生結束== */
+
+/* 滿版閱讀外框；保留原有主題色與內容順序。 */
+.in{width:100%;max-width:none;padding-inline:3.5%}
+.bar{border-bottom-width:1px}
+.bar nav{flex-wrap:wrap;gap:12px 24px}
+h1,h2,h3{font-weight:700}
+.num{font-family:var(--f-text,sans-serif);font-style:normal;font-weight:500}
+@media(max-width:600px){
+ .in{padding-inline:16px}
+ .bar .in{gap:12px}
+ .bar nav{gap:8px 18px}
+}
+
+.prog{padding-block:36px 12px}
+.prog h1{font-size:32px;font-weight:700}
+.board{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px 4%;margin-top:32px}
+.board>*,.side-col{min-width:0}
+.q-now{background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--ember);padding:0;clip-path:none;margin-bottom:24px}
+.q-now-in{clip-path:none;grid-template-columns:minmax(0,1fr);gap:20px;padding:24px 28px}
+.q-when{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:8px 16px}
+.q-when .num{font-size:24px;line-height:1.4;font-weight:500}
+.q-bigs{gap:24px}
+.q-big{gap:14px}
+.q-big+.q-big{border-top:1px solid var(--rule);padding-top:24px}
+.q-big h3{font-size:clamp(26px,1.7vw,36px);font-weight:700;line-height:1.4;text-wrap:pretty}
+.q-why{max-width:46em}
+.q-rounds{gap:4px 18px}
+.q-rounds li{background:transparent;clip-path:none;padding:2px 0}
+.q-rounds .num{color:var(--muted)}
+.tag,.btn,.terms button,.sched{clip-path:none;border-radius:4px}
+.tag{padding:2px 8px;background:var(--faint);color:var(--ink);font-weight:500}
+.tag.side{outline:none;border:1px dashed var(--rule)}
+.btn,.terms button{min-height:44px;font-weight:500}
+.terms button{border:1px solid var(--rule);background:transparent;padding:8px 16px}
+.terms button[aria-pressed="true"]{border-color:var(--muted);background:var(--faint)}
+.btn{border:1px solid var(--rule);padding:10px 20px}
+.btn-main{border-color:var(--ember);font-weight:700}
+.btn:focus-visible,.terms button:focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+.q-row,.log.past .q-row{background:transparent;border-bottom:1px solid var(--rule);padding:14px 0;gap:6px 16px;grid-template-columns:2.5rem minmax(0,1fr) auto}
+.q-row .n,.log.past .q-row .n{font-size:18px}
+.q-row.is-side{outline:0;border-bottom-style:dashed}
+.q-row .t{font-weight:500;line-height:1.6}
+.q-row .t,.q-row .m{overflow-wrap:anywhere}
+.pace-no .num{font-size:24px;font-weight:500}
+.segs{padding:0;gap:4px}
+.segs li{transform:none;border-width:1px;height:6px}
+.segs .cur{height:10px}
+.side-h{font-weight:700}
+.side-note{max-width:42em}
+.sched{padding:1px}
+footer{border-top-width:1px;margin-top:48px}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .prog{padding-top:24px}
+ .prog h1{font-size:28px}
+ .q-now-in{padding:20px 16px}
+ .q-row,.log.past .q-row{grid-template-columns:1.7rem minmax(0,1fr) auto;gap:6px 8px}
+ .q-big h3{font-size:26px}
+}
+
 </style>
-<link rel="stylesheet" data-site-brand href="assets/site-brand.css?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906">
-<script type="module" src="assets/site-brand.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script>
+<link rel="stylesheet" data-site-brand href="assets/site-brand.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
+<script type="module" src="assets/site-brand.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
 </head>
 <body>
 
@@ -327,8 +387,8 @@ footer .in{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;pa
 
 <footer><div class="in"><span>© 2026 YBS Lab for Education　<a href="about/#h-rights" style="color:inherit">保留所有權利</a></span></div></footer>
 
-<script src="assets/curriculum.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script>
-<script src="assets/activities.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906&amp;u206=20261123"></script>
+<script src="assets/curriculum.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
+<script src="assets/activities.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca&amp;u206=20261123"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

@@ -1,11 +1,11 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {createBrowserClient} from './fullrev-client.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {createBrowserClient} from './fullrev-client.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
 export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
  host.classList.add('u207-v4','v4-projection');
  let data=null,busy=false,revision=0,broadcast=false,page=0;

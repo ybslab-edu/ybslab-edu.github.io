@@ -1,11 +1,11 @@
-import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';
+import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -141,7 +141,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -192,7 +192,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -1002,8 +1002,8 @@ export function growthJourney(result,activities) {
   return {...result,stations,badges:stations.filter(a=>a.complete)};
 }
 export async function mountGrowth({client:promise}) {
-  if(new URLSearchParams(location.search).has('subject')||new URLSearchParams(location.search).has('classKey'))return mountTeacherGrowth({client:promise});
-  if(location.search.includes('cls=')||location.search.includes('seat='))return mountTeacher({client:promise});
+  const query=new URLSearchParams(location.search);
+  if(['subject','classKey','cls','seat'].some(key=>query.has(key)))return mountTeacherGrowth({client:promise});
   const p=growthLayout(),coordinate=createGrowthRefresh();let reading=0,shownUID=null,needsFresh=true,versionNotice='',activeRead=null;
   try{p.client=await identityStep(promise);if(!p.active())return p.dispose;}catch(e){if(p.active())p.status.textContent=identityMessage(e);p.dispose();return p.dispose;}
   mountHistory({client:p.client,host:p.$('growth'),scope:()=>({}),life:p,available:()=>!p.client.state().profile?.owner});
@@ -1062,7 +1062,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');
@@ -1219,8 +1219,18 @@ export async function teacherSnapshots(client,classKey,activities,{signal,subjec
 }
 
 // Owner projection only; no additional API, saved roster, or writable student actions.
+function invalidTeacherGrowth(){
+  history.replaceState(history.state,'',location.pathname);
+  activePage?.dispose();
+  if(!document.body.querySelector('.growth-page'))growthLayout().dispose();
+  const main=document.body.querySelector('.growth-page'),heading=node('h1','學生查閱連結不完整或已失效'),home=node('a','回首頁');
+  home.href='/';main.replaceChildren(heading,node('p','請使用完整的學生查閱連結。'),home);
+}
 async function mountTeacherGrowth({client:promise}) {
-  let target;try{target=teacherTarget(location.search);}catch{return mountTeacher({client:promise});}
+  let target;try{
+    const query=new URLSearchParams(location.search);target=teacherTarget(location.search);
+    if(!target||['subject','classKey','cls','seat'].some(key=>query.getAll(key).length!==1))return invalidTeacherGrowth();
+  }catch{return invalidTeacherGrowth();}
   const p=growthLayout(target);let reading=0,shownUID;
   document.body.classList.add('teacher-growth');
   const teacherStyle=node('style','.teacher-growth :is(p,a,span,small,b,label,button,summary,li,dt,dd,text){font-size:max(17px,1em)}');document.head.append(teacherStyle);
@@ -1235,11 +1245,11 @@ async function mountTeacherGrowth({client:promise}) {
   }
   p.$('signin-title').textContent='教師登入後查看學生成長';
   p.$('signin').querySelector('p').textContent='僅限課程擁有者查閱；這裡不提供學生作答操作。';
-  const back=node('a','← 返回教師紀錄');back.href='/115-g9/teacher/';heading.after(back);
+  const back=node('a','← 回首頁');back.href='/';heading.after(back);
   try{p.client=await identityStep(promise);if(!p.active())return p.dispose;}catch(e){p.status.textContent=identityMessage(e);return p.dispose;}
   async function refresh(){
     if(!p.active())return;const n=++reading;p.clear();p.status.textContent='正在確認學生的雲端紀錄…';
-    if(!target){p.status.textContent='請返回教師紀錄重新選擇學生。';return;}
+    if(!target){p.status.textContent='學生查閱連結已清除，請重新開啟完整連結。';return;}
     try{
       const activities=growthActivities(),snapshots=await teacherSnapshots(p.client,target.classKey,activities,{subject:target.subject}),xp=await xpCore();
       if(!p.active()||n!==reading||!p.client.state().profile)return;

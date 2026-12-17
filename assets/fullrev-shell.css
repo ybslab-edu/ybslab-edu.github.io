@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906');
+@import url('./fullrev-volunteer-sheet.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -387,3 +387,40 @@ body .fullrev-activity .u402 p,
 /* ==淺色模式：自動產生（tools/theme-light-gen.py），勿手改== */
 :root[data-theme="light"] .fullrev-activity .lab-canvas{--teach-wave:#464F62;--teach-sample:#955713}
 /* ==淺色模式：自動產生結束== */
+
+/* 正式活動滿版外框；不套用於登入閘門、帳號選單或教師頁。 */
+body .wrap.fullrev-activity,
+body .shell-header-wrap.fullrev-activity~#main>.wrap{
+ box-sizing:border-box;width:93%;max-width:none;padding-inline:0;min-width:0;
+}
+body .fullrev-activity:is(.shell-header-wrap,#trial) header.top{padding:16px 0 20px;border-bottom:1px solid var(--edge)}
+body .fullrev-activity:is(.shell-header-wrap,#trial) header.top::before{display:none}
+body .fullrev-activity .task-work{min-width:0}
+body .fullrev-activity :is(.order,.warmup,.verdict,.lab-stat){clip-path:none;border-width:1px;border-radius:4px}
+body .fullrev-activity :is(.task-work,.foot) .btn{clip-path:none;border:1px solid var(--edge);border-radius:4px;font-weight:500}
+body .fullrev-activity :is(.task-work,.foot) .btn.primary{border-color:var(--ember);font-weight:700}
+body .fullrev-activity :is(.tag,.order .tk b){clip-path:none;border-radius:3px}
+body .fullrev-activity :is(h1,h2,h3){font-weight:700}
+body .fullrev-activity :is(.sec-h .num,.slot .n){font-family:var(--f-text,sans-serif);font-style:normal}
+body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds{padding:4px 0;gap:10px}
+body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button{
+ transform:none;background:var(--panel-hi);border:1px solid var(--edge);border-radius:4px;box-shadow:none;font-weight:500;
+}
+body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button::before,
+body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button .round-depth{display:none}
+body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button[aria-pressed="true"]{border-color:var(--ember);color:var(--ember);font-weight:700}
+body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button.passed:not([aria-pressed="true"]){border-color:var(--frost);color:var(--frost)}
+body .fullrev-activity .quest-answers{max-width:52rem}
+@media(max-width:600px){
+ body .wrap.fullrev-activity,body .shell-header-wrap.fullrev-activity~#main>.wrap{width:calc(100% - 32px)}
+ body .fullrev-activity:is(.shell-header-wrap,#trial) header.top{padding-inline:0}
+ body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds{gap:6px}
+}
+
+body #trial.fullrev-activity .sec .btn{clip-path:none;border:1px solid var(--edge);border-radius:4px;font-weight:500}
+body #trial.fullrev-activity .sec .btn.primary{border-color:var(--ember);font-weight:700}
+body .fullrev-activity .num{font-family:var(--f-text,sans-serif);font-style:normal;font-weight:500}
+
+/* 平面回合按鈕保留停用與鍵盤焦點，狀態不依賴立體位移。 */
+body .fullrev-activity .rounds button:disabled{cursor:default;opacity:.65}
+body .fullrev-activity header.top .rounds button:focus-visible{outline:3px solid var(--frost);outline-offset:2px}

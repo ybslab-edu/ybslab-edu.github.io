@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><script src="/assets/theme.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script><link rel="stylesheet" href="/assets/theme-light.css?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906">
+<meta charset="utf-8"><script src="/assets/theme.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><link rel="stylesheet" href="/assets/theme-light.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學習地圖｜YBS Lab</title>
-<link rel="icon" href="/assets/favicon.svg?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YBS Lab">
 <meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png">
@@ -116,6 +116,7 @@ main{flex:1}
 .views button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap}
 .radial-wrap{overflow-x:auto}
+.radial-wrap:focus-visible{outline:3px solid var(--frost);outline-offset:-3px}
 #radial{display:block;width:100%;max-width:1000px;min-width:640px;height:auto;margin:0 auto}
 #radial text{font-family:var(--f)}
 .ring{fill:none;stroke:var(--rule);stroke-width:1.5;stroke-dasharray:4 6}
@@ -270,9 +271,42 @@ button:hover,.play:hover{filter:brightness(1.12)}
 /* ==淺色模式：自動產生（tools/theme-light-gen.py），勿手改== */
 :root[data-theme="light"]{--void:#F7F7F9;--panel:#F2F3F5;--panel-hi:#EEEFF2;--edge:#D1D4DA;--text:#1E232D;--dim:#4F586E;--frost:#1D7B8B;--alert:#A01A08;--alert-wash:#F2EEEF;--A:#A03D08;--P:#155893;--D:#2408A0;--H:#921641;--Da:#7A1693;--I:#0827A0;--why:#462188;--because:#1A568E;--so:#955713}
 /* ==淺色模式：自動產生結束== */
+
+/* 滿版閱讀外框；保留原有主題色與內容順序。 */
+.in{width:100%;max-width:none;padding-inline:3.5%}
+.bar{border-bottom-width:1px}
+.bar nav{flex-wrap:wrap;gap:12px 24px}
+h1,h2,h3{font-weight:700}
+.num{font-family:var(--f-text);font-style:normal;font-weight:500}
+@media(max-width:600px){
+ .in{padding-inline:16px}
+ .bar .in{gap:12px}
+ .bar nav{gap:8px 18px}
+}
+
+.head h1,.head h2{font-weight:700}
+.map,.panel,.views button,.terms button,.close,.act .play,.lvtag,.optag,.trk,.ph .code{clip-path:none;border-radius:4px}
+.map{border-width:1px}
+.map::before{display:none}
+.views button,.terms button,.close,.act .play{min-height:44px;font-weight:500}
+.panel{border-width:1px}
+.ph h3{font-weight:700}
+.spec p,.nl,.wbs dd{max-width:48em}
+#radial-box:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr)}
+#radial-box:has(.map-panel:not([hidden])){grid-template-columns:minmax(640px,3fr) minmax(0,2fr);align-items:start}
+#radial-box>.radial-wrap,#radial-box>.map-panel{min-width:0}
+#radial{max-width:1200px;min-width:640px}
+#radial-box>.map-panel{margin:20px;border:1px solid var(--rule)}
+footer{border-top-width:1px}
+@media(max-width:1200px){#radial-box:has(.map-panel:not([hidden])){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ #radial-box>.map-panel{margin:12px}
+ .head{padding-top:28px}
+}
+
 </style>
-<link rel="stylesheet" data-site-brand href="../assets/site-brand.css?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906">
-<script type="module" src="../assets/site-brand.mjs?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script>
+<link rel="stylesheet" data-site-brand href="../assets/site-brand.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
+<script type="module" src="../assets/site-brand.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
 </head>
 <body>
 
@@ -295,7 +329,7 @@ button:hover,.play:hover{filter:brightness(1.12)}
 
   <div class="in" id="map">
     <div class="map" id="mapbox">
-      <div id="radial-box"><div class="radial-wrap"><svg id="radial" viewBox="0 0 1100 1060" role="group" aria-label="資訊科技學習地圖"></svg></div><div class="panel map-panel" id="pn-radial" hidden></div></div>
+      <div id="radial-box"><div class="radial-wrap" tabindex="0" role="region" aria-label="可左右捲動的學習地圖"><svg id="radial" viewBox="0 0 1100 1060" role="group" aria-label="資訊科技學習地圖"></svg></div><div class="panel map-panel" id="pn-radial" hidden></div></div>
       <div id="lines"></div>
       <div class="sheet">
         <div class="legend"><b style="color:var(--ink)">圖例</b>
@@ -314,8 +348,8 @@ button:hover,.play:hover{filter:brightness(1.12)}
 </main>
 
 
-<script src="../assets/curriculum.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script>
-<script src="../assets/activities.js?v=9be8e047910f20ad7927abb4efaba1717af2d2d41825b99807c1501e575ef906"></script>
+<script src="../assets/curriculum.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
+<script src="../assets/activities.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
 <script>
 const $=id=>document.getElementById(id);
 const trk=a=>a.track==='選修'?'<span class="trk opt" title="進度落後的班級可以跳過">支線</span>':'<span class="trk req">主線</span>';

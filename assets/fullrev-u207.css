@@ -73,3 +73,10 @@ body .shell-header-wrap.fullrev-u207-entry .account-name{display:block;min-width
 #activity-header.u207-mode-pending #rounds,
 #activity-header.u207-mode-pending #activity-subtitle,
 #activity-header.u207-mode-pending #round-unlock-hint{display:none!important}
+
+/* 公開投影同樣使用桌機可用寬度，保留教材自身的欄寬與捲動。 */
+body .v4-projection.wrap{box-sizing:border-box;width:93%;max-width:none;padding-inline:0}
+@media(max-width:600px){body .v4-projection.wrap{width:calc(100% - 32px)}}
+
+body .fullrev-u207 .u207-v4 :is(.u207-section,.u207-card){border-radius:4px;border-width:1px;box-shadow:none}
+body .fullrev-u207 .u207-v4 .u207-card{background:transparent}

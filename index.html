@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><script src="/assets/theme.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><link rel="stylesheet" href="/assets/theme-light.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="/assets/theme.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script><link rel="stylesheet" href="/assets/theme-light.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YBS Lab</title>
-<link rel="icon" href="/assets/favicon.svg?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YBS Lab">
-<meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png">
+<meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -54,129 +54,6 @@ main{flex:1}
 .bar nav a{text-decoration:none;color:var(--muted)}
 .bar nav a:hover{color:var(--ink)}
 .bar nav a[aria-current="page"]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ember);padding-bottom:2px}
-
-/* 區塊標題 */
-.head{padding-block:48px 18px}
-.head h2{margin:0;font-weight:900;font-size:clamp(26px,3.6vw,34px);line-height:1.2}
-.lede{margin:8px 0 0;color:var(--muted);max-width:40em}
-
-/* 圖例 */
-.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:var(--text-min,17px)}
-.legend span{display:inline-flex;align-items:center;gap:8px}
-.lg-dot{width:14px;height:14px;border-radius:50%;border:3px solid var(--ink);background:var(--surface)}
-.lg-dot.on{width:20px;height:20px;background:var(--ink);box-shadow:inset 0 0 0 3px var(--surface)}
-
-/* 地圖 */
-.map{position:relative;background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:8px 0 0;overflow:hidden}
-.map::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--contour);background-size:720px 720px;opacity:.4}
-.map>*{position:relative}
-.sheet{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);background:var(--faint);padding:12px 24px;font-size:var(--text-min,17px);color:var(--muted)}
-.sheet .legend{padding:0}
-.sheet dl{margin:0;display:flex;gap:4px 20px;flex-wrap:wrap}
-.sheet dt{display:inline;font-weight:700;color:var(--ink)}
-.sheet dd{display:inline;margin:0 0 0 6px}
-.line{--c:var(--ink);border-top:1px solid var(--faint)}
-.line:first-child{border-top:0}
-.row{display:grid;grid-template-columns:13em minmax(0,1fr);align-items:center;gap:8px;padding:18px 24px}
-.name{display:flex;flex-direction:column;gap:2px;padding-left:14px;border-left:6px solid var(--c)}
-.name b{font-size:17px;line-height:1.3}
-.name span{font-size:var(--text-min,17px);color:var(--muted)}
-.track{position:relative;display:flex}
-.track::before{content:"";position:absolute;top:13px;height:6px;border-radius:3px;background:var(--c);
-  left:calc(100% / (2 * var(--n)));right:calc(100% / (2 * var(--n)))}
-.st{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
-  font:inherit;color:inherit;background:none;border:0;padding:0 4px 4px;cursor:pointer}
-.dot{width:20px;height:20px;margin-top:6px;border-radius:50%;background:var(--surface);border:4px solid var(--c);transition:transform .15s}
-.st.has .dot{width:32px;height:32px;margin-top:0;background:var(--c);box-shadow:inset 0 0 0 4px var(--surface);border-width:4px}
-.st .txt{display:flex;flex-direction:column;align-items:inherit}
-.st .lb{font-size:var(--text-min,17px);line-height:1.35;font-weight:500}
-.st .cd{font-size:var(--text-min,17px);color:var(--muted)}
-.st:not(.has) .lb{color:var(--muted);font-weight:400}
-.st.has .lb{font-weight:700}
-.st:hover .dot{transform:scale(1.15)}
-.st[aria-expanded="true"] .dot{transform:scale(1.2)}
-.st[aria-expanded="true"] .lb{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--c);text-underline-offset:4px}
-
-/* 放射地圖 */
-.views{display:flex;gap:6px;flex-wrap:wrap}
-.views button{font:inherit;font-size:var(--text-min,17px);border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
-.views button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap}
-.radial-wrap{overflow-x:auto}
-#radial{display:block;width:100%;max-width:1000px;min-width:640px;height:auto;margin:0 auto}
-#radial text{font-family:var(--f)}
-.ring{fill:none;stroke:var(--rule);stroke-width:1.5;stroke-dasharray:4 6}
-.ring-lb{font-size:var(--text-min,17px);fill:var(--muted);font-weight:700}
-.ring-bg{fill:var(--surface)}
-.trunk{stroke:var(--c);stroke-width:7;stroke-linecap:round}
-.twig{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;opacity:.75}
-.hub rect{fill:var(--c)}
-.hub text{fill:var(--surface);font-size:var(--text-min,17px);font-weight:700}
-.core circle{fill:var(--ink)}
-.core text{fill:var(--bg)}
-.nd{cursor:pointer;outline:none}
-.nd circle{fill:var(--surface);stroke:var(--c);stroke-width:3.5;transition:r .15s}
-.nd .gr{fill:var(--c);font-size:var(--text-min,17px);font-weight:900}
-.nd.has circle{fill:var(--c)}
-.nd.has .gr{fill:var(--surface)}
-.nd .lb{fill:var(--muted);font-size:var(--text-min,17px)}
-.nd.has .lb{fill:var(--ink);font-weight:700}
-.nd .cd{fill:var(--muted);font-size:var(--text-min,17px)}
-.nd:hover .lb,.nd:focus-visible .lb{fill:var(--ink);text-decoration:underline}
-.nd:focus-visible circle,.nd[aria-pressed="true"] circle{stroke:var(--ink);stroke-width:5}
-.panel.map-panel{margin:0 24px 20px}
-.lg-gr{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);font-size:var(--text-min,17px);font-weight:900;font-style:normal;color:var(--muted)}
-
-/* 學習階段分頁 */
-.curtabs{display:flex;gap:0;margin:12px 0 4px;border-bottom:2px solid var(--rule);flex-wrap:wrap}
-.curtabs button{font:inherit;font-size:var(--text-min,17px);font-weight:700;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--muted);padding:6px 16px;cursor:pointer}
-.curtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
-.curtabs button:hover{color:var(--ink)}
-
-/* 課綱說明 */
-.lvtag{display:inline-block;margin-left:10px;font-size:var(--text-min,17px);font-weight:700;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:0 9px;vertical-align:3px}
-.spec{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 32px;background:color-mix(in srgb,var(--c) 6%,var(--surface));border-radius:10px;padding:14px 16px}
-.spec.two{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
-@media (max-width:760px){.spec.two{grid-template-columns:minmax(0,1fr)}}
-.spec .theme{grid-column:1 / -1;margin:0;font-size:var(--text-min,17px);color:var(--muted)}
-.spec .theme b{color:var(--ink)}
-.spec h4,.acts-h{margin:0 0 4px;font-size:var(--text-min,17px);color:var(--muted);font-weight:700;letter-spacing:.02em}
-.nl{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px;font-size:var(--text-min,17px);line-height:1.55}
-.nl li.sub{list-style:circle;margin-left:1.1em;color:var(--muted)}
-.optag{display:inline-block;margin-left:6px;font-size:var(--text-min,17px);font-weight:700;color:var(--muted);border:1px dashed var(--muted);border-radius:4px;padding:0 5px;vertical-align:1px}
-.optnote{grid-column:1 / -1;margin:0;font-size:var(--text-min,17px);color:var(--muted)}
-.acts-h{margin-top:2px}
-
-/* 站牌（展開面板） */
-.panel{margin:0 24px 20px;border:2px solid var(--c);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
-.panel[hidden]{display:none}
-.ph{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
-.ph h3{margin:0;font-size:20px;line-height:1.4}
-.ph .code{display:inline-block;color:var(--surface);background:var(--c);border-radius:6px;padding:0 8px;font-size:var(--text-min,17px);font-weight:700;margin-right:8px;vertical-align:2px}
-.close{font:inherit;font-size:var(--text-min,17px);background:none;border:1px solid var(--rule);color:var(--muted);border-radius:8px;padding:2px 10px;cursor:pointer}
-.acts{display:flex;flex-direction:column;gap:12px}
-.act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;padding-top:12px;border-top:1px solid var(--faint)}
-.act h4{margin:0;font-size:19px}
-.act .meta{margin:2px 0 0;color:var(--muted);font-size:var(--text-min,17px)}
-.act .play{align-self:start;text-decoration:none;font-weight:700;background:var(--c);color:var(--surface);border-radius:10px;padding:8px 18px;white-space:nowrap}
-.wbs{grid-column:1 / -1;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:var(--text-min,17px)}
-.wbs dt{font-weight:700;color:var(--muted)}
-.wbs dd{margin:0}
-.empty{margin:0;color:var(--muted)}
-
-/* 手機：路線改成直的 */
-@media (max-width:760px){
-  .row{grid-template-columns:minmax(0,1fr);padding:16px 16px 8px}
-  .track{flex-direction:column;padding-left:2px}
-  .track::before{top:calc(100% / (2 * var(--n)));bottom:calc(100% / (2 * var(--n)));left:13px;right:auto;width:6px;height:auto}
-  .st{flex-direction:row;align-items:center;text-align:left;gap:12px;padding:8px 0}
-  .dot{margin-top:0;margin-left:6px;flex:none}
-  .st.has .dot{margin-left:0}
-  .st .txt{display:flex;flex-direction:column;align-items:flex-start}
-  .panel{margin:0 16px 16px}
-  .act{grid-template-columns:minmax(0,1fr)}
-  .act .play{justify-self:start}
-}
 
 /* 學期進度 */
 .prog{padding-block:32px 8px}
@@ -234,7 +111,8 @@ main{flex:1}
 .q-row .t{font-weight:700;font-size:17px;text-decoration:none}
 .q-row .t:hover{text-decoration:underline}
 .q-row .m{font-size:var(--text-min,17px);color:var(--muted)}
-.q-row .st{font-size:var(--text-min,17px);color:var(--muted);white-space:nowrap}
+.q-row .st{display:flex;flex:1 1 0;flex-direction:column;align-items:center;gap:6px;min-width:0;position:relative;text-align:center;font:inherit;background:none;border:0;padding:0 4px 4px;font-size:var(--text-min,17px);color:var(--muted);white-space:nowrap}
+@media (max-width:760px){.q-row .st{flex-direction:row;align-items:center;gap:12px;text-align:left;padding:8px 0}}
 .q-row.is-side{background:transparent;outline:1px dashed var(--rule);outline-offset:-1px}
 .q-row.is-empty{background:transparent;padding-block:6px}
 .side-col{display:flex;flex-direction:column;gap:26px}
@@ -350,8 +228,8 @@ footer{border-top-width:1px;margin-top:48px}
 }
 
 </style>
-<link rel="stylesheet" data-site-brand href="assets/site-brand.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca">
-<script type="module" src="assets/site-brand.mjs?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
+<link rel="stylesheet" data-site-brand href="assets/site-brand.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b">
+<script type="module" src="assets/site-brand.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script>
 </head>
 <body>
 
@@ -387,8 +265,8 @@ footer{border-top-width:1px;margin-top:48px}
 
 <footer><div class="in"><span>© 2026 YBS Lab for Education　<a href="about/#h-rights" style="color:inherit">保留所有權利</a></span></div></footer>
 
-<script src="assets/curriculum.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script>
-<script src="assets/activities.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca&amp;u206=20261123"></script>
+<script src="assets/curriculum.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script>
+<script src="assets/activities.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b&amp;u206=20261123"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

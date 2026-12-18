@@ -6,9 +6,19 @@
   !/^[1-9][0-9]{2}$/.test(q.get('cls'))||!/^(?:[1-9]|[1-5][0-9]|60)$/.test(q.get('seat'));
  if(invalid)history.replaceState(history.state,'',location.pathname);
  return invalid;
-})();</script><script src="/assets/theme.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><link rel="stylesheet" href="/assets/theme-light.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"><title>我的成長紀錄｜YBS Lab</title><link rel="icon" href="/assets/favicon.svg?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"><link rel="stylesheet" href="/assets/shell.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"><link rel="stylesheet" href="/assets/site-brand.css?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca" data-site-brand></head><body><div id="invalid-growth" hidden><header class="site-bar"><div class="site-inner"><a class="brand logo" href="/" aria-label="YBS Lab：Why, because, so"><b aria-hidden="true"><span class="y">Y</span><span class="bb">B</span><span class="s">S</span> Lab</b><span class="motto" aria-hidden="true"><span>wh<span class="k y">Y</span></span><span><span class="k b">B</span>ecause</span><span><span class="k s">S</span>o</span></span></a><nav aria-label="網站導覽"><a href="/">首頁</a></nav></div></header><main class="wrap paper growth-page"><h1>學生查閱連結不完整或已失效</h1><p>請使用完整的學生查閱連結。</p><a href="/">回首頁</a></main></div><template id="growth-scripts"><script src="/assets/curriculum.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><script src="/assets/activities.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><script src="/assets/fullrev-config.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><script src="/assets/login.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script><script src="/assets/vendor/xlsx-0.20.3.full.min.js?v=4de490197f0847455d09b3be731713b66dd370c0501d514e8182f3e1959bf9ca"></script></template><script>
+})();</script><script src="/assets/theme.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script><link rel="stylesheet" href="/assets/theme-light.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"><title>我的成長紀錄｜YBS Lab</title><link rel="icon" href="/assets/favicon.svg?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"><link rel="stylesheet" href="/assets/shell.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"><link rel="stylesheet" href="/assets/site-brand.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b" data-site-brand></head><body><div id="invalid-growth" hidden><header class="site-bar"><div class="site-inner"><a class="brand logo" href="/" aria-label="YBS Lab：Why, because, so"><b aria-hidden="true"><span class="y">Y</span><span class="bb">B</span><span class="s">S</span> Lab</b><span class="motto" aria-hidden="true"><span>wh<span class="k y">Y</span></span><span><span class="k b">B</span>ecause</span><span><span class="k s">S</span>o</span></span></a><nav aria-label="網站導覽"><a href="/">首頁</a></nav></div></header><main class="wrap paper growth-page"><h1>學生查閱連結不完整或已失效</h1><p>請使用完整的學生查閱連結。</p><a href="/">回首頁</a></main></div><section id="entry-status" class="wrap paper" aria-live="polite" hidden><h1>頁面載入中</h1><p hidden>頁面載入失敗或等候過久，請重新整理，或回首頁後再試一次。</p><button type="button" hidden>重新整理</button> <a href="/">回首頁</a></section><script>
+if(!window.ybsInvalidGrowth){
+ const status=document.getElementById('entry-status');status.hidden=false;
+ const button=status.querySelector('button');button.addEventListener('click',()=>location.reload());
+ const finish=()=>{clearTimeout(timer);window.removeEventListener('error',resourceError,true);};
+ const fail=()=>{finish();status.querySelector('h1').textContent='頁面載入未完成';status.querySelector('p').hidden=false;button.hidden=false;if(!status.isConnected)document.body.prepend(status);};
+ const resourceError=event=>{if(event.target?.tagName==='SCRIPT')fail();};
+ const timer=setTimeout(fail,15000);window.addEventListener('error',resourceError,true);
+ window.ybsEntryLoaded=result=>{finish();status.remove();return result;};window.ybsEntryFailed=fail;
+}
+</script><template id="growth-scripts"><script src="/assets/curriculum.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script><script src="/assets/activities.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script><script src="/assets/fullrev-config.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script><script src="/assets/login.js?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b"></script></template><script>
 const growthScripts=document.getElementById('growth-scripts');
-if(window.ybsInvalidGrowth){document.getElementById('invalid-growth').hidden=false;growthScripts.remove();}else{
+if(window.ybsInvalidGrowth){document.getElementById('invalid-growth').hidden=false;document.getElementById('entry-status').remove();growthScripts.remove();}else{
  document.getElementById('invalid-growth').remove();
  const sources=[...growthScripts.content.querySelectorAll('script[src]')].map(script=>script.getAttribute('src'));
  growthScripts.remove();
@@ -18,6 +28,6 @@ if(window.ybsInvalidGrowth){document.getElementById('invalid-growth').hidden=fal
    script.onload=resolve;script.onerror=reject;document.head.append(script);
   });
   return YBS.mountGrowth();
- })();
+ })().then(ybsEntryLoaded).catch(ybsEntryFailed);
 }
 </script></body></html>

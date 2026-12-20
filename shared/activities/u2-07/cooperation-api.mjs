@@ -1,4 +1,4 @@
-import {VERSION_KEYS} from './submission.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {VERSION_KEYS} from './submission.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
 export const LESSONS=Object.freeze({922:'u207v3-922-20261207-p5',999:'u207v3-999-20261206-p1',917:'u207v3-917-20261207-p1'});
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -23,21 +23,37 @@ export function validateReview(r,refs){
  !['evidence','question','suggestion'].includes(r.kind)||!refs.includes(r.evidenceRef))fail('invalid_review');
  shortText(r.text,80);return structuredClone(r);
 }
+// One deadline includes queued work, session/claims inside getToken, transport and body.
+// Racing the operation also bounds dependencies that ignore AbortSignal.
+function boundedRequest({timeoutMs,signal:callerSignal,getIdentity,identity},run){
+ const controller=new AbortController(),signal=callerSignal?AbortSignal.any([callerSignal,controller.signal]):controller.signal;
+ const timer=setTimeout(()=>controller.abort(new DOMException('cooperation_timeout','TimeoutError')),timeoutMs);
+ const check=()=>{signal.throwIfAborted();if(JSON.stringify(getIdentity())!==identity)fail('login_required');};
+ return new Promise((resolve,reject)=>{
+  const finish=(settle,value)=>{clearTimeout(timer);signal.removeEventListener('abort',abort);settle(value);};
+  const abort=()=>finish(reject,signal.reason);
+  signal.addEventListener('abort',abort,{once:true});
+  try{check();Promise.resolve(run({signal,check})).then(value=>{
+   try{check();finish(resolve,value);}catch(error){finish(reject,error);}
+  },error=>finish(reject,error));}catch(error){finish(reject,error);}
+ });
+}
 export function createCooperationApi({workerOrigin,getToken,getIdentity=()=>null,fetcher=globalThis.fetch,timeoutMs=20000}){
  const u=new URL(workerOrigin);
  if(u.origin!==workerOrigin||u.protocol!=='https:'||u.username||u.password||typeof getToken!=='function')fail('invalid_cooperation_api');
  async function request(lessonId,route,body,{signal}={}){
   if(!Object.values(LESSONS).includes(lessonId))fail('invalid_lesson');
-  const identity=JSON.stringify(getIdentity()),token=await getToken();if(!token)fail('login_required');
-  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
-  const deadline=AbortSignal.timeout(timeoutMs);
-  const r=await fetcher(`${workerOrigin}/u207/lessons/${lessonId}/${route}`,{method:body===undefined?'GET':'POST',
-   credentials:'omit',cache:'no-store',redirect:'error',signal:signal?AbortSignal.any([signal,deadline]):deadline,
-   headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{'Content-Type':'application/json'})},
-   ...(body===undefined?{}:{body:JSON.stringify(body)})});
-  let value;try{value=await r.json();}catch{throw Object.assign(Error('invalid_response'),{status:r.status,code:'temporarily_unavailable'});}
-  if(!r.ok)throw Object.assign(Error('cooperation_request_failed'),{status:r.status,code:r.status===401?'login_required':value.error});
-  return value;
+  const identity=JSON.stringify(getIdentity());
+  return boundedRequest({timeoutMs,signal,getIdentity,identity},async({signal,check})=>{
+   const token=await getToken();check();if(!token)fail('login_required');
+   const r=await fetcher(`${workerOrigin}/u207/lessons/${lessonId}/${route}`,{method:body===undefined?'GET':'POST',
+    credentials:'omit',cache:'no-store',redirect:'error',signal,
+    headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{'Content-Type':'application/json'})},
+    ...(body===undefined?{}:{body:JSON.stringify(body)})});check();
+   let value;try{value=await r.json();}catch{check();throw Object.assign(Error('invalid_response'),{status:r.status,code:'temporarily_unavailable'});}check();
+   if(!r.ok)throw Object.assign(Error('cooperation_request_failed'),{status:r.status,code:r.status===401?'login_required':value.error});
+   return value;
+  });
  }
  return Object.freeze({context:(id,o)=>request(id,'context',undefined,o),board:(id,o)=>request(id,'board',undefined,o),
   note:(id,o)=>request(id,'e-note',undefined,o),publish:(id,b,o)=>request(id,'artifact',b,o),
@@ -67,34 +83,35 @@ export function envelope(context,kind,value,requestId=crypto.randomUUID()){
 }
 
 // v4 keeps its writes separate from v3 lesson/round contracts.
-export function createV4Api({workerOrigin,getToken,getIdentity=()=>null,fetcher=globalThis.fetch}){
+export function createV4Api({workerOrigin,getToken,getIdentity=()=>null,fetcher=globalThis.fetch,timeoutMs=20000}){
  const origin=new URL(workerOrigin);
  if(origin.origin!==workerOrigin||origin.protocol!=='https:'||origin.username||origin.password)fail('invalid_cooperation_api');
  const reads=new Map();let mutations=Promise.resolve();
- async function request(id,action,body,teacher,identity){
+ async function request(id,action,body,teacher,{signal,check}){
   if(!Object.values(LESSONS).includes(id))fail('invalid_lesson');
-  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
-  const token=await getToken();
-  if(!token||JSON.stringify(getIdentity())!==identity)fail('login_required');
+  check();const token=await getToken();check();
+  if(!token)fail('login_required');
   const response=await fetcher(`${workerOrigin}/u207/v4/${teacher?'teacher/':''}lessons/${id}${teacher?'':'/'+action}`,{
-   method:body===undefined?'GET':'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),
+   method:body===undefined?'GET':'POST',credentials:'omit',cache:'no-store',redirect:'error',signal,
    headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{'Content-Type':'application/json'})},
    ...(body===undefined?{}:{body:JSON.stringify(body)})});
-  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
-  const value=await response.json();
-  if(JSON.stringify(getIdentity())!==identity)fail('login_required');
+  check();const value=await response.json();check();
   if(!response.ok)throw Object.assign(Error('v4_request_failed'),{status:response.status,code:value.error});
   return value;
  }
- return function call(id,action='context',body,teacher=false){
+ return function call(id,action='context',body,teacher=false,{signal}={}){
   const identity=JSON.stringify(getIdentity()),key=JSON.stringify([identity,id,action,teacher]);
+  const previous=mutations,start=()=>boundedRequest({timeoutMs,signal,getIdentity,identity},async scope=>{
+   await previous;scope.check();return request(id,action,body,teacher,scope);
+  });
   if(body!==undefined){
    // 每次寫入保留 payload 與操作順序，不合併 join／personal／artifact／teacher-set。
-   reads.clear();const work=mutations.then(()=>request(id,action,body,teacher,identity));
-   mutations=work.catch(()=>{});return work;
+   reads.clear();const work=start();
+   // 排隊中的操作先取消或逾時，仍等前一筆結束，避免後續寫入插隊。
+   mutations=work.catch(()=>previous);return work;
   }
   if(reads.has(key))return reads.get(key);
-  const work=mutations.then(()=>request(id,action,undefined,teacher,identity));reads.set(key,work);
+  const work=start();reads.set(key,work);
   const clear=()=>{if(reads.get(key)===work)reads.delete(key);};work.then(clear,clear);return work;
  };
 }

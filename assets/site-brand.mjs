@@ -12,7 +12,7 @@ export function animateBrand(root = document) {
 export function brandStyles() {
   if (!document.head || document.querySelectorAll?.('link[data-site-brand]').length) return;
   const link = document.createElement('link');
-  link.rel = 'stylesheet';link.href = '/assets/site-brand.css?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+  link.rel = 'stylesheet';link.href = '/assets/site-brand.css?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
   link.setAttribute('data-site-brand', '');document.head.append(link);
 }
 if (typeof document !== 'undefined') animateBrand();

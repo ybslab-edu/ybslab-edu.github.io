@@ -1,10 +1,10 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
-import {validItemHealth} from './fullrev-item-health.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
+import {validItemHealth} from './fullrev-item-health.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -377,8 +377,8 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     loginSeq++;teacherSession.clear();firebaseSession?.browserSession?.clear();clear(profile?.uid||firebaseSession?.auth.currentUser?.uid);broadcast();
     return serialAuth(async()=>{const {auth,browserSession,persistence}=await sessionWithin();const resetPersistence=wasTeacher||!!auth.currentUser?.providerData?.some(p=>p.providerId==='google.com');browserSession?.clear();purgeUID(auth.currentUser?.uid);await auth.signOut();if(resetPersistence&&persistence)await auth.setPersistence(persistence);});
   }
-  async function classHint(m,force=false) {
-    const c=await claims(m,force), map=c.ybsClassKeys;
+  async function classHint(m,force=false,current=()=>active(m)) {
+    const c=await claims(m,force);current();const map=c.ybsClassKeys;
     if(c.firebase?.sign_in_provider!==profile.provider){clear();throw fail('identity-changed');}
     if(!map||typeof map!=='object'||Array.isArray(map)||!/^[\w-]{1,40}$/.test(map[course]||''))throw fail('binding-pending');
     return map[course];
@@ -738,7 +738,18 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     try {
       current();
       if(!readModel?.page||!readModel?.controls)throw fail('read-model-pending');
-      if(teacher){if(!profile.owner)throw fail('owner-required');}else classKey=await classHint(m);
+      if(teacher){if(!profile.owner)throw fail('owner-required');}else{
+        // claims 也可能停滯；只限制 SDK 等待，保留 adapter 既有逐次期限與冷卻。
+        let timeout,rejectAbort;
+        const stopped=()=>rejectAbort(fail('read-superseded'));
+        const aborted=new Promise((_,reject)=>{rejectAbort=reject;});
+        controller.signal.addEventListener('abort',stopped,{once:true});
+        try{
+          classKey=await Promise.race([classHint(m,false,current),aborted,new Promise((_,reject)=>{
+            timeout=setTimeout(()=>{reject(fail('request-timeout'));controller.abort();},requestTimeoutMs);
+          })]);current();
+        }finally{clearTimeout(timeout);controller.signal.removeEventListener('abort',stopped);}
+      }
       current();
       if(!/^[\w-]{1,40}$/.test(classKey||''))throw fail('invalid-class');
       const input={course,classKey,...(activity===undefined?{}:{activity}),limit:100,signal:controller.signal};
@@ -751,7 +762,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       }
       if(!teacher&&course==='115-g9'){
         confirmBinding(m,classKey,undefined,controller);
-        return await incrementalProgress({input,m,request,activities,activity,controller});
+        return await incrementalProgress({input,m,request,activities,activity,controller,current});
       }
       // 新 Worker 可由第一頁確認控制版；摘要回退沿用已驗證的版號，
       // summary-not-ready 沒有回傳版號時以 null 要求第一頁提供，省去重複 controls。
@@ -841,27 +852,29 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       return result;
     }catch(error){current();if(error.code!=='control-changed'||attempt===2)throw error;}
   }
-  async function incrementalProgress({input,m,request,activities,activity,controller}){
+  async function incrementalProgress({input,m,request,activities,activity,controller,current}){
     for(let attempt=0;attempt<3;attempt++)try{
-      let before=legacyControlsFirst?await readModel.controls(input):null;active(m);
+      let before=legacyControlsFirst?await readModel.controls(input):null;current();
       if(before!==null&&!versions(before))throw fail('control-unconfirmed');
       const state=progressCache.begin({...profile,classKey:input.classKey},activity);
       const records=[];let cursor=null,subject,protocol,startContext,guestVersion,guests,person,authorization,legacyBridgeEnabled,seen=new Set();
       for(let pageNumber=0;pageNumber<100;pageNumber++){
         const load=()=>readModel.page({...input,cursor,controlVersions:before,...(personSupported&&cursor===null?{person:true}:{}),...(!legacyProgressBody?{progressVersion:2,
           since:state.since,legacyVersion:state.legacy?.version??null}:{})});
-        const compatibleLoad=async()=>{try{return await load();}catch(error){
+        const compatibleLoad=async()=>{try{const page=await load();current();return page;}catch(error){
+          current();
           if(error.code!=='read-option-unsupported'||!personSupported||cursor!==null)throw error;
           personSupported=false;return load();
         }};
         let page;
-        try{page=await compatibleLoad();}catch(error){
+        try{page=await compatibleLoad();current();}catch(error){
+          current();
           // Only explicit old-protocol rejection can select the compatibility path.
           if(cursor!==null||before!==null||!['control-changed','progress-unsupported'].includes(error.code))throw error;
           legacyControlsFirst=true;legacyProgressBody=error.code==='progress-unsupported';
-          before=await readModel.controls(input);active(m);if(!versions(before))throw fail('control-unconfirmed');
+          before=await readModel.controls(input);current();if(!versions(before))throw fail('control-unconfirmed');
           page=await compatibleLoad();
-        }active(m);
+        }current();
         if(request!==readVersion)throw fail('read-superseded');
         if(before===null){if(!versions(page.controlVersions))throw fail('control-unconfirmed');before=clone(page.controlVersions);}
         else if(!sameVersions(page.controlVersions,before))throw fail('control-changed');
@@ -898,7 +911,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       }
       if(cursor)throw fail('page-capacity');
       // v2 checks controls on every page. v1 keeps its original before/after check.
-      const after=protocol?before:await readModel.controls(input);active(m);
+      const after=protocol?before:await readModel.controls(input);current();
       if(request!==readVersion)throw fail('read-superseded');
       if(!sameVersions(before,after))throw fail('control-changed');
       const envelope={schemaVersion:1,sourceProject:project,course,classKey:input.classKey,subject,provider:profile.provider,
@@ -910,7 +923,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       reconcileDrafts(next.result,activities);
       summaryIssue=null;progressActivities=activities;lastProgress=snapshot=next.result;emit('confirmed');return clone(snapshot);
     }catch(error){
-      active(m);if(error.code!=='control-changed'||attempt===2||request!==readVersion)throw error;
+      current();if(error.code!=='control-changed'||attempt===2||request!==readVersion)throw error;
     }
   }
   async function history({classKey,subject,kind='formal',after=null}={}){
@@ -971,17 +984,18 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(new TextEncoder().encode(body).length>70000)throw fail("answer-too-large");
     const controller=new AbortController();aborters.add(controller);let timeout;
     try{
-      const bearer=await token(m);active(m);
+      const current=()=>{active(m);if(controller.signal.aborted)throw fail('identity-changed');
+        if(drafts[scopeKey(activity,round)]!==d||d[ticketKey]!==ticket||d.pending||d.blocked||!view||questionStamp(view)!==stamp)throw fail('identity-changed');};
       const result=await Promise.race([(async()=>{
+        current();const bearer=await token(m);current();
         const response=await fetcher(config.workerOrigin+(guest?"/guest/preview":"/ticket/preview"),{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal,
           headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body});
-        const value=await response.json();active(m);
+        current();const value=await response.json();current();
         if(!response.ok)throw fail(value?.error==="rate_limited"?"rate-limited":ticketErrors.has(value?.error)?value.error.replaceAll("_","-"):"connection-failed");
         return value;
-      })(),new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(fail("request-timeout"));},requestTimeoutMs);}),
+      })(),new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(fail("request-timeout"));controller.abort();},requestTimeoutMs);}),
       new Promise((_,reject)=>controller.signal.addEventListener("abort",()=>reject(fail("identity-changed")),{once:true}))]);
-      active(m);
-      if(drafts[scopeKey(activity,round)]!==d||d[ticketKey]!==ticket||d.pending||d.blocked||!view||questionStamp(view)!==stamp)throw fail("identity-changed");
+      current();
       if(!result||Object.keys(result).join()!=="code"||!["filter_required","source_invalid","title_invalid","stats_invalid","chart_ready"].includes(result.code))throw fail("response-invalid");
       return clone(result);
     }finally{clearTimeout(timeout);aborters.delete(controller);}
@@ -1013,15 +1027,31 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
 export async function createBrowserClient(config) {
   const project=checkConfig(config);
   const course=location.pathname.split('/').filter(Boolean)[0];
-  const script=src=>new Promise((resolve,reject)=>{
-    const element=document.createElement('script');element.src=src;element.onload=resolve;
-    element.onerror=()=>{element.remove();reject(fail('sdk-unavailable'));};document.head.appendChild(element);
+  let opening,loadGeneration=0;
+  const loadedSDKs=new Set();
+  const script=(src,generation)=>new Promise((resolve,reject)=>{
+    const element=document.createElement('script');let settled=false,timeout;
+    const finish=error=>{
+      if(settled||generation!==loadGeneration)return;
+      settled=true;clearTimeout(timeout);element.onload=null;element.onerror=null;
+      if(error){element.remove();reject(error);}else resolve();
+    };
+    element.src=src;element.onload=()=>finish();
+    element.onerror=()=>finish(fail('sdk-unavailable'));
+    timeout=setTimeout(()=>finish(fail('sdk-unavailable')),15000);
+    try{document.head.appendChild(element);}catch{finish(fail('sdk-unavailable'));}
   });
-  let opening;
-  const session=({active=()=>true}={})=>opening||=(async()=>{
+  const session=({active=()=>true}={})=>{
+    if(opening)return opening;
+    // Each SDK gets 15 seconds, so slow successful downloads do not consume the
+    // next one's budget. The existing 20-second operation deadline still applies.
+    const generation=++loadGeneration;
+    opening=(async()=>{
     for(const name of ['app','auth','firestore']){
       if(!active())throw fail('identity-changed');
-      await script('https://www.gstatic.com/firebasejs/10.14.1/firebase-'+name+'-compat.js');
+      if(loadedSDKs.has(name))continue;
+      await script('https://www.gstatic.com/firebasejs/10.14.1/firebase-'+name+'-compat.js',generation);
+      loadedSDKs.add(name);
     }
     if(!active())throw fail('identity-changed');
     const app=firebase.apps.find(a=>a.name==='ybs-fullrev')||firebase.initializeApp({...config.firebase,authDomain:project+'.firebaseapp.com'},'ybs-fullrev');
@@ -1034,7 +1064,12 @@ export async function createBrowserClient(config) {
     else if(!browserSession.isAccount(auth.currentUser)&&!teacherSession.has(auth.currentUser))await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
     return {app,auth,db:app.firestore(),persistence:firebase.auth.Auth.Persistence.SESSION,accountPersistence:firebase.auth.Auth.Persistence.LOCAL,browserSession,
       googleProvider:()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p;}};
-  })().catch(error=>{opening=null;throw error;});
+    })().catch(error=>{
+      if(generation===loadGeneration){loadGeneration++;opening=null;}
+      throw error;
+    });
+    return opening;
+  };
   let readModel;
   if(config.readModelModule) {
     const url=new URL(config.readModelModule,location.href);

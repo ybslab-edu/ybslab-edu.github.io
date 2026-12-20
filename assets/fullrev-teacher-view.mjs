@@ -1,5 +1,5 @@
-import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 // 題面及解答只接受教師授權回應；不載入公開舊教材、不持久保存。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function openTeacherQuestion({client,activity,round,current=()=>true}){
@@ -106,7 +106,9 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
  button('tb-new','換一組',onNew);
  if(questionHandle){
   stage.append(...host.childNodes);host.append(stage,previewStage);
-  (toolsHost||host).append(tools);(solutionHost||host).append(solution);
+  const sendAnchor=toolsHost?.querySelector('#send-control')||toolsHost?.querySelector('#b-send');
+  if(sendAnchor)sendAnchor.after(tools);else (toolsHost||host).append(tools);
+  (solutionHost||host).append(solution);
  }
  else host.replaceChildren(stage,previewStage,tools,solution);
  let currentHandle=questionHandle||renderQuestion(currentQuestion,stage,{changed,demonstration:true,shell:true,originals:value.originals});

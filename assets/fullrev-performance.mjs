@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {indices,mountCardDrag} from './fullrev-answer-ui.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 // 通用排卡與演出播放器；只顯示授權題面及 Worker 回傳的本次執行，不在前端判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderPerformance(host,d,api){
@@ -6,6 +6,7 @@ export function renderPerformance(host,d,api){
   host.append(node('style',`.fullrev-performance button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}.fullrev-performance .slot-row{display:flex;gap:6px;align-items:center;margin:6px 0}.fullrev-performance .slot-row>button:first-child{flex:1;min-width:0}.fullrev-performance .active{outline:3px solid var(--a,#426b79)}.fullrev-performance .machine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.fullrev-performance .memory-row{padding:6px;border:1px solid #aaa;overflow-wrap:anywhere}`));
   const box=node('div');box.className='fullrev-performance';host.append(box);
   const pool=node('section'),slots=node('section'),stage=node('section'),controls=node('div');
+  pool.className='performance-pool';
   const initial=node('section');initial.className='machine';box.append(initial,pool,slots,controls,stage);
   const memory=(label,rows)=>{const e=node('section');e.append(node('h3',label));for(const [key,value] of rows){const row=node('p',`${key}：${value===''?'空格':value}`);row.className='memory-row';e.append(row);}return e;};
   if(d.cells)initial.append(memory('點單牆（RAM）',d.cells.map(([k,v])=>[`${k} ${Object.fromEntries(d.labels)[k]}`,v])));
@@ -20,7 +21,7 @@ export function renderPerformance(host,d,api){
     pool.replaceChildren(node('h3','可用的卡片'));slots.replaceChildren(node('h3','你的順序'));
     d.cards.forEach((text,k)=>{if(values.includes(k))return;const b=button(`${d.users[k]?d.users[k]+'｜':''}${text}`,()=>{const j=selected??values.indexOf(null);if(j<0)return;const focused=document.activeElement===b;values[j]=k;selected=null;edit();if(focused)slots.querySelector(`[data-slot-index="${j}"]`)?.focus();});b.dataset.poolIndex=k;pool.append(b);});
     if(d.cards.every((_,k)=>values.includes(k)))pool.append(node('p','卡片都放好了。'));
-    values.forEach((k,j)=>{const row=node('div');row.className='slot-row';const b=button(`${j+1}．${k===null?'待放入':d.cards[k]+' ×'}`,()=>{const focused=document.activeElement===b;if(k===null)selected=j;else{values[j]=null;selected=null;}edit();if(focused)(k===null?slots.querySelector(`[data-slot-index="${j}"]`):pool.querySelector(`[data-pool-index="${k}"]`))?.focus();});b.dataset.slotIndex=j;b.setAttribute('aria-pressed',String(selected===j));row.append(b);
+    values.forEach((k,j)=>{const row=node('div');row.className='slot-row';row.dataset.orderSlot=j;const b=button(`${j+1}．${k===null?'待放入':d.cards[k]+' ×'}`,()=>{const focused=document.activeElement===b;if(k===null)selected=j;else{values[j]=null;selected=null;}edit();if(focused)(k===null?slots.querySelector(`[data-slot-index="${j}"]`):pool.querySelector(`[data-pool-index="${k}"]`))?.focus();});b.dataset.slotIndex=j;b.classList.toggle('has-card',k!==null);b.setAttribute('aria-pressed',String(selected===j));row.append(b);
       for(const delta of [-1,1]){const move=button(delta===-1?'▲':'▼',()=>{const focused=document.activeElement===move;[values[j],values[j+delta]]=[values[j+delta],values[j]];edit();if(focused)slots.querySelector(`[data-slot-index="${j+delta}"]`)?.focus();});move.disabled=j+delta<0||j+delta>=values.length;move.setAttribute('aria-label',`第 ${j+1} 步往${delta===-1?'上':'下'}移`);row.append(move);}slots.append(row);});
   }
   let powerButton;
@@ -36,9 +37,20 @@ export function renderPerformance(host,d,api){
     const bar=node('div');bar.append(button('上一步',()=>{stop();position=Math.max(0,position-1);frame();}),button(timer?'暫停':'播放演出',()=>{if(timer){stop();frame();}else{if(position===steps.length-1)position=0;schedule();frame();}}),button('下一步',()=>{stop();position=Math.min(steps.length-1,position+1);frame();}));stage.append(bar);
   }
   function schedule(){stop();timer=setTimeout(()=>{timer=null;if(!host.isConnected)return;if(position<steps.length-1){position++;schedule();}frame();},matchMedia('(prefers-reduced-motion: reduce)').matches?700:1500);}
+  const stopDrag=mountCardDrag(box,{
+    source(hit){const card=hit.closest?.('[data-pool-index],[data-slot-index]');return card&&(card.dataset.poolIndex!==undefined||values[Number(card.dataset.slotIndex)]!==null)?card:null;},
+    target:hit=>hit&&box.contains(hit)?hit.closest('[data-order-slot],.performance-pool'):null,
+    drop(source,target){
+      const from=source.dataset.slotIndex,k=from===undefined?Number(source.dataset.poolIndex):values[Number(from)];
+      if(target===pool){if(from!==undefined){values[Number(from)]=null;selected=null;edit();}return;}
+      const to=Number(target.dataset.orderSlot);if(from!==undefined&&Number(from)===to)return;
+      if(from!==undefined)values[Number(from)]=null;
+      values[to]=k;selected=null;edit();
+    }
+  });
   draw();
   return {draft:()=>({values:[...values],powerOff}),restoreDraft(v){if(!v||!indices(v.values,values.length,d.cards.length,{unique:true})||typeof v.powerOff!=='boolean'||v.powerOff&&!powerButton)return false;values=[...v.values];if(powerOff!==v.powerOff)powerButton.click();else draw();return true;},
-    fields:()=>[...(powerButton?[{target:powerButton,reason:powerOff?'請恢復開店':''}]:[]),...[...slots.querySelectorAll('.slot-row')].map((target,k)=>({target,reason:values[k]===null?'請放入卡片':''}))],get:()=>[...values],carry:()=>values.every(k=>k!==null)?[...values]:undefined,ready:()=>!powerOff&&values.every(k=>k!==null),dispose:stop,
+    fields:()=>[...(powerButton?[{target:powerButton,reason:powerOff?'請恢復開店':''}]:[]),...[...slots.querySelectorAll('.slot-row')].map((target,k)=>({target,reason:values[k]===null?'請放入卡片':''}))],get:()=>[...values],carry:()=>values.every(k=>k!==null)?[...values]:undefined,ready:()=>!powerOff&&values.every(k=>k!==null),dispose(){stopDrag();stop();},
     readyReason:()=>powerOff?'目前是停電示意，請先恢復開店。':values.includes(null)?`還有 ${values.filter(k=>k===null).length} 張卡沒排好。`:'',
     feedback(trace){stop();steps=trace.steps;position=0;schedule();frame();}};
 }

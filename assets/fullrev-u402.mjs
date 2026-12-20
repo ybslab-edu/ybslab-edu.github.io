@@ -1,3 +1,4 @@
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 // 活動 11（u4-02）：共用點卡放框元件核心、動態元件與題型 adapter 介面。
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
@@ -10,6 +11,117 @@ const shape=(tag,attrs={},text)=>{
 };
 
 export const U402_MARKS=Object.freeze(['封包送達','位址分清','網址看懂','查到門牌']);
+
+// 四關合併後的單段任務說明（先情境→再「你要做的事」）；供共用外框／活動目錄直接引用，避免同畫面重複。
+export const U402_ROUND_COPY=Object.freeze([
+  '店長阿嵐要把一串貼圖傳給住在大阪的熟客小凜。資料在網路上會先切成好幾個小包，叫做「封包」。你要幫封包寫上正確位址、分辨 TCP 和 IP 各做什麼，再把收到的封包照號碼組回原樣。',
+  '貓島咖啡的點餐平板、收銀機、店長筆電、門口監視器都要上網，但店裡對外只有一條線路。路由器像公司總機，會把店裡的私有位址換成公開位址，叫做「NAT」。你要先依規則分清第 4 版私有／公開位址與第 6 版位址，再照轉接表幫店裡的裝置轉接回覆。',
+  '小凜想上網看貓島咖啡的菜單，店長也要聯絡合作夥伴。網址（URL）就是告訴電腦去哪裡找網頁的地址，看起來很長，其實分成好幾段，每段各有工作。你要把網址分出協定、網域名稱、路徑與參數四段，再依資料卡拼出四段式網域名稱。',
+  '小凜拿到貓島咖啡的網址，店長也要用新平板上網和寄信。文字名字好記，但電腦連線要用網路位址，所以會先問像查號台的「DNS」：報出名字，它告訴你號碼。你要依網址和資料向查號台查詢，在查號紀錄表裡找出網站主機要連的網路位址。'
+]);
+
+// 僅供第 1 關範例封包示意用的公開文件網段候選（RFC 5737），會自動避開本題資料卡與卡片出現的位址。
+const EXAMPLE_PACKET_IP_PAIRS=Object.freeze([
+  ['198.51.100.7','203.0.113.42'],
+  ['192.0.2.15','198.51.100.88'],
+  ['203.0.113.19','192.0.2.64'],
+  ['198.51.100.53','192.0.2.91'],
+  ['203.0.113.77','198.51.100.29']
+]);
+
+function pickExamplePacketIps(d){
+  const used=new Set();
+  for(const row of d?.info||[])if(row?.[1]!=null)used.add(String(row[1]).trim());
+  for(const card of d?.cards||[])if(card?.[1]!=null)used.add(String(card[1]).trim());
+  for(const [src,dst] of EXAMPLE_PACKET_IP_PAIRS){
+    if(!used.has(src)&&!used.has(dst))return [src,dst];
+  }
+  return ['198.51.100.201','203.0.113.202'];
+}
+
+// 教學範例只讀題目資料；連回覆文字裡的位址／轉接號也避開，不改題目與判分。
+function pickExampleValue(d,makeValue,limit=65536){
+  const used=JSON.stringify(d);
+  for(let i=0;i<limit;i++){
+    const value=makeValue(i);
+    if(!used.includes(value))return value;
+  }
+  throw new Error('找不到與題目不同的教學範例');
+}
+
+function exampleAddresses(d){
+  return {
+    ipv4:pickExampleValue(d,i=>`192.168.${(57+(i>>8))%256}.${(8+i)%256}`),
+    ipv6:pickExampleValue(d,i=>`2001:0db8:0057:0000:0000:0000:0000:${(8+i).toString(16).padStart(4,'0')}`,65528)
+  };
+}
+
+function exampleNat(d){
+  return {
+    privateIp:pickExampleValue(d,i=>`10.77.${(8+(i>>8))%256}.${(9+i)%256}`),
+    publicIp:pickExampleValue(d,i=>`198.51.100.${(206+i)%256}`,256),
+    remoteIp:pickExampleValue(d,i=>`203.0.113.${(207+i)%256}`,256),
+    port:pickExampleValue(d,i=>String(62001-i),60978)
+  };
+}
+
+// u4-02 專屬封包示意與標頭作答樣式（僅使用明暗共用色票，不更動共用 CSS）。
+const U402_EXTRA_CSS=`
+.u402-packet-demo{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:14px 24px;align-items:center;min-width:0}
+.u402-packet-frame,.u402 .u402-board.is-packet-header{border:2px solid var(--edge);border-radius:10px;background:var(--panel);overflow:hidden;min-width:0}
+.u402 .u402-board.is-packet-header{padding:0;gap:0;display:grid}
+.u402-packet-hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 14px;background:var(--panel-hi);border-bottom:2px solid var(--edge);min-width:0}
+.u402 .u402-board.is-packet-header .u402-packet-hdr{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.u402-packet-seq{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;border:2px solid var(--teach-memory);border-radius:8px;background:var(--panel);color:var(--text);font-weight:700;font-size:var(--text-min,17px);white-space:nowrap;flex:none}
+.u402-packet-addr{display:inline-flex;align-items:center;padding:6px 12px;border:2px solid var(--edge);border-top-width:4px;border-radius:8px;background:var(--panel);color:var(--text);font-weight:700;font-size:var(--text-min,17px);white-space:nowrap}
+.u402-packet-addr.is-src,.u402 .u402-board.is-packet-header .u402-slot-row.is-src{border-top-color:var(--teach-alu)}
+.u402-packet-addr.is-dst,.u402 .u402-board.is-packet-header .u402-slot-row.is-dst{border-top-color:var(--teach-output)}
+.u402 .u402-board.is-packet-header .u402-slot-row{padding:8px 10px;border:2px solid var(--edge);border-top-width:4px;border-radius:8px;background:var(--panel);gap:6px}
+.u402-packet-hdr .u402-packet-arrow{display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;line-height:1;color:var(--text);text-align:center;flex:none;pointer-events:none}
+.u402-packet-body{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);color:var(--text);font-size:var(--text-min,17px);min-width:0}
+.u402-packet-body-text{color:var(--text);min-width:0}
+.u402-packet-tags{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:center;min-width:0}
+.u402-packet-tag-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--text);font-size:var(--text-min,17px);min-width:0}
+.u402-packet-tag{display:inline-block;min-width:3.4em;text-align:center;padding:2px 10px;border:2px solid var(--edge);border-left-width:5px;border-radius:6px;background:var(--panel-hi);color:var(--text);font-weight:700;white-space:nowrap;flex:none}
+.u402-packet-tag.is-seq{border-left-color:var(--teach-memory)}
+.u402-packet-tag.is-src{border-left-color:var(--teach-alu)}
+.u402-packet-tag.is-dst{border-left-color:var(--teach-output)}
+.u402-packet-tag-text{color:var(--text);min-width:0}
+.u402-step.is-locked .u402-packet-seq,.u402-step.is-locked .u402-packet-body-text{color:var(--dim)}
+.u402-example-flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.u402-example-cell,.u402[data-u402-mode="u402-ip-classify"] .u402-slot-row,.u402[data-u402-mode="u402-nat"] .u402-slot-row,.u402[data-u402-mode="u402-url-parts"] .u402-slot-row{border:2px solid var(--edge);border-top:4px solid var(--teach-memory);border-radius:10px;background:var(--panel);padding:12px;min-width:0}
+.u402-example-cell{display:grid;gap:8px;flex:1 1 190px;margin:10px 0}
+.u402-example-value{overflow-wrap:anywhere;color:var(--text)}
+.u402-example-label{color:var(--text)}
+.u402-address-groups{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.u402-address-group{padding:4px 6px;border:1px solid var(--edge);border-radius:5px;background:var(--panel-hi)}
+.u402-private-ranges{display:grid;gap:8px;margin-top:12px}
+.u402-private-ranges code{overflow-wrap:anywhere}
+.u402-example-url{display:flex;flex-wrap:wrap;gap:8px}
+.u402-example-url .u402-example-cell{flex:1 1 180px}
+.u402-example-arrow{font-size:20px;color:var(--text)}
+@media(max-width:1060px){
+  .u402-work:has(.is-packet-header){grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+  .u402-example-flow{display:grid;grid-template-columns:minmax(0,1fr)}
+  .u402-example-flow .u402-example-cell{margin:0}
+  .u402-example-arrow{justify-self:center;transform:rotate(90deg)}
+  .u402-packet-demo{grid-template-columns:minmax(0,1fr);gap:12px}
+  .u402-packet-demo .u402-packet-arrow{display:inline-flex}
+  .u402 .u402-board.is-packet-header .u402-packet-hdr{grid-template-columns:minmax(0,1fr);gap:8px}
+  .u402 .u402-board.is-packet-header .u402-packet-seq{justify-self:start}
+  .u402 .u402-board.is-packet-header .u402-packet-arrow{display:inline-flex;justify-self:center;width:24px;height:24px;transform:rotate(90deg)}
+}
+`;
+
+function ensureU402Styles(){
+  if(typeof document==='undefined'||!document.head||document.getElementById?.('u402-extra-styles'))return;
+  const style=document.createElement('style');
+  style.id='u402-extra-styles';
+  style.textContent=U402_EXTRA_CSS;
+  document.head.append(style);
+}
 
 // 僅供封包貼圖小圖使用的靜態向量圖示白名單，與判分無關；不將題目文字當 HTML 插入。
 export const STICKER_ICONS=Object.freeze({
@@ -111,6 +223,21 @@ function normalizeSpec(raw){
   };
 }
 
+// 範例與作答共用相同框線、標籤位置；例子獨立於題目資料與判分。
+function exampleCell(label,value){
+  const cell=el('div',undefined,'u402-example-cell u402-slot-row');
+  cell.append(el('span',label,'u402-slot-label'),el('code',value,'u402-example-value u402-mono'));
+  return cell;
+}
+function exampleFlow(host,cells){
+  const flow=el('div',undefined,'u402-example-flow');
+  cells.forEach(([label,value],i)=>{
+    if(i)flow.append(el('span','→','u402-example-arrow'));
+    flow.append(exampleCell(label,value));
+  });
+  host.append(flow);
+}
+
 function renderContextBlock(host,block){
   if(!block||typeof block!=='object')return;
   if(block.type==='url-bar'){
@@ -121,7 +248,76 @@ function renderContextBlock(host,block){
   }
   const box=el('section',undefined,'u402-context-card'+(block.className?' '+block.className:''));
   if(block.title)box.append(el('h3',block.title,'u402-context-title'));
-  if(block.type==='rule'||block.type==='note'){
+  if(block.type==='packet-example'){
+    box.classList.add('u402-packet-example-card');
+    const demo=el('div',undefined,'u402-packet-demo');
+    const frame=el('div',undefined,'u402-packet-frame');
+    frame.setAttribute('role','group');
+    frame.setAttribute('aria-label',block.ariaLabel||'範例封包');
+    const hdr=el('div',undefined,'u402-packet-hdr');
+    const arrow=el('span','→','u402-packet-arrow');
+    arrow.setAttribute('aria-hidden','true');
+    hdr.append(
+      el('span',block.seq||'3/5','u402-packet-seq u402-mono'),
+      el('span',block.src||'198.51.100.7','u402-packet-addr is-src u402-mono u402-ip'),
+      arrow,
+      el('span',block.dst||'203.0.113.42','u402-packet-addr is-dst u402-mono u402-ip')
+    );
+    const body=el('div',undefined,'u402-packet-body');
+    const icon=stickerGraphic(block.icon||'paw');
+    if(icon)body.append(icon);
+    body.append(el('span',block.bodyText||'內容：貼圖片段','u402-packet-body-text'));
+    frame.append(hdr,body);
+    const tags=el('ul',undefined,'u402-packet-tags');
+    for(const tag of block.tags||[]){
+      const li=el('li',undefined,'u402-packet-tag-item');
+      li.append(
+        el('span',tag.key,'u402-packet-tag'+(tag.cls?' '+tag.cls:'')+(tag.mono?' u402-mono':'')),
+        el('span',tag.text,'u402-packet-tag-text')
+      );
+      tags.append(li);
+    }
+    demo.append(frame,tags);
+    box.append(demo);
+  }else if(block.type==='ip-example'){
+    box.classList.add('u402-ip-example');
+    for(const [label,groups,separator,note] of [
+      ['IPv4（第 4 版）',block.ipv4.split('.'),'.','4 組，每組 0～255'],
+      ['IPv6（第 6 版）',block.ipv6.split(':'),':','這裡用完整 8 組；每組 4 字，只能用 0～9、a～f（十六進位，a～f 代表 10～15）']
+    ]){
+      const row=el('div',undefined,'u402-example-cell u402-slot-row');
+      row.append(el('span',label,'u402-slot-label'));
+      const address=el('div',undefined,'u402-address-groups u402-mono');
+      groups.forEach((g,i)=>{if(i)address.append(el('span',separator));address.append(el('span',g,'u402-address-group'));});
+      row.append(address,el('span',note,'u402-example-label'));box.append(row);
+    }
+    const ranges=el('div',undefined,'u402-private-ranges');
+    ranges.append(el('strong','IPv4 私有範圍：只在內部網路使用'));
+    for(const range of ['10.0.0.0 ～ 10.255.255.255','172.16.0.0 ～ 172.31.255.255','192.168.0.0 ～ 192.168.255.255'])ranges.append(el('code',range,'u402-mono'));
+    box.append(ranges,el('p','你先檢查寫法，再看範圍；題目裡寫法正確、又不在這三段的 IPv4，歸到公開位址。','u402-context-line'));
+  }else if(block.type==='nat-example'){
+    box.classList.add('u402-nat-example');
+    exampleFlow(box,[['範例裝置・私有位址',block.privateIp],['路由器・公開位址',block.publicIp],['外部網站',block.remoteIp]]);
+    const table=el('table',undefined,'u402-table u402-nat-table');
+    table.append(el('caption','範例轉接表'));
+    const head=el('tr');head.append(el('th','轉接號'),el('th','裝置私有位址'));
+    const body=el('tr');body.append(el('td',block.port,'u402-mono'),el('td',block.privateIp,'u402-mono'));
+    table.append(head,body);box.append(table);
+    exampleFlow(box,[['回覆帶回轉接號',block.port],['查表後交給裝置',block.privateIp]]);
+    box.append(el('p','你往外送資料時，路由器會記下轉接號和裝置的對應；回覆回來就照表轉交。','u402-context-line'));
+  }else if(block.type==='url-example'){
+    box.classList.add('u402-url-example');
+    const parts=el('div',undefined,'u402-example-url');
+    for(const [label,value,note] of [
+      ['① 協定',block.proto||'http://','怎麼拿網頁・到 :// 為止'],
+      ['② 網域名稱','library.example.test','哪台主機・到下一個 / 之前'],
+      ['③ 路徑','/books','哪一頁・到 ? 之前'],
+      ['④ 參數','?tag=cat','額外資料・從 ? 到最後']
+    ]){
+      const cell=exampleCell(label,value);cell.append(el('span',note,'u402-example-label'));parts.append(cell);
+    }
+    box.append(parts,el('p','你從左到右讀，四格接起來就是完整網址。','u402-context-line'));
+  }else if(block.type==='rule'||block.type==='note'){
     for(const line of block.paragraphs||[])box.append(el('p',line,'u402-context-line'));
     if(Array.isArray(block.items)&&block.items.length){
       const list=el('ul',undefined,'u402-rule-list');
@@ -265,6 +461,7 @@ const cardAriaText=card=>card.ariaLabel||[card.header,card.label].filter(Boolean
  * 支援 1 或 2 步、獨立或共用卡池、單格（capacity 1）與多卡框、單步鎖定與 onChange 即時聯動。
  */
 export function mountU402Board(host,rawSpec,api={}){
+  ensureU402Styles();
   const spec=normalizeSpec(rawSpec);
   const changed=typeof api.changed==='function'?api.changed:()=>{};
   const onChange=typeof api.onChange==='function'?api.onChange:spec.onChange;
@@ -429,19 +626,23 @@ export function mountU402Board(host,rawSpec,api={}){
     }
 
     const board=el('div',undefined,'u402-board'+(isPacketHeader?' is-packet-header':step.layout==='grid-2'?' is-grid-2':step.layout==='rows'?' is-rows':''));
+    let slotsContainer=board;
     if(isPacketHeader){
       const count=step.aux.count||4;
-      const bar=el('p',`封包標頭｜第 1～${count}/${count} 號`,'u402-packet-header-bar');
-      board.append(bar);
+      const hdr=el('div',undefined,'u402-packet-hdr');
+      hdr.append(el('span',`1～${count}/${count}`,'u402-packet-seq u402-mono'));
+      board.append(hdr);
+      slotsContainer=hdr;
     }
-    const slotsContainer=isPacketHeader?el('div',undefined,'u402-packet-header-grid'):board;
-    if(isPacketHeader)board.append(slotsContainer);
     const slotMap=new Map();
     step.slots.forEach((slot,slotIndex)=>{
       if(isPacketHeader&&slotIndex===1){
-        slotsContainer.append(el('span','→','u402-packet-arrow'));
+        const arrow=el('span','→','u402-packet-arrow');
+        arrow.setAttribute('aria-hidden','true');
+        slotsContainer.append(arrow);
       }
-      const row=el('div',undefined,'u402-slot-row'+(slot.multi?' is-multi':' is-single'));
+      const packetRole=isPacketHeader?(slotIndex===0?' is-src':slotIndex===1?' is-dst':''):'';
+      const row=el('div',undefined,'u402-slot-row'+(slot.multi?' is-multi':' is-single')+packetRole);
       row.dataset.u402Slot=slot.id;
 
       if(slot.inlinePrompt)row.append(el('p',slot.inlinePrompt,'u402-slot-inline'+(slot.inlineMono?' u402-mono u402-url-inline':'')));
@@ -465,6 +666,14 @@ export function mountU402Board(host,rawSpec,api={}){
       slotsContainer.append(row);
       slotMap.set(slot.id,{slot,row,control,btn:slotBtn,assigned});
     });
+    if(isPacketHeader){
+      const count=step.aux.count||4;
+      const body=el('div',undefined,'u402-packet-body');
+      const icon=stickerGraphic(step.aux.icon||'star');
+      if(icon)body.append(icon);
+      body.append(el('span',step.aux.bodyText||`內容：店長的貼圖（共 ${count} 包）`,'u402-packet-body-text'));
+      board.append(body);
+    }
     work.append(board);
 
     if(step.auxPosition==='before-work'){
@@ -682,6 +891,34 @@ export function mountU402Board(host,rawSpec,api={}){
       }
     }
   }
+
+  const stopDrag=mountCardDrag(root,{
+    source:hit=>hit.closest?.('[data-u402-card],[data-u402-placed]'),
+    target(hit,source){
+      if(!hit||!root.contains(hit)||frozen||source.disabled)return null;
+      const poolKey=source.dataset.u402OwnerStep;
+      const bank=hit.closest('.u402-bank');
+      if(bank&&source.dataset.u402Placed&&pools.get(spec.poolMode==='shared'?'shared':poolKey)?.bank===bank)return bank;
+      const row=hit.closest('[data-u402-slot]'),stepId=row?.closest('[data-u402-step]')?.dataset.u402Step;
+      if(!row||stepStates.get(stepId)?.locked||spec.poolMode==='independent'&&poolKey!==stepId)return null;
+      const view=stepViews.get(stepId)?.slots.get(row.dataset.u402Slot);
+      if(!view||view.btn.disabled||source===view.btn||source.dataset.u402OwnerSlot===row.dataset.u402Slot&&source.dataset.u402OwnerStep===stepId)return null;
+      const list=placements.get(stepId).get(view.slot.id);
+      if(view.slot.capacity>1&&list.length>=view.slot.capacity)return null;
+      return row;
+    },
+    drop(source,target){
+      const cardId=source.dataset.u402Card||source.dataset.u402Placed;
+      if(source.dataset.u402Placed){
+        const stepId=source.dataset.u402OwnerStep,slotId=source.dataset.u402OwnerSlot||source.dataset.u402SlotBtn;
+        if(!returnCard(stepId,slotId,cardId))return;
+      }
+      if(target.classList.contains('u402-bank'))return;
+      const stepId=target.closest('[data-u402-step]').dataset.u402Step;
+      selected=null;
+      placeCard(stepId,target.dataset.u402Slot,cardId);
+    }
+  });
 
   // 初始繪製與動態欄位首次同步（不誤觸 api.changed）
   draw();
@@ -913,6 +1150,7 @@ export function mountU402Board(host,rawSpec,api={}){
   }
 
   function dispose(){
+    stopDrag();
     disposed=true;
     root.onkeydown=null;
   }
@@ -1027,9 +1265,10 @@ function dnsDoubleTaskPrompt(task={}){
 
 function domainBuildPrompt(d){
   const org=d.targetOrg||'';
-  if(d.service==='www')return `店長要看 ${org} 的網頁。你拼出 ${org} 放網頁的那台主機的網域名稱：從卡片中選 4 張放進 4 格。`;
-  if(d.service==='nas')return `店長要向 ${org} 取得活動檔案。你拼出 ${org} 存放檔案的那台主機的網域名稱：從卡片中選 4 張放進 4 格。`;
-  return `店長要寄信給 ${org}。你拼出 ${org} 收發電子郵件的那台主機的網域名稱：從卡片中選 4 張放進 4 格。`;
+  const note='網域名稱用點「.」接成四段（真實世界的網址不一定都是四段）；';
+  if(d.service==='www')return `店長要看 ${org} 的網頁。${note}你從卡片選 4 張放進 4 格，拼出 ${org} 放網頁的主機網域名稱。`;
+  if(d.service==='nas')return `店長要向 ${org} 取得活動檔案。${note}你從卡片選 4 張放進 4 格，拼出 ${org} 存放檔案的主機網域名稱。`;
+  return `店長要寄信給 ${org}。${note}你從卡片選 4 張放進 4 格，拼出 ${org} 收發電子郵件的主機網域名稱。`;
 }
 
 const DOMAIN_SLOT_DESCS={
@@ -1042,6 +1281,7 @@ const DOMAIN_SLOT_DESCS={
 export const U402_ADAPTERS=new Map([
   ['u402-packet-send',q=>{
     const d=q.data,total=d.packetsTotal||4;
+    const [sampleSrc,sampleDst]=pickExamplePacketIps(d);
     const addrCards=(d.cards||[]).filter(c=>c[2]==='addr').map(([id,text])=>({id,label:text,mono:true,nowrap:true,kind:'addr'}));
     const eventCards=(d.cards||[]).filter(c=>c[2]==='event').map(([id,text])=>({id,label:text,wide:true,kind:'event'}));
     const s1=(d.slots||[]).filter(s=>s[3]===1).map(([id,label])=>({id,label,capacity:1,mono:true,emptyText:'點這裡放位址'}));
@@ -1052,15 +1292,21 @@ export const U402_ADAPTERS=new Map([
     const s2=(d.slots||[]).filter(s=>s[3]===2).map(([id,label])=>({id,label,description:tcpIpDescs[id]||'',multi:true,emptyText:'點此框放入事件卡'}));
     return {
       mode:d.mode,
-      intro:'店長阿嵐要把一串貼圖傳給住在大阪（日本）的熟客小凜。資料在網路上不是整份一起走，電腦會先把它切成好幾個小包，叫做「封包」，就像搬家時把東西分裝進好幾個箱子，到了再拆開組回來。',
+      intro:'',
       contextBlocks:[
         {
-          type:'rule',
+          type:'packet-example',
           title:'標頭怎麼看',
-          paragraphs:['每個封包最上面有一行「標頭」，像箱子上的貨單，寫著兩樣東西：'],
-          items:[
-            '第幾號／共幾號：收到的電腦靠它照原本的順序組回來。',
-            '寄件位址 → 收件位址：每台上網的電腦都有自己的「網路位址」，像門牌號碼，封包靠它送到對的電腦。'
+          ariaLabel:'範例封包',
+          seq:'3/5',
+          src:sampleSrc,
+          dst:sampleDst,
+          icon:'paw',
+          bodyText:'內容：貼圖片段',
+          tags:[
+            {key:'3/5',text:'＝第 3 包、共 5 包',cls:'is-seq',mono:true},
+            {key:'左邊',text:'＝誰寄的',cls:'is-src'},
+            {key:'右邊',text:'＝寄給誰',cls:'is-dst'}
           ]
         },
         {
@@ -1078,7 +1324,7 @@ export const U402_ADAPTERS=new Map([
           poolTitle:'位址卡',
           cards:addrCards,
           slots:s1,
-          aux:{type:'packet-header',stepId:'step1',senderSlotId:'src',receiverSlotId:'dst',count:total},
+          aux:{type:'packet-header',stepId:'step1',senderSlotId:'src',receiverSlotId:'dst',count:total,icon:'star',bodyText:`內容：店長的貼圖（共 ${total} 包）`},
           auxPosition:'before-work',
           requireAllCards:false
         },
@@ -1122,7 +1368,7 @@ export const U402_ADAPTERS=new Map([
     }));
     return {
       mode:d.mode,
-      intro:'店長傳的是一串 5 格的貼圖，哪一格排第幾，只有標頭的號碼知道。小凜的電腦收到一堆封包，順序全亂了，裡面還混進了不是寄給她的封包。',
+      intro:'',
       contextBlocks:[
         {type:'data-card',title:'資料卡',rows:(d.info||[]).map(([label,value])=>({label,value,mono:true}))}
       ],
@@ -1131,7 +1377,7 @@ export const U402_ADAPTERS=new Map([
         {
           id:'step1',
           title:'',
-          prompt:'你把寄給小凜的封包照號碼放進第 1～5 格，不是寄給小凜的放進「不收」框。',
+          prompt:'小凜的電腦收到一堆順序全亂的封包，裡面還混進不是寄給她的。你對照資料卡的位址，把寄給小凜的封包照標頭號碼放進第 1～5 格，其餘放進「不收」框。',
           poolTitle:'收到的封包',
           layout:'rows',
           cards,
@@ -1160,18 +1406,9 @@ export const U402_ADAPTERS=new Map([
     const slots=(d.slots||[]).map(([id,label])=>({id,label,multi:true,mono:true,emptyText:'點此框放入位址'}));
     return {
       mode:d.mode,
-      intro:'貓島咖啡裡有點餐平板、收銀機、店長筆電、門口監視器，它們都要上網，可是店裡對外只有一條線路。你先看懂網路位址怎麼寫，再幫店裡的裝置共用這條線路。',
+      intro:'',
       contextBlocks:[
-        {
-          type:'rule',
-          title:'寫法與範圍規則',
-          items:[
-            '第 4 版位址（IPv4，網際網路協定第 4 版）：4 組數字，用點「.」隔開，每組從 0 到 255。例：192.168.7.1',
-            '第 6 版位址（IPv6）：第 4 版的位址不夠分了，所以有了位址多很多的第 6 版。本題的第 6 版位址都寫完整的 8 組，用冒號「:」隔開，每組 4 個字，只能用 0～9 和 a～f（數到 9 之後，用 a～f 代表 10～15，這叫十六進位）。',
-            '私有位址：只在店裡、家裡這類內部網路使用，不能直接拿到網際網路上用，就像公司裡的分機號碼。它們都在這三段範圍裡：10.0.0.0～10.255.255.255 ／ 172.16.0.0～172.31.255.255 ／ 192.168.0.0～192.168.255.255',
-            '本題其他寫對的第 4 版位址，都是公開位址。'
-          ]
-        }
+        {type:'ip-example',title:'寫法與範圍規則（範例）',...exampleAddresses(d)}
       ],
       poolMode:'independent',
       steps:[
@@ -1205,17 +1442,9 @@ export const U402_ADAPTERS=new Map([
     const originName=d.originDevice?.[1]||'裝置';
     return {
       mode:d.mode,
-      intro:'路由器是幫訊息找路、把店裡連到外面的設備，在這裡它就像公司的總機；這種把店裡的私有位址換成公開位址的做法，叫 NAT（網路位址轉換）。',
+      intro:'',
       contextBlocks:[
-        {
-          type:'rule',
-          title:'總機怎麼轉接',
-          items:[
-            '店裡每台裝置有自己的私有位址，就像公司裡每個人的分機號碼。',
-            '外面只看得到路由器的公開位址，就像外面的人只看得到公司的總機號碼。',
-            '裝置每次往外連，總機會替這次連線編一個「轉接號」，記在轉接表上；回覆寄回來時，總機看轉接號，就知道要轉給店裡哪一台。'
-          ]
-        },
+        {type:'nat-example',title:'總機怎麼轉接（範例）',...exampleNat(d)},
         {
           type:'topology',
           title:'店裡與外送平台連線圖',
@@ -1276,19 +1505,10 @@ export const U402_ADAPTERS=new Map([
     }));
     return {
       mode:d.mode,
-      intro:'小凜想上網看貓島咖啡的菜單。網址（英文簡稱 URL）就是告訴電腦去哪裡找網頁的那一整串字，也就是大家說的網頁地址。它看起來很長，其實分成好幾段，每段有自己的工作。',
+      intro:'',
       contextBlocks:[
         {type:'url-bar',label:'原本的網址',url:d.url},
-        {
-          type:'rule',
-          title:'網址分成四段',
-          items:[
-            '① 協定：從最前面到「://」，告訴瀏覽器用什麼規則拿網頁。',
-            '② 網域名稱：「://」後面，到下一個「/」前面，是網站主機的名字。',
-            '③ 路徑：從網域名稱後面的「/」開始、到「?」前面，指出要看網站裡的哪一頁。',
-            '④ 參數：從「?」開始到最後，是額外交給網站的資料，例如要找的字。'
-          ]
-        }
+        {type:'url-example',title:'網址分成四段（範例）',proto:String(d.url||'').startsWith('https://')?'http://':'https://'}
       ],
       poolMode:'independent',
       steps:[
@@ -1330,7 +1550,7 @@ export const U402_ADAPTERS=new Map([
     }));
     return {
       mode:d.mode,
-      intro:'網域名稱本身也分段，用點「.」接起來。本關的網域名稱都照這四段寫：主機名稱．機構名稱．類別名稱．地區名稱。真實世界的網址不一定都是四段。',
+      intro:'',
       contextBlocks:[
         {
           type:'data-card',
@@ -1376,7 +1596,7 @@ export const U402_ADAPTERS=new Map([
     const s2=(d.slots||[]).filter(s=>s[3]===2).map(([id,label])=>({id,label,capacity:1,mono:true,emptyText:'點此放要連的位址'}));
     return {
       mode:d.mode,
-      intro:'網域名稱好記，但電腦真正連線時，要用網站主機的網路位址。所以電腦會先去問「網域名稱伺服器」：它像查號台，你報出名字，它告訴你號碼。這套查詢系統叫 DNS（網域名稱系統）。',
+      intro:'',
       contextBlocks:[
         {type:'url-bar',label:'小凜收到的網址',url:d.url},
         {
@@ -1420,7 +1640,7 @@ export const U402_ADAPTERS=new Map([
     const s2=(d.slots||[]).filter(s=>s[3]===2).map(([id,label])=>({id,label,capacity:1,mono:true,emptyText:'點此放第 2 步位址'}));
     return {
       mode:d.mode,
-      intro:'店長要用新平板做兩件事。你在查號紀錄表裡找答案，把電腦要連的位址放進格子。',
+      intro:'',
       contextBlocks:[
         {
           type:'dns-panel',

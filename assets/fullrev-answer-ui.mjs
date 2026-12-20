@@ -30,3 +30,20 @@ export function answerValidation(handle,host){
  }
  return {update,show(){shown=true;return update(true);}};
 }
+
+// 入口與身分還原使用同一版面，內容僅在確認後填入。
+export const activitySkeleton=`<div class="activity-skeleton" aria-hidden="true"><div class="skeleton-bar skeleton-account"></div><div class="skeleton-tabs"><i></i><i></i><i></i><i></i></div><div class="skeleton-title"></div><div class="skeleton-line"></div><div class="skeleton-task"><div class="skeleton-line"></div><div class="skeleton-board"><div></div><div></div></div><div class="skeleton-button"></div></div></div>`;
+
+// 短按仍交給原本 click；拖放只呼叫元件原有的放入／取回操作。
+export function mountCardDrag(host,{source,target,drop}){
+ let drag=null,suppress=false;
+ function clear(){if(!drag)return;const old=drag;drag=null;old.ghost?.remove();old.target?.classList.remove('is-drop-target');old.source.classList.remove('is-dragging');if(old.source.hasPointerCapture?.(old.id))old.source.releasePointerCapture(old.id);}
+ const down=e=>{if(e.isPrimary===false||e.button!==0)return;clear();suppress=false;const card=source(e.target);if(!card||card.disabled)return;drag={source:card,id:e.pointerId,x:e.clientX,y:e.clientY};if(e.pointerType!=='touch')card.setPointerCapture?.(e.pointerId);};
+ const move=e=>{if(!drag||drag.id!==e.pointerId)return;if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;const ghost=drag.source.cloneNode(true);ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;ghost.classList.add('card-drag-ghost');ghost.style.width=drag.source.getBoundingClientRect().width+'px';host.append(ghost);drag.ghost=ghost;drag.source.setPointerCapture?.(e.pointerId);drag.source.classList.add('is-dragging');}e.preventDefault();drag.ghost.style.left=e.clientX+12+'px';drag.ghost.style.top=e.clientY+12+'px';drag.target?.classList.remove('is-drop-target');drag.target=target(document.elementFromPoint(e.clientX,e.clientY),drag.source);drag.target?.classList.add('is-drop-target');};
+ const up=e=>{if(!drag||drag.id!==e.pointerId)return;const old=drag,landing=old.ghost?target(document.elementFromPoint(e.clientX,e.clientY),old.source):null;clear();if(old.ghost){suppress=true;if(landing)drop(old.source,landing);}};
+ const cancel=e=>{if(drag&&e.pointerId===drag.id&&(e.type==='pointercancel'||e.target===drag.source&&!drag.source.hasPointerCapture?.(drag.id)))clear();};
+ const click=e=>{if(suppress&&e.detail>0){suppress=false;e.preventDefault();e.stopImmediatePropagation();}};
+ for(const [event,fn] of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])host.addEventListener(event,fn);
+ host.addEventListener('click',click,true);
+ return ()=>{clear();for(const [event,fn] of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])host.removeEventListener(event,fn);host.removeEventListener('click',click,true);};
+}

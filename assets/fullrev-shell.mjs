@@ -1,15 +1,15 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {u401Feedback,U401_MARKS,showU401Journey,showU401Reflection} from './fullrev-u401.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {U402_FEEDBACK_TABLE,U402_MARKS,u402Feedback,u402ResultSummary,renderU402ResultCard,showU402Reflection} from './fullrev-u402.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {answerValidation} from './fullrev-answer-ui.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {mountHintExample,readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {u401Feedback,U401_MARKS,showU401Journey,showU401Reflection} from './fullrev-u401.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {U402_FEEDBACK_TABLE,U402_MARKS,u402Feedback,u402ResultSummary,renderU402ResultCard,showU402Reflection} from './fullrev-u402.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {answerValidation,activitySkeleton} from './fullrev-answer-ui.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {mountHintExample,readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 // 共用活動外框：正式題庫與判分由 Worker 管理；公開暖身只供不上傳的複習。
-import {growth,ignoredNotice,int,versions,sameVersions} from './fullrev-progress.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {WORK_TTL} from './fullrev-work-store.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {enterTrial} from './fullrev-trial.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {growth,ignoredNotice,int,versions,sameVersions} from './fullrev-progress.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {WORK_TTL} from './fullrev-work-store.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {enterTrial} from './fullrev-trial.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 
 // 老師已核可的訪客紀錄（worker-guest-approved）算正式過關、可解鎖；其他匿名紀錄仍待審，不能過關。
 export const creditedRecord=r=>r.provider!=='anonymous'||r.source==='worker-guest-approved';
@@ -34,7 +34,7 @@ export function createFocusRefresh(refresh,{now=Date.now,intervalMs=60000}={}){
  run.touch=()=>{last=now();};
  run.reset=()=>{last=-Infinity;inflight=null;};return run;
 }
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 // 短版題與原活動關卡分離；不引用過關、成績或上傳介面。
 function warmupRandom(rnd) {
   if (typeof rnd !== 'function') throw new TypeError('暖身 rnd 必須是函式');
@@ -237,7 +237,7 @@ export function mergeTaskSections(host){
  task.classList.add('task-work');task.setAttribute('aria-label','任務與作答');
 }
 export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,now=Date.now}){
- if(!cfg.sharedU206){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';document.head.append(css);}
+ if(!cfg.sharedU206&&!document.head.querySelector('link[href*="fullrev-shell.css"]')){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';document.head.append(css);}
  const activity=typeof ACTIVITIES==='undefined'?null:ACTIVITIES.find(a=>a.course===cfg.course&&a.week===cfg.week);
  const courseClosed=()=>typeof COURSES!=='undefined'&&COURSES.some(c=>c.id===cfg.course&&!c.open);
  // OPEN 由舊站共用清單提供；日期與台灣週日邊界沿用 activities.js。
@@ -266,9 +266,6 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  if(u402){
   gate.append(node('h1','貓島咖啡的訊息快遞'));
   para(gate,'你在海邊小島上的貓咪咖啡店「貓島咖啡」當網路值班員。今天你要把店長的貼圖送到大阪（日本）的熟客手上，讓店裡的裝置接上外面的網路，再帶客人從網址找到網站。');
-  para(gate,'你先到因材網完成今天的兩個自學任務，兩個都完成再回來這裡。');
-  para(gate,'這裡只有一種操作：先點一張卡，再點要放的格子或框；點已經放好的卡，可以把它拿回來。放好後按「送出檢查」。');
-  para(gate,'店家、人物、網址、位址都是虛構的，網址不能點。').className='small';
  }
  const login=node('div');login.id='g-gbtn';if(loginCard)login.dataset.loginCard='true';gate.append(login);
  const identityBox=node('div');identityBox.id='g-who';identityBox.hidden=true;identityBox.innerHTML='<p id="g-whotext" aria-live="polite"></p><div class="btns" style="justify-content:center"><button type="button" class="btn" id="g-notme">不是我</button><button type="button" class="btn primary" id="g-isme" hidden>對，開始</button></div>';gate.append(identityBox);
@@ -281,12 +278,12 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  lock.querySelector('h1').textContent=courseClosed()?'本學年未開設這門課':'這個活動還沒開放';
  // 登入還原完成前，日期鎖不能推論目前是學生。
  gate.hidden=true;
- const loading=node('section','載入中…');loading.className='gate fullrev-activity';loading.id='activity-loading';loading.setAttribute('role','status');
+ const loading=node('section');loading.className='wrap fullrev-activity';loading.id='activity-loading';loading.setAttribute('role','status');loading.setAttribute('aria-label','正在準備活動');loading.innerHTML=activitySkeleton;
  let restoringIdentity=true,identityFailed=false;
  const identityLoading={
   get active(){return restoringIdentity;},
   get failedState(){return identityFailed;},
-  finish(){const was=restoringIdentity;restoringIdentity=false;loading.hidden=true;loading.textContent='';if(was)headerWrap.hidden=loginCard&&!u207Entry;return was;},
+  finish(){const was=restoringIdentity;restoringIdentity=false;loading.hidden=true;if(was)headerWrap.hidden=loginCard&&!u207Entry;return was;},
   pending(state){
    if(state.status==='signed-in'&&identityReady(state)){if(identityFailed)restoringIdentity=true;identityFailed=false;resetLoginForms(login);this.finish();}
    if(identityFailed)return true;
@@ -307,7 +304,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const closeAccount=(focus=false)=>{account.open=false;if(focus)toggle.focus();};
  document.body.addEventListener('keydown',e=>{if(e.key==='Escape'&&account.open){e.preventDefault();closeAccount(true);}});
  document.body.addEventListener('click',e=>{if(!account.contains(e.target))closeAccount();});
- if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount,identityLoading});
+ if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,closeAccount,identityLoading});
  let client;try{client=await identityStep(promise);}catch(e){identityLoading.failed();para(login,identityMessage(e)).setAttribute('role','alert');return;}
  let u207=null;
  if(cfg.sharedU207===true&&cfg.course==='115-g9'&&cfg.week===9){
@@ -316,12 +313,12 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  }
  const lessonHost=u207?node('section'):null;
  if(lessonHost){main.classList.add('fullrev-u207');lessonHost.id='u207-lesson';main.prepend(lessonHost);}
- const lessonLoading=u207?node('p','載入中…'):null;
- if(lessonLoading){lessonLoading.id='u207-lesson-loading';lessonLoading.setAttribute('role','status');lessonLoading.hidden=true;main.prepend(lessonLoading);}
+ const lessonLoading=u207?node('div'):null;
+ if(lessonLoading){lessonLoading.id='u207-lesson-loading';lessonLoading.setAttribute('role','status');lessonLoading.setAttribute('aria-label','正在準備活動');lessonLoading.innerHTML=activitySkeleton;lessonLoading.hidden=true;main.prepend(lessonLoading);}
  const lessonPending=value=>{main.classList.toggle('u207-mode-pending',value);header.classList.toggle('u207-mode-pending',value);if(lessonLoading)lessonLoading.hidden=!value;};
  const lesson=async()=>{
   const g=revision;
-  if(u207&&!u207.ready()){lessonLoading.textContent='載入中…';lessonPending(true);}
+  if(u207&&!u207.ready()){lessonLoading.innerHTML=activitySkeleton;lessonPending(true);}
   try{await u207?.mountLesson(lessonHost,person);if(g!==revision)return false;main.classList.toggle('u207-v4-mode',!!u207?.v4());header.classList.toggle('u207-v4-mode',!!u207?.v4());rounds();controls();lessonPending(!!u207&&!u207.ready()&&!client.state().profile?.owner);return u207?.ready();}
   catch(error){if(g!==revision)return false;u207.clear();rounds();problem(error);lessonLoading.textContent='教材尚未確認，請重新讀取或告訴老師。';return false;}
  };
@@ -484,7 +481,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  // click／鍵盤處理仍讀取現值並完整驗證；可送出時沿用原生按鈕的焦點行為。
  sendControl.onpointerdown=event=>{if(send.disabled)event.preventDefault();};
  const explainDisabled=()=>{controls();if(!send.disabled){send.click();return;}
-  if(mode==='working'&&!starting&&!client.state().pending&&client.state().status!=='restart-required')validation?.show();
+  if(!handle?.isTeacherSolution?.()&&mode==='working'&&!starting&&!client.state().pending&&client.state().status!=='restart-required')validation?.show();
   const message=$('send-hint').textContent;$('send-hint').replaceChildren(node('span','還不能送出：'+message));};
  sendControl.onclick=event=>{if(event.target!==send)explainDisabled();};
  sendControl.onkeydown=event=>{if(event.target===sendControl&&['Enter',' '].includes(event.key)){event.preventDefault();explainDisabled();}};
@@ -763,7 +760,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
     if(!value)return;
     last=value;showQuestion(value,{teacher:true});
     handle=mountTeacherQuestion({host:stage,value,questionHandle:handle,renderQuestion:cfg.renderQuestion,
-     toolsHost:main.querySelector('.work-heading'),solutionHost:$('original-work'),changed,onNew:()=>start(round,true),
+     toolsHost:send.closest('.btns'),solutionHost:$('original-work'),changed,onNew:()=>start(round,true),
      onPairChange:u402?(entry=>{
       last={...last,question:entry.question,solution:entry.solution};
       stage.dataset.slot=entry.question.slot;

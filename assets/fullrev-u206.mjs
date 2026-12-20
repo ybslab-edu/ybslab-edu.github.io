@@ -1,20 +1,20 @@
-import {identityMessage,identityStep,assertIdentity} from './fullrev-identity.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {identityMessage,identityStep,assertIdentity} from './fullrev-identity.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {growth} from './fullrev-progress.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {creditedRecord,mergeTaskSections} from './fullrev-shell.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {ROUND_COPY} from './fullrev-activities.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {openTeacherQuestion,mountTeacherQuestion,checkTeacherAnswer} from './fullrev-teacher-view.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {enterTrial} from './fullrev-trial.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from '../shared/activity-flow.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {growth} from './fullrev-progress.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {creditedRecord,mergeTaskSections} from './fullrev-shell.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {ROUND_COPY} from './fullrev-activities.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {openTeacherQuestion,mountTeacherQuestion,checkTeacherAnswer} from './fullrev-teacher-view.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {enterTrial} from './fullrev-trial.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from '../shared/activity-flow.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
 
 const releaseRounds=ROUNDS.map((r,i)=>({...r,instruction:()=>ROUND_COPY[8][i]}));
 
@@ -115,7 +115,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
    const h=rounds[round].view(instance,$('stage'),{changed:()=>flow.changed(),esc});flow.handle=h;flow.inst=instance;
    const handle=mountTeacherQuestion({host:$('stage'),value,questionHandle:h,
     renderQuestion:(_question,target)=>{const preview=rounds[round].view(structuredClone(instance),target,{changed(){},esc});return {...preview,applyTeacherSolution(answer){preview.fill(answer,true);return true;}};},
-    toolsHost:host.querySelector('.work-heading'),solutionHost:$('original-work'),changed:()=>flow.changed(),onNew:()=>teacher(round)});
+    toolsHost:$('b-send').closest('.btns'),solutionHost:$('original-work'),changed:()=>flow.changed(),onNew:()=>teacher(round)});
    flow.handle=handle;flow.renderStreak();flow.renderHints();flow.changed();
    app={dispose(){flow.identityGeneration++;handle.dispose();host.remove();}};say('');
   }catch(error){if(current(g)){

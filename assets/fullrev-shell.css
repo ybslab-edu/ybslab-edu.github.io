@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=5a618024287da4d6b982bfd0b8aea11b1723c30528fcfa12fb610d84ad96981b');
+@import url('./fullrev-volunteer-sheet.css?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -161,11 +161,11 @@ body .fullrev-activity .header-bar .upload-status:has(.sync:not([hidden])){margi
   width:calc(100vw - 48px);max-width:none;
  }
 }
-/* 只限制說明文字的行長，表格、卡片及操作區仍使用完整容器。 */
+/* 說明文字使用完整容器。 */
 body .fullrev-activity #says,
 body .fullrev-activity p,
 body .shell-header-wrap.fullrev-activity~#main #says,
-body .shell-header-wrap.fullrev-activity~#main p{max-width:45em}
+body .shell-header-wrap.fullrev-activity~#main p{max-width:none}
 /* 單句任務說明直接換行，不再依賴舊版 .tk 子元素。 */
 body .fullrev-activity #says,
 body .shell-header-wrap.fullrev-activity~#main #says{min-width:0;overflow-wrap:anywhere}
@@ -229,7 +229,6 @@ body .shell-header-wrap.fullrev-activity~#main #says{min-width:0;overflow-wrap:a
 body .task-work .work-heading{display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 body .task-work .work-heading #says{flex:1 1 24em;margin:0}
 body .task-work .work-heading #b-hint{flex:none;margin-left:auto}
-body .task-work .work-heading .teacher-tools{margin-left:auto}
 body .task-work #says{line-height:1.7}
 
 /* u4-01 第 2～4 關：Pointer Events 拖曳，卡片外仍可觸控捲動。 */
@@ -299,7 +298,7 @@ body .fullrev-activity .u402 p,
 .u402-step.is-locked.is-step-correct{border-left:4px solid var(--frost)}
 .u402-step-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;min-width:0}
 .u402-step-badge{display:inline-block;padding:2px 10px;border:1px solid var(--edge);background:var(--panel-hi);font-weight:700;font-size:var(--text-min,17px);flex:none}
-.u402-step-prompt{margin:0;flex:1 1 20em;min-width:0;color:var(--text)}
+.u402-step-prompt{margin:0;flex:1 1 100%;min-width:0;color:var(--text)}
 .u402-step-feedback{margin:0;font-size:var(--text-min,17px);line-height:1.55}
 .u402-step-feedback.is-correct{color:var(--frost);font-weight:700}
 .u402-step-feedback.is-error{padding:8px 12px;border-left:4px solid var(--alert);background:var(--alert-wash);color:var(--text)}
@@ -410,7 +409,7 @@ body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds butto
 body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button .round-depth{display:none}
 body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button[aria-pressed="true"]{border-color:var(--ember);color:var(--ember);font-weight:700}
 body .fullrev-activity:where(.shell-header-wrap,#trial) header.top .rounds button.passed:not([aria-pressed="true"]){border-color:var(--frost);color:var(--frost)}
-body .fullrev-activity .quest-answers{max-width:52rem}
+body .fullrev-activity .quest-answers{max-width:none}
 @media(max-width:600px){
  body .wrap.fullrev-activity,body .shell-header-wrap.fullrev-activity~#main>.wrap{width:calc(100% - 32px)}
  body .fullrev-activity:is(.shell-header-wrap,#trial) header.top{padding-inline:0}
@@ -424,3 +423,15 @@ body .fullrev-activity .num{font-family:var(--f-text,sans-serif);font-style:norm
 /* 平面回合按鈕保留停用與鍵盤焦點，狀態不依賴立體位移。 */
 body .fullrev-activity .rounds button:disabled{cursor:default;opacity:.65}
 body .fullrev-activity header.top .rounds button:focus-visible{outline:3px solid var(--frost);outline-offset:2px}
+
+/* 任務句使用按鈕以外的可用寬度；教師工具緊接送出。 */
+body .task-work .btns .teacher-tools{margin:0;justify-content:flex-start}
+.activity-skeleton{padding-top:16px;display:grid;gap:20px}
+.activity-skeleton :is(i,.skeleton-bar,.skeleton-title,.skeleton-line,.skeleton-button,.skeleton-board>div){display:block;background:color-mix(in srgb,var(--dim,#888) 20%,var(--panel,#eee));border-radius:4px}
+.skeleton-bar{height:44px;width:100%}.skeleton-tabs{display:flex;gap:10px}.skeleton-tabs i{height:44px;flex:1}.skeleton-title{height:38px;width:60%}.skeleton-line{height:26px;width:100%}.skeleton-task{padding:20px;border:1px solid var(--edge,#bbb);display:grid;gap:20px}.skeleton-board{display:grid;grid-template-columns:1fr 2fr;gap:18px}.skeleton-board>div{height:300px}.skeleton-button{width:130px;height:44px}
+@media(max-width:600px){.skeleton-board{grid-template-columns:1fr}.skeleton-board>div{height:190px}}
+.u402 :is([data-u402-card],[data-u402-placed]),.ob-pool .pk,.ob-slots .pk{touch-action:none;user-select:none;cursor:grab}
+.is-dragging{opacity:.45}.is-drop-target{outline:3px solid var(--ember);outline-offset:2px}
+.card-drag-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.85;margin:0;background:var(--panel,#eee);color:var(--text,#222)}
+
+.fullrev-performance :is([data-pool-index],[data-slot-index].has-card){touch-action:none;user-select:none;cursor:grab}

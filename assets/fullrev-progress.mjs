@@ -1,4 +1,4 @@
-import {preferCredit} from './fullrev-credit.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {preferCredit} from './fullrev-credit.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 // PR3 不開放 list；本模組只消費受控服務已核對的最小投影，不讀私有 gate。
 export const fail = code => Object.assign(new Error(code), {code});
 export const int = (n, min = 0) => Number.isSafeInteger(n) && n >= min && n <= 1e9;

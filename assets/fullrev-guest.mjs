@@ -1,4 +1,4 @@
-import {fail,int,versions} from './fullrev-progress.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {fail,int,versions} from './fullrev-progress.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 
 export const GUEST_PENDING = '已存待審，尚未採計';
 // 只清登入容器內的身分欄位與訊息，讓共用電腦的下一位從遮蔽密碼開始。

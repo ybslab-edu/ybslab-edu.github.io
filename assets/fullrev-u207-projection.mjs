@@ -1,11 +1,11 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {createBrowserClient} from './fullrev-client.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {createBrowserClient} from './fullrev-client.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {createV4Api,LESSONS} from '../shared/activities/u2-07/cooperation-api.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {node,button,select} from '../shared/activities/u2-07/view.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {V4,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4ArtifactLines,v4Sources} from '../shared/activities/u2-07/v4-materials.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {v4Message,renderV4Source} from '../shared/activities/u2-07/v4-student.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {materialURL} from '../shared/activities/u2-07/materials.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
  host.classList.add('u207-v4','v4-projection');
  let data=null,busy=false,revision=0,broadcast=false,page=0;
@@ -86,8 +86,11 @@ export async function mountV4Teacher({host,client,workerOrigin,api,manifest}){
 export async function mountV4Projection(config){
  const host=document.querySelector('main');host.replaceChildren(node('p','載入中…'));
  let client;try{client=await identityStep(()=>createBrowserClient(config));}catch(e){host.replaceChildren(node('p','登入服務載入失敗，請重新整理。'));return;}
- let manifest=null;
- try{const r=await identityStep(()=>fetch(materialURL('materials/manifest.json'),{cache:'no-store'}));if(r.ok)manifest=await r.json();}catch{}
+ let manifest=null;const controller=new AbortController();
+ try{manifest=await identityStep(async()=>{
+  const r=await fetch(materialURL('materials/manifest.json'),{cache:'no-store',signal:controller.signal});
+  return r.ok?await r.json():null;
+ });}catch{controller.abort();}
  host.replaceChildren();
  await mountV4Teacher({host,client,workerOrigin:config.workerOrigin,manifest});
 }

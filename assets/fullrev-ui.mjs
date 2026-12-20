@@ -1,11 +1,11 @@
-import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -141,7 +141,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -192,7 +192,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -1062,7 +1062,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');

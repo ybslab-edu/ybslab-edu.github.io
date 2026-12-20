@@ -1,10 +1,10 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {validItemHealth} from './fullrev-item-health.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {validItemHealth} from './fullrev-item-health.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -206,20 +206,36 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     if(meta.metadata?.fromCache || !meta.exists || meta.data().schemaVersion!==1 || meta.data().ownerUid!==m.uid)throw fail('owner-required');
     return true;
   }
+  let teacherController=null;
   async function teacherQuestion(activity,round){
     const m=mark();if(!profile.owner)throw fail('owner-required');
     if(course!=='115-g9'||!int(activity,1)||activity>30||!int(round)||round>4)throw fail('invalid-scope');
-    const bearer=await token(m);
-    const response=await fetcher(config.workerOrigin+'/teacher-question',{method:'POST',credentials:'omit',cache:'no-store',
-      redirect:'error',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({course,activity,round})});
-    active(m);
-    const value=await response.json();active(m);
-    if(!response.ok)throw fail(value?.error==='reauth_required'?'reauth-required':response.status===401?'login-required':response.status===403?'owner-required':response.status===503&&value?.error==='teacher_solution_unavailable'?'teacher-solution-unavailable':'teacher-content-unavailable');
-    if(response.headers.get('cache-control')!=='no-store'||value.sourceProject!==project||value.uid!==m.uid
-      ||value.course!==course||value.activity!==activity||value.round!==round||!value.question?.data
-      ||!value.solution||!Object.hasOwn(value.solution,'answer')||!Array.isArray(value.solution.notes))throw fail('response-invalid');
-    // Private teaching responses stay in this caller's memory, never drafts, view or storage.
-    return value;
+    teacherController?.abort();
+    const controller=new AbortController();teacherController=controller;aborters.add(controller);startAborts.add(controller);
+    const current=()=>{active(m);if(controller.signal.aborted)throw fail('identity-changed');};
+    let timeout,stop;
+    try{
+      // 同一期限涵蓋權杖、fetch 與 JSON；忽略取消訊號的遲到替身也不得回傳題面。
+      const value=await Promise.race([(async()=>{
+        const bearer=await token(m);current();
+        const response=await fetcher(config.workerOrigin+'/teacher-question',{method:'POST',credentials:'omit',cache:'no-store',
+          redirect:'error',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({course,activity,round}),signal:controller.signal});
+        current();const value=await response.json();current();
+        if(!response.ok)throw fail(value?.error==='reauth_required'?'reauth-required':response.status===401?'login-required':response.status===403?'owner-required':response.status===503&&value?.error==='teacher_solution_unavailable'?'teacher-solution-unavailable':'teacher-content-unavailable');
+        if(response.headers.get('cache-control')!=='no-store'||value.sourceProject!==project||value.uid!==m.uid
+          ||value.course!==course||value.activity!==activity||value.round!==round||!value.question?.data
+          ||!value.solution||!Object.hasOwn(value.solution,'answer')||!Array.isArray(value.solution.notes))throw fail('response-invalid');
+        return value;
+      })(),new Promise((_,reject)=>{
+        stop=()=>reject(fail('identity-changed'));controller.signal.addEventListener('abort',stop,{once:true});
+      }),new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(fail('request-timeout'));controller.abort();},requestTimeoutMs);})]);
+      current();
+      // Private teaching responses stay in this caller's memory, never drafts, view or storage.
+      return value;
+    }finally{
+      clearTimeout(timeout);controller.signal.removeEventListener('abort',stop);aborters.delete(controller);startAborts.delete(controller);
+      if(teacherController===controller)teacherController=null;
+    }
   }
   // 登入動作序列化；換人立即作廢舊工作，慢回應不得覆蓋下一個人。
   let authWork=Promise.resolve();

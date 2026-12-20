@@ -1,6 +1,6 @@
-import {node,button,select,renderSource} from './view.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {cooperationMessage} from './cooperation-api.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
-import {V4,V4_REASON_HELP,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4Sources,composeV4Reason,v4ArtifactLines} from './v4-materials.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {node,button,select,renderSource} from './view.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {cooperationMessage} from './cooperation-api.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
+import {V4,V4_REASON_HELP,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4Sources,composeV4Reason,v4ArtifactLines} from './v4-materials.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 export function v4Message(e){return ({group_locked:'你已選好組別，不能自行更換。選錯組時，請老師幫你換組。',group_full:'這組已滿 6 人，請選其他組。',group_not_ready:'還有組員沒完成個人六題。請先完成，再按「更新小組狀態」。',invalid_artifact:'目前答案無法送出。請先確認都已選好；仍無法送出時，按「更新小組狀態」重新確認題目。',invalid_result:'目前答案無法送出。請先確認都已選好；仍無法送出時，按「更新小組狀態」重新確認題目。',invalid_reason:'理由不能空白，也不能太長或含有網址、<、> 等符號。請修改後再送出。',invalid_answer:'目前答案無法送出。請先確認每題都已選好；仍無法送出時，按「更新小組狀態」重新確認題目。',join_required:'請先選擇你的組別，再按「確定選組」。',identity_changed:'你的班級或座號已更新，請重新登入確認。',reauth_required:'老師的驗證時間已過，請老師重新登入。',assignment_changed:'老師已調整組別。請按「更新小組狀態」，確認你的新組別。'})[e?.code]||cooperationMessage(e);}
 // Split bundled comparison material into sibling sources so every pair shares the same scroller.
 function compareSource(parent,source,manifest){
@@ -38,7 +38,7 @@ export function renderV4Source(parent,source,manifest){
  }
 }
 export async function mountV4Student({host,api,lessonId,manifest}){
- let state,groupForm,disposed=false,busy=false;
+ let state,groupForm,personalForm,disposed=false,busy=false;
  host.classList.add('u207-v4');
  const status=node('p');status.setAttribute('role','status');
  function feedback(message,action){
@@ -63,6 +63,12 @@ export async function mountV4Student({host,api,lessonId,manifest}){
   wrap.append(field);return {wrap,field};
  };
  function render(){
+  // Personal drafts belong only to this mounted student and the current dataset.
+  const personalScope=state.member&&!state.member.completed&&state.personal?.datasetToken?
+   JSON.stringify([lessonId,state.member.seat,state.member.groupId,state.personal.datasetToken]):null;
+  const personalDraft=personalScope&&personalForm?.scope===personalScope?
+   Object.fromEntries([...personalForm.fields].map(([key,field])=>[key,field.value])):null;
+  personalForm=null;
   const draft=groupForm&&groupForm.groupId===state.member?.groupId?{
    answerId:groupForm.answer.value,locationId:groupForm.location.value,reasonText:groupForm.reason.value
   }:null;
@@ -85,13 +91,16 @@ export async function mountV4Student({host,api,lessonId,manifest}){
   if(member.completed)solo.querySelector('button').disabled=true;
   else{
    solo.append(node('p','請讀每題的資料，再選一項。六題都選好後，按「送出個人六題」。'));
-   const fields=new Map();
+   const fields=new Map();personalForm={scope:personalScope,fields};
    for(const c of personal.cards){const card=node('article');card.className='u207-card';card.append(node('h4',c.title),node('p',c.request));
     const compare=node('div');compare.className='v4-compare';card.append(compare);
     compareSource(compare,typeof c.source==='object'?{...c.source,...(c.field.startsWith('document')?{format:'原公告'}:{})}:{type:'text',format:c.clips?'原文':'說話內容',text:c.source,...(c.translation?{translation:c.translation}:{})},manifest);
     if(c.draft)compareSource(compare,typeof c.draft==='object'?{...c.draft,type:'document',format:'轉換後草稿'}:{type:'text',format:'電腦辨識草稿',text:c.draft},manifest);
     if(c.clips)renderSource(compare,{type:'fixed-audio',clips:c.clips},manifest);
-    const s=select(c.title+'：我的答案',c.options);s.field.classList.add('v4-answer');fields.set(c.field,s.field);card.append(s.wrap);solo.append(card);
+    const s=select(c.title+'：我的答案',c.options);
+    const saved=personalDraft?.[c.field];
+    if(saved&&[...s.field.options].some(option=>option.value===saved))s.field.value=saved;
+    s.field.classList.add('v4-answer');fields.set(c.field,s.field);card.append(s.wrap);solo.append(card);
    }
    solo.append(button('送出個人六題',()=>{
     const missing=[...fields.values()].filter(f=>!f.value).length;
@@ -132,5 +141,5 @@ export async function mountV4Student({host,api,lessonId,manifest}){
  }
  host.append(status,button('重新讀取任務',()=>run('context')));
  await run('context');
- return {dispose(){disposed=true;host.replaceChildren();},identityChanged(){this.dispose();},updateSummary(){},state:()=>state};
+ return {dispose(){disposed=true;personalForm=null;groupForm=null;host.replaceChildren();},identityChanged(){this.dispose();},updateSummary(){},state:()=>state};
 }

@@ -1,4 +1,4 @@
-import {inputState} from './fullrev-answer-ui.mjs?v=211e8f35c996dbc8d1c18154ffad92e3bf2ed25a0087ec0cfeedfd0addfd3d7f';
+import {inputState} from './fullrev-answer-ui.mjs?v=96756953be47ae1dcc88c08c92d0d61fbe2920172ddcf6c8440ca599b958a093';
 // 通用取樣／量化示意；只顯示目前選擇的觀察，不判題、不產生完成。
 const SR=[8,16,32,64], QL=[4,8,16,32], RES=[16,32,64,128], COLORS=[4,16,64], FPS=[4,8,12,24,30];
 const QUALITY=[{name:'基本',rate:100},{name:'清晰',rate:250},{name:'精細',rate:400}];
@@ -70,9 +70,26 @@ export function renderRecording(question,host,api){
     const c=canvas(host,'依每秒張數移動的小球',640,160);c.style.maxWidth='100%';
     const f=select('movie-fps','每秒張數',FPS,v=>v+' fps'),one=num('movie-one','目前設定，1 秒要存幾張？'),total=num('movie-total',d.seconds+' 秒要存幾張？'),parts=select('movie-parts','有聲影片由什麼組成？',[0,1,2],v=>['一張照片加聲音','一連串畫面加聲音','只有一連串畫面'][v]);
     get=()=>({fps:+f.value,one:integer(one.value),total:integer(total.value),parts:+parts.value});
-    let frameId,alive=true,start=null,last=-1;
-    const tick=t=>{if(!alive||!c.isConnected)return;if(start===null)start=t;const fps=+f.value,frame=Math.floor((t-start)/1000*fps);if(fps&&frame!==last){last=frame;movieFrame(c,frame/fps/2);}frameId=requestAnimationFrame(tick);};movieFrame(c,0);frameId=requestAnimationFrame(tick);dispose=()=>{alive=false;cancelAnimationFrame(frameId);};
-    update=()=>{if(f.value)seen.add(f.value);stat.textContent=(f.value||'—')+' fps｜已比較 '+seen.size+' 種';};
+    let frameId=null,alive=true,start=null,last=-1;
+    const stop=()=>{if(frameId!==null)cancelAnimationFrame(frameId);frameId=null;start=null;last=-1;};
+    dispose=()=>{alive=false;stop();};
+    // 以目前的請求 ID 擋住取消後晚到的回呼，選值或其他輸入不另開迴圈。
+    const schedule=()=>{const id=requestAnimationFrame(t=>{if(frameId!==id)return;frameId=null;tick(t);});frameId=id;};
+    const tick=t=>{
+      if(!alive)return;
+      if(!c.isConnected){dispose();return;}
+      const fps=+f.value;if(!FPS.includes(fps)){stop();return;}
+      if(start===null)start=t;
+      const frame=Math.floor((t-start)/1000*fps);
+      if(frame!==last){last=frame;movieFrame(c,frame/fps/2);}
+      schedule();
+    };
+    movieFrame(c,0);
+    update=()=>{
+      if(f.value)seen.add(f.value);stat.textContent=(f.value||'—')+' fps｜已比較 '+seen.size+' 種';
+      if(!FPS.includes(+f.value)){stop();return;}
+      if(alive&&frameId===null)schedule();
+    };
   }
   host.append(stat);let comparison=stat;if(!api.shell){const notice=document.createElement('p');notice.textContent='請實際比較至少兩種設定。';host.append(notice);comparison=notice;}
   const format=document.createElement('p');format.setAttribute('aria-live','polite');host.append(format);

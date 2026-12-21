@@ -3,7 +3,7 @@ const YBS=ybsFullrevFacade(typeof YBS_FULLREV_CONFIG==='undefined'?null:YBS_FULL
 function ybsFullrevFacade(config) {
   const ready = Promise.resolve().then(() => {
     if (!config || config.enabled !== true) throw Object.assign(new Error('configuration-pending'), {code:'configuration-pending'});
-    return import('./fullrev-client.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930');
+    return import('./fullrev-client.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062');
   }).then(m => m.createBrowserClient(config));
   // 先掛失敗處理；設定未就緒不啟動舊專案。
   ready.catch(() => {});
@@ -13,18 +13,18 @@ function ybsFullrevFacade(config) {
     if(previousUid!==current?.uid)window.dispatchEvent(new CustomEvent('ybs-report-auth',{detail:{uid:current?.uid||null}}));
   })).catch(() => {});
   const call = name => (...args) => ready.then(client => client[name](...args));
-  const mount = (name, args) => import('./fullrev-ui.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930')
+  const mount = (name, args) => import('./fullrev-ui.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062')
     .then(m => m[name]({client:ready, ...args}));
   return Object.freeze({fullrev:true, enabled:()=>true, profile:()=>current,
     firebaseSession:call('session'), logout:call('logout'), retry:call('retry'),
     hasPending:()=>pending, status:f=>{notify=f;},
-    mountActivity:cfg=>import('./fullrev-activities.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930').then(m=>mount('mountActivity', {cfg:m.activityConfig(cfg)})),
+    mountActivity:cfg=>import('./fullrev-activities.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062').then(m=>mount('mountActivity', {cfg:m.activityConfig(cfg)})),
     mountGrowth:()=>mount('mountGrowth', {}), mountTeacher:()=>mount('mountTeacher', {}),
     // 舊頁尚未轉換時拒絕自報／匿名補寫，正式答案只能經 Worker。
     submit:()=>false, submitGuest:()=>false, flush:()=>false, flushGuest:()=>false,
     guest:()=>false, leaveGuest:()=>{}, endBrowserSession:call('logout'),
     button:async(el,ok,bad)=>{
-      try { await (await import('./fullrev-ui.mjs?v=7f5e5b1df6fc7ac525aa53ab7a1b9059fc291b97220143628521662f771ec930')).mountLogin({client:await ready,host:el,onLogin:ok}); }
+      try { await (await import('./fullrev-ui.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062')).mountLogin({client:await ready,host:el,onLogin:ok}); }
       catch { bad?.('登入服務尚未就緒，請找老師。'); }
     },
   });

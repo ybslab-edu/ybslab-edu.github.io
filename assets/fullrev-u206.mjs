@@ -1,20 +1,20 @@
-import {identityMessage,identityStep,assertIdentity} from './fullrev-identity.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
+import {identityMessage,identityStep,assertIdentity} from './fullrev-identity.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
 // Release chrome uses the existing client, login form and effective XP projection.
 // Teaching DOM, interactions and Worker protocol are shared with the accepted kit.
-import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {growth} from './fullrev-progress.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {creditedRecord,mergeTaskSections} from './fullrev-shell.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {ROUND_COPY} from './fullrev-activities.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {openTeacherQuestion,mountTeacherQuestion,checkTeacherAnswer} from './fullrev-teacher-view.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {enterTrial} from './fullrev-trial.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from '../shared/activity-flow.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
-import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
+import {mountWorkerActivity} from './dualsite-u206-worker.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {growth} from './fullrev-progress.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {creditedRecord,mergeTaskSections,recoveryMessage} from './fullrev-shell.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {ROUND_COPY} from './fullrev-activities.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {resetLoginForms,GUEST_PENDING} from './fullrev-guest.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {openTeacherQuestion,mountTeacherQuestion,checkTeacherAnswer} from './fullrev-teacher-view.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {CONFIG,ROUNDS} from '../shared/activities/u2-06/presentation.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {enterTrial} from './fullrev-trial.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from '../shared/activity-flow.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {validateProjection} from '../shared/activities/u2-06/submission.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {examplePreview} from '../shared/activities/u2-06/preview.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
 
 const releaseRounds=ROUNDS.map((r,i)=>({...r,instruction:()=>ROUND_COPY[8][i]}));
 
@@ -34,7 +34,7 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
  const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course===cfg.course).map(a=>({...a,openedAt:typeof activityOpenAt==='function'?activityOpenAt(a):a.openedAt}));
  const current=g=>alive&&g===generation;
  const roundKey=()=>`ybs:fullrev:round:${client.project}:${cfg.course}:8:${client.state().profile?.uid}`;
- const say=message=>{status.textContent=message;status.title=message;status.hidden=!message;const needsRestart=client?.state().status==='restart-required';restart.hidden=!needsRestart;recovery.hidden=!needsRestart;$('restart-message').textContent=needsRestart?message||explain({code:'restart-required'}):'';};
+ const say=message=>{message=client&&recoveryMessage(client.state())||message;status.textContent=message;status.title=message;status.hidden=!message;const needsRestart=client?.state().status==='restart-required';restart.hidden=!needsRestart;recovery.hidden=!needsRestart;$('restart-message').textContent=needsRestart?message||explain({code:'restart-required'}):'';};
  const problem=error=>{if(!client?.state().profile)return;if(client.state().restartRequired?.activity===8)error={code:'version-changed'};if(error.code==='guest-seat-unavailable'){generation++;app?.dispose();app=null;main.replaceChildren();main.hidden=true;gate.hidden=false;login.hidden=true;identityBox.hidden=false;confirm.hidden=true;reread.hidden=true;$('who').textContent=$('account-name').textContent='班座尚未確認';$('g-whotext').textContent=explain(error);$('g-notme').textContent='重新填班座';$('xp-header').hidden=true;$('xp-detail').hidden=true;say('');return;}say(client?.state().profile?.owner?explainTeacher(error):explain(error,{...client?.state(),answerState:client?.state().pending?'saved':app?.handle?'page':undefined}));};
  function clear(showLogin=true){
   teacherLogin=false;generation++;read++;app?.dispose();app=null;confirmed=null;readWork=null;identity='';wasPending=false;person=null;personKey='';rosterMissing=false;say('');$('g-whotext').textContent='';$('g-notme').textContent='不是我';$('who').textContent=$('account-name').textContent='尚未登入';$('account-info').textContent='請先登入或填班級座號。';$('account-info').hidden=false;$('xp-detail').hidden=true;
@@ -162,6 +162,8 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
   if(state.pending)say('上傳中，請稍候，答案已保留。');
   else if(state.status==='ready'&&status.textContent==='上傳中，請稍候，答案已保留。')say('');
   else if(state.status==='guest-pending')say(GUEST_PENDING);
+  if(!state.pending&&!recoveryMessage(state)&&['recovering','recovered','offline'].some(recovery=>status.textContent===recoveryMessage({status:'ready',recovery})))say('');
+  if(recoveryMessage(state))say('');
   if(state.restartRequired?.activity===8&&versionNotice!==JSON.stringify(state.restartRequired)){
    versionNotice=JSON.stringify(state.restartRequired);confirmed=null;$('xp-header').hidden=true;$('xp-detail').hidden=true;
    refresh(state.snapshot).catch(problem);
@@ -184,9 +186,10 @@ export async function mountReleaseActivity({client:promise,cfg,mountLogin,xpCore
  const focus=()=>{
   if(identityLoading?.active||identityLoading?.failedState)return;
   if(blocked()||!client.state().profile||client.state().profile.owner||Date.now()-lastRefresh<60000)return;
-  readWork??=refresh().catch(problem).finally(()=>{readWork=null;});
+  return readWork??=refresh().catch(problem).finally(()=>{readWork=null;});
  };
- listen(window,'focus',focus);listen(document,'visibilitychange',()=>{if(document.visibilityState==='visible')focus();});
- listen(window,'pagehide',()=>clear());listen(window,'pageshow',event=>{if(event.persisted)client.restore().catch(problem);});
+ const recover=()=>{if(identityLoading?.active||identityLoading?.failedState||teacherLogin)return;return (client.recover?client.recover({refresh:focus}):Promise.resolve(focus())).catch(problem);};
+ listen(window,'focus',recover);listen(document,'visibilitychange',()=>{if(document.visibilityState==='visible')recover();});
+ listen(window,'pagehide',()=>clear());listen(window,'pageshow',event=>{if(event.persisted)(client.recover?client.recover({restore:true}):client.restore()).catch(problem);});
  return {get activity(){return app;},dispose:disposePrevious};
 }

@@ -1,4 +1,4 @@
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=0829d55f7c5c21242d10bdb40a9dfaf111262f31717d8ec6fced8105de720062';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
 // 活動 11（u4-02）：共用點卡放框元件核心、動態元件與題型 adapter 介面。
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};

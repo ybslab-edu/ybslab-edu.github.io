@@ -1,4 +1,4 @@
-import {view} from './view.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {view} from './view.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 // W1 teaching metadata. W2 imports materials.mjs explicitly and supplies the real renderer.
 // Do not replace the running scaffold until W2/W3/W7 integrate its projection and export allowlist.
 export const CORE_ROUNDS=[

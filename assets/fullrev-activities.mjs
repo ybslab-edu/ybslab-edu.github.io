@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {renderRecording} from './fullrev-recording.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderRecording} from './fullrev-recording.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {renderPerformance} from './fullrev-performance.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {renderPhotos} from './fullrev-photos.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderPerformance} from './fullrev-performance.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,9 +63,9 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {renderU401} from './fullrev-u401.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
-import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderU401} from './fullrev-u401.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -183,7 +183,8 @@ function ordered(host,cards,changed,{ai=false}={}) {
   }
   const stopDrag=mountCardDrag(layout,{
     source:hit=>hit.closest?.('[data-pool-index],[data-slot-index]'),
-    target:hit=>hit&&layout.contains(hit)?hit.closest('[data-order-slot],.ob-pool'):null,
+    // 已放入的卡拖到格子以外的任何地方都算拿回。
+    target:(hit,source)=>(hit&&layout.contains(hit)?hit.closest('[data-order-slot],.ob-pool'):null)||(source.dataset.slotIndex!==undefined?pool:null),
     drop(source,target){
       const from=source.dataset.slotIndex,k=from===undefined?Number(source.dataset.poolIndex):values[Number(from)];
       if(target===pool){if(from!==undefined){values[Number(from)]=null;draw();changed();}return;}

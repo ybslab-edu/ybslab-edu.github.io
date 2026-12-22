@@ -1,4 +1,4 @@
-import {indices,mountCardDrag} from './fullrev-answer-ui.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {indices,mountCardDrag} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 // 通用排卡與演出播放器；只顯示授權題面及 Worker 回傳的本次執行，不在前端判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderPerformance(host,d,api){
@@ -39,7 +39,8 @@ export function renderPerformance(host,d,api){
   function schedule(){stop();timer=setTimeout(()=>{timer=null;if(!host.isConnected)return;if(position<steps.length-1){position++;schedule();}frame();},matchMedia('(prefers-reduced-motion: reduce)').matches?700:1500);}
   const stopDrag=mountCardDrag(box,{
     source(hit){const card=hit.closest?.('[data-pool-index],[data-slot-index]');return card&&(card.dataset.poolIndex!==undefined||values[Number(card.dataset.slotIndex)]!==null)?card:null;},
-    target:hit=>hit&&box.contains(hit)?hit.closest('[data-order-slot],.performance-pool'):null,
+    // 已放入的卡拖到格子以外的任何地方都算拿回。
+    target:(hit,source)=>(hit&&box.contains(hit)?hit.closest('[data-order-slot],.performance-pool'):null)||(source.dataset.slotIndex!==undefined?pool:null),
     drop(source,target){
       const from=source.dataset.slotIndex,k=from===undefined?Number(source.dataset.poolIndex):values[Number(from)];
       if(target===pool){if(from!==undefined){values[Number(from)]=null;selected=null;edit();}return;}

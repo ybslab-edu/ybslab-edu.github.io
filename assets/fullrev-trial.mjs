@@ -66,7 +66,7 @@ export async function mountTrial({cfg,workerOrigin,fetcher=globalThis.fetch}){
   function problem(error){if(error.code!=='trial-stale')feedback.textContent=messages[error.code]||'暫時無法連線，請重試或按「下一組」。';}
   async function render(question,g){
     if(cfg.week===8&&question.data.mode==='u206-parity-v4'){
-      const [{ROUNDS},{validateProjection}]=await Promise.all([import('../shared/activities/u2-06/presentation.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a'),import('../shared/activities/u2-06/submission.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a')]);
+      const [{ROUNDS},{validateProjection}]=await Promise.all([import('../shared/activities/u2-06/presentation.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276'),import('../shared/activities/u2-06/submission.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276')]);
       if(!alive||g!==revision)return;
       const instance=validateProjection(question.data).instance;
       handle=ROUNDS[round].view(instance,stage,{changed:controls,datasetToken:question.data.datasetToken,previewChart:snapshot=>client.preview(snapshot)});

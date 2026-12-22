@@ -1,3 +1,4 @@
+import {CARD_SLIP} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 // 活動 10：繪製 Worker 題面及學生配置；第 1 關本機確認路線，整組由 Worker 判分。
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
 const button=(text,run,className='u401-button')=>{const b=el('button',text,className);b.type='button';b.onclick=run;return b;};
@@ -169,7 +170,7 @@ function route(host,d,changed){
 function placements(host,d,changed){
  const concept=d.mode==='u401-concept',medium=d.mode==='u401-medium',diagnose=d.layoutId==='diagnose';
  let values=new Map(),selected=null,frozen=false,drag=null,suppressClick=false;
- const instruction=(concept?'每框可放多張卡。':'')+'你把卡片拖進框裡，也可以先點卡片再點框。';
+ const instruction=(concept?'每框可放多張卡。':'')+'你把卡片拖進框裡，也可以先點卡片再點框；放錯時點一下那張卡，或把它拖出框外，就能拿掉。';
  const work=el('div',undefined,'u401-work'+(concept?' u401-concepts':medium?' u401-media':diagnose?' u401-diagnose':' u401-flow'));
  const bank=el('section',undefined,'u401-bank'),bankTitle=el('h3',concept?'情境卡':'卡片（可重複取用）'),selection=el('p',instruction,'u401-selection');selection.setAttribute('aria-live','polite');bank.append(bankTitle,selection);
  const pool=el('div',undefined,'u401-pool'),emptyBank=el('p','卡片都放好了。','u401-pool-empty');emptyBank.hidden=true;bank.append(pool,emptyBank);const poolButtons=[];
@@ -207,11 +208,11 @@ function placements(host,d,changed){
   previous.target?.classList.remove('is-drop-target');
   if(previous.captured&&previous.source.hasPointerCapture?.(previous.pointerId))previous.source.releasePointerCapture(previous.pointerId);
  }
- function dropTarget(x,y){
-  const hit=document.elementFromPoint(x,y);
-  if(!hit||hit.closest('.u401-work')!==work)return null;
-  return slots.find(({row})=>hit.closest('.u401-slot-row')===row)?.row||
-   (hit.closest('.u401-bank')===bank?bank:null);
+ // 已放入的卡拖到框以外的任何地方都算拿掉。
+ function dropTarget(x,y,{source,sourceSlot}){
+  const hit=document.elementFromPoint(x,y),inside=hit?.closest('.u401-work')===work;
+  return inside&&slots.find(({row})=>hit.closest('.u401-slot-row')===row)?.row||
+   (sourceSlot||source.dataset.u401Placed||inside&&hit.closest('.u401-bank')===bank?bank:null);
  }
  work.onpointerdown=e=>{
   if(frozen||drag||e.isPrimary===false||e.button!==0)return;
@@ -226,8 +227,9 @@ function placements(host,d,changed){
  };
  work.onpointermove=e=>{
   if(!drag||e.pointerId!==drag.pointerId)return;
+  const moved=Math.hypot(e.clientX-drag.x,e.clientY-drag.y);if(moved>=CARD_SLIP)drag.far=true;
   if(!drag.ghost){
-   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=6)return;
+   if(moved<=6)return;
    if(!drag.captured){drag.source.setPointerCapture(e.pointerId);drag.captured=true;}
    const rect=drag.source.getBoundingClientRect(),ghost=drag.source.cloneNode(true);
    ghost.classList.add('u401-drag-ghost');ghost.setAttribute('aria-hidden','true');ghost.removeAttribute('id');ghost.tabIndex=-1;
@@ -236,16 +238,17 @@ function placements(host,d,changed){
   }
   e.preventDefault();
   drag.ghost.style.left=(e.clientX+12)+'px';drag.ghost.style.top=(e.clientY+12)+'px';
-  drag.target?.classList.remove('is-drop-target');drag.target=dropTarget(e.clientX,e.clientY);drag.target?.classList.add('is-drop-target');
+  drag.target?.classList.remove('is-drop-target');drag.target=dropTarget(e.clientX,e.clientY,drag);drag.target?.classList.add('is-drop-target');
  };
  work.onpointerup=e=>{
   if(!drag||e.pointerId!==drag.pointerId)return;
-  const previous=drag,target=previous.ghost?dropTarget(e.clientX,e.clientY):null;
+  const previous=drag,target=previous.ghost?dropTarget(e.clientX,e.clientY,previous):null;
   clearDrag();
   // Pointerup 決定短按或拖放，不依賴 capture 後瀏覽器是否補發 click。
   // 若補發原生 click，只吞一次；下一次 pointerdown 會清除未用掉的標記。
   suppressClick=true;
-  if(!previous.ghost){if(!frozen)previous.source.click();return;}
+  const slip=!previous.far&&(!target||target.contains(previous.source));
+  if(!previous.ghost||slip){if(!frozen)previous.source.click();return;}
   if(frozen||!target)return;
   if(target===bank){
    if(concept)values.delete(previous.card);else if(previous.sourceSlot)values.delete(previous.sourceSlot);

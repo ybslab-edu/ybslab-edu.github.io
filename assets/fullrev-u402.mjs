@@ -1,4 +1,4 @@
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=0dcbb62641008000eeb3cc1fa22772603e1fc65db7c7847de170bc9e9eb1b95a';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
 // 活動 11（u4-02）：共用點卡放框元件核心、動態元件與題型 adapter 介面。
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
@@ -553,7 +553,7 @@ export function mountU402Board(host,rawSpec,api={}){
   }
 
   // 建立卡池區（共用或每步獨立）
-  const DEFAULT_NOTE='點卡片放入格子或框；點已放好的卡可拿回。';
+  const DEFAULT_NOTE='點卡片放入格子或框；放錯時點一下那張卡，或把它拖出框外，就會回到卡片庫。';
   const pools=new Map(); // poolKey -> { bank, pool, empty, selection, live, buttons: Map<cardId, HTMLButtonElement> }
   function buildBank(poolKey,title,stepLocked=false){
     const bank=el('section',undefined,'u402-bank');
@@ -895,11 +895,12 @@ export function mountU402Board(host,rawSpec,api={}){
   const stopDrag=mountCardDrag(root,{
     source:hit=>hit.closest?.('[data-u402-card],[data-u402-placed]'),
     target(hit,source){
-      if(!hit||!root.contains(hit)||frozen||source.disabled)return null;
+      if(frozen||source.disabled)return null;
       const poolKey=source.dataset.u402OwnerStep;
-      const bank=hit.closest('.u402-bank');
-      if(bank&&source.dataset.u402Placed&&pools.get(spec.poolMode==='shared'?'shared':poolKey)?.bank===bank)return bank;
-      const row=hit.closest('[data-u402-slot]'),stepId=row?.closest('[data-u402-step]')?.dataset.u402Step;
+      const row=hit&&root.contains(hit)?hit.closest('[data-u402-slot]'):null;
+      // 卡片庫可能捲出畫面；已放入的卡拖到格子以外的任何地方都算取回。
+      if(!row&&source.dataset.u402Placed)return pools.get(spec.poolMode==='shared'?'shared':poolKey)?.bank||null;
+      const stepId=row?.closest('[data-u402-step]')?.dataset.u402Step;
       if(!row||stepStates.get(stepId)?.locked||spec.poolMode==='independent'&&poolKey!==stepId)return null;
       const view=stepViews.get(stepId)?.slots.get(row.dataset.u402Slot);
       if(!view||view.btn.disabled||source===view.btn||source.dataset.u402OwnerSlot===row.dataset.u402Slot&&source.dataset.u402OwnerStep===stepId)return null;

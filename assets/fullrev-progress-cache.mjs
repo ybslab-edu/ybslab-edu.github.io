@@ -1,4 +1,4 @@
-import {fail,sameVersions} from './fullrev-progress.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {fail,sameVersions} from './fullrev-progress.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
 
 // 只協調自動刷新時間，不共用身分、成績或授權。首次載入及手動讀取仍取 fresh 投影。
 export function createGrowthRefresh({storage=globalThis.localStorage,locks=globalThis.navigator?.locks,now=Date.now,interval=60000}={}){

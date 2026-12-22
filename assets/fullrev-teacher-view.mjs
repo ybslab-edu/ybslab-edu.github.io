@@ -1,5 +1,6 @@
-import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {isU403} from './fullrev-u403.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
 // 題面及解答只接受教師授權回應；不載入公開舊教材、不持久保存。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function openTeacherQuestion({client,activity,round,current=()=>true}){
@@ -120,7 +121,7 @@ export function mountTeacherQuestion({host,value,renderQuestion,onNew,questionHa
   solution.replaceChildren();
   const notes=Array.isArray(sol.notes)?sol.notes:[];
   const hasBreakdown=Boolean(q.data?.mode==='u402-url-parts'&&sol.urlBreakdown);
-  const title=(q.data?.mode?.startsWith('u401-')||q.data?.mode?.startsWith('u402-'))&&solutionTitle==='本組解答與說明'?'解答與說明':solutionTitle;
+  const title=(q.data?.mode?.startsWith('u401-')||q.data?.mode?.startsWith('u402-')||isU403(q))&&solutionTitle==='本組解答與說明'?'解答與說明':solutionTitle;
   if(notes.length||hasBreakdown)solution.append(node('h3',title));
   if(hasBreakdown)renderU402UrlBreakdown(solution,q,sol.urlBreakdown);
   notes.forEach(text=>solution.append(node('p',text)));

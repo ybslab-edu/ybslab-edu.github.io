@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {validItemHealth} from './fullrev-item-health.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {validItemHealth} from './fullrev-item-health.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -664,10 +664,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       const body={course,classKey:d.context.classKey,...guestFields(d.context),activity,round,requestId:requestId(),sid:d.sid,seq:d.nextSeq,slot:d.slot,answer:clone(answer)};
       if(new TextEncoder().encode(JSON.stringify(body)).length>8192)throw fail('answer-too-large');
       if(d.ticketMode)body.ticket=d.ticket;
-      // 活動 10 改道題與活動 11 保留作答草稿（含局部鎖定與送出比對值）；同題錯答／重播／reload 後可恢復。
+      // 活動 10 改道題與活動 11、12 保留作答草稿（含局部鎖定與送出比對值）；同題錯答／重播／reload 後可恢復。
       // 後續仍由 questionStamp、期限與換組檢查淘汰草稿，pending 期間不可編輯。
       const keepDraft=(activity===10&&round===0&&view?.question?.type==='u401-v1'&&view.question.data?.mode==='u401-route')
-        ||(activity===11&&view?.question?.type==='u402-v1');
+        ||(activity===11&&view?.question?.type==='u402-v1')||activity===12;
       if(!keepDraft)delete d.input;
       d.pending={op:'answer',body};save();return send(d,m);
     });

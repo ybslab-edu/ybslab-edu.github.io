@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276');
+@import url('./fullrev-volunteer-sheet.css?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -364,6 +364,48 @@ body .fullrev-activity .u402 p,
 .u402-diff-url{font-size:var(--text-min,17px);color:var(--text);overflow-wrap:anywhere}
 .u402-diff-mark{background:var(--ember);color:var(--on-ember);padding:0 4px;border-radius:3px;font-weight:700}
 .u402-diff-note{font-size:var(--text-min,17px);color:var(--dim)}
+/* u4-03：平面圖的訊號顏色在深淺主題都固定，文字各自配對比色；死角另加斜線，不只靠顏色。 */
+.u403{color:var(--text);font-size:var(--text-min,17px);line-height:1.6;min-width:0;display:grid;gap:16px}
+.u403 p{margin:8px 0;max-width:none}
+.u403-picture{width:100%;max-width:190px;height:70px;fill:none;stroke:var(--text);stroke-width:2.5;stroke-linejoin:round}
+.u403-picture .wave{stroke:var(--ember)}
+.u403-tech .u402-board{grid-template-columns:repeat(4,minmax(0,1fr))}
+.u403-tech .u402-slot-header{min-height:206px;align-content:start}
+.u403-tech.u403-tech .u402-slot-desc,.u403 .u402-slot-desc{margin:0}
+span.u403-tech{font-weight:700;margin-inline-end:10px}
+.u403-ask{color:var(--dim);margin-inline-start:10px}
+.u403-distance{margin-inline-start:10px;font-weight:700;color:var(--frost);white-space:nowrap}
+.u403 .u402-card:not(.is-measured) .u403-distance,.u403 .u402-card.is-measured .u403-ask,.u403 .u402-placed .u403-ask{display:none}
+.u403-limit{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:4px 14px;align-items:center}
+.u403 .u403-limit p{margin:3px 0;display:flex;flex-wrap:wrap;gap:0 12px}
+.u403-bar{height:14px;background:var(--frost);border-radius:3px}
+.u403-scale{position:relative;height:52px;background:linear-gradient(90deg,#2b7a4c,#8cc79f 45%,#f4d58d 66%,#9c2a22 67%,#6d1812)}
+.u403-scale span{position:absolute;top:10px;padding:2px 8px;background:#12151c;color:#fff;font-weight:700;border-radius:3px}
+.u403-scale .is-start{left:8px}.u403-scale .is-end{right:8px}.u403-scale .is-limit{right:calc(34% + 6px)}
+.u403-map{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:100%;max-width:640px;border:4px solid var(--text);background:var(--panel-hi);margin:10px 0}
+.u403-map>*{position:relative;aspect-ratio:1;display:grid;place-items:center;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--edge);border-radius:0;background:none;color:var(--text);font:inherit;font-size:clamp(13px,3.9vw,17px);font-variant-numeric:tabular-nums}
+.u403-map>button{cursor:pointer}.u403-map>button:disabled{cursor:default;opacity:1}
+.u403-map>button:focus-visible{outline:3px solid var(--ember);outline-offset:2px;z-index:2}
+.u403-map .wall-right::before,.u403-map .wall-bottom::after{content:"";position:absolute;background:var(--text);z-index:1;pointer-events:none}
+.u403-map .wall-right::before{top:-2px;bottom:-2px;right:-3px;width:5px}
+.u403-map .wall-bottom::after{left:-2px;right:-2px;bottom:-3px;height:5px}
+.u403-map .is-strong{background:#256b42;color:#fff}.u403-map .is-good{background:#8cc79f;color:#13301d}.u403-map .is-fair{background:#f4d58d;color:#3a2c00}
+.u403-map .is-dead{background:repeating-linear-gradient(45deg,#9c2a22 0 8px,#842019 8px 16px);color:#fff;font-weight:700}
+.u403-map .is-spot{background:var(--text);color:var(--void);font-weight:700}
+.u403-map .is-router{box-shadow:inset 0 0 0 4px var(--ember);font-weight:700}
+.u403-count{font-weight:700}
+.u403 .u402-placed{flex-wrap:nowrap}
+.u403-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.u403-picks[hidden]{display:none}
+.u403-picks button{font:inherit;font-weight:700;min-height:44px;cursor:pointer;color:var(--text);background:var(--panel-hi);border:2px solid var(--edge);border-radius:8px}
+.u403-picks button[aria-pressed="true"]{border-color:var(--ember);box-shadow:inset 0 0 0 1px var(--ember)}
+.u403-picks button:focus-visible{outline:3px solid var(--ember);outline-offset:3px}.u403-picks button:disabled{cursor:default;opacity:1}
+.u403-compare{display:grid;grid-template-columns:minmax(0,640px) minmax(220px,1fr);gap:18px;align-items:start}
+.u403-compare .u402-table th{white-space:normal}
+/* 桌機把看法說明放在平面圖右側，邊看邊標，不必來回捲動。 */
+@media(min-width:861px){.u403-dead{grid-template-columns:minmax(0,674px) minmax(0,1fr);align-items:start}.u403-dead>:nth-child(1){order:2}.u403-dead>.u402-mark{order:3}}
+@media(max-width:860px){.u403-tech .u402-slot-header{min-height:0}.u403-compare,.u403-limit{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.u403-range .u402-board{grid-template-columns:minmax(0,1fr)}}
 .teacher-tools button[aria-pressed="true"]{background:var(--ember);color:var(--on-ember);border-color:var(--ember)}
 @media(max-width:920px){
   .u402-card-text.u402-mono.is-wide{white-space:normal;overflow-wrap:anywhere}

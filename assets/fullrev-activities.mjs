@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {renderRecording} from './fullrev-recording.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {renderRecording} from './fullrev-recording.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {renderPerformance} from './fullrev-performance.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {renderPhotos} from './fullrev-photos.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {renderPerformance} from './fullrev-performance.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,9 +63,10 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {renderU401} from './fullrev-u401.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
-import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=e890562e05a18ab83ad1de50496d24ea5e05410f19bf22d4e37673137c0eb276';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {renderU401} from './fullrev-u401.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -225,22 +226,6 @@ function network(host,d) {
   }
   for(const [name,x,y] of d.nodes){el('circle',{cx:x,cy:y,r:6,fill:'#333'});el('text',{x,y:y>280?y-10:y+20,'text-anchor':'middle','font-size':14}).textContent=name;}
   host.append(svg);section(host,'線路',d.edges.map(([a,b,t])=>`${a} ↔ ${b}（${types[t]}${d.cut.includes(key(a,b))?'，斷了':''}）`).join('；'));return svg;
-}
-// 與舊活動相同的教學用訊號模擬；只從授權題面的牆與候選位置計算可觀察數值。
-function signals(walls,ap) {
-  const [vx,hy,vd,hd]=walls,x0=ap%8+.5,y0=Math.floor(ap/8)+.5;
-  return Array.from({length:48},(_,i)=>{const x=i%8+.5,y=Math.floor(i/8)+.5;let n=0;
-    if((x0<=vx)!==(x<=vx)&&Math.floor(y0+(vx-x0)/(x-x0)*(y-y0))!==vd)n++;
-    if((y0<=hy)!==(y<=hy)&&Math.floor(x0+(hy-y0)/(y-y0)*(x-x0))!==hd)n++;
-    return Math.max(-90,Math.round(-34-7*Math.hypot(x-x0,y-y0)-13*n));
-  });
-}
-function floor(host,walls,values,{ap,cells=[],click=()=>{},pressed=()=>false}={}) {
-  const [vx,hy,vd,hd]=walls,grid=node('div');grid.style.cssText='display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:520px;margin:12px 0';grid.setAttribute('aria-label','活動中心平面圖');
-  values.forEach((v,i)=>{const x=i%8,y=Math.floor(i/8),b=node('button',`${i===ap?'📶 ':''}${cells.includes(i)?'ABCD'[cells.indexOf(i)]:v}`);b.type='button';b.dataset.cell=i;b.className='pk';
-    b.style.cssText=`min-width:0;min-height:44px;margin:0;padding:2px;font-size:12px;border:1px solid #aaa;${x===vx&&y!==vd?'border-left:4px solid #333;':''}${y===hy&&x!==hd?'border-top:4px solid #333;':''}`;
-    b.setAttribute('aria-label',`第 ${i+1} 格${cells.includes(i)?'，位置 '+'ABCD'[cells.indexOf(i)]:''}，${v}`);b.setAttribute('aria-pressed',String(pressed(i)));b.onclick=()=>click(i,b);grid.append(b);
-  });host.append(grid);return grid;
 }
 function ascii(host,d,changed) {
   const compare=node('div');compare.className='compare';const target=node('section'),mine=node('section');target.className=mine.className='panel';target.append(node('h3','目標'),node('p',d.mode==='ascii-decode'?d.codes.join(' '):d.prompt));mine.append(node('h3','我的'));compare.append(target,mine);host.append(compare);
@@ -436,16 +421,6 @@ function renderQuestionControls(q,host,api) {
       };draw();return {get:()=>[...path],draft:()=>path.slice(1),restoreDraft(v){if(!Array.isArray(v)||v.length>d.nodes.length||v.some(n=>!d.nodes.some(([name])=>name===n))||new Set([d.from,...v]).size!==v.length+1)return false;path=[d.from,...v];draw();return true;},fields:()=>[{target:buttons,reason:path.length>1?'':'請選下一站'}],ready:()=>path.length>1,readyReason:()=>path.length>1?'':'請先選下一站，排出傳送路線。'};
     }
     if(d.mode==='multi'){if(d.edges)network(host,d);return multi(host,d.options,api.changed);}
-    if(d.mode==='wifi-dead'){
-      const values=new Set();const grid=floor(host,d.walls,d.grid.flat(),{ap:d.ap,click:(i,b)=>{values.has(i)?values.delete(i):values.add(i);b.setAttribute('aria-pressed',String(values.has(i)));api.changed();}});
-      return {get:()=>[...values].sort((a,b)=>a-b),ready:()=>true,draft:()=>[...values],restoreDraft(v){if(!Array.isArray(v)||!indices(v,v.length,48,{unique:true})||v.includes(null))return false;values.clear();v.forEach(k=>values.add(k));grid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(values.has(Number(b.dataset.cell)))));return true;}};
-    }
-    if(d.mode==='wifi-router'){
-      let choice=null;const simulation=node('section');
-      const grid=floor(host,d.walls,Array(48).fill(''),{cells:d.cells,click:(i)=>{if(!d.cells.includes(i))return;choice=d.cells.indexOf(i);grid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.cell)===i)));simulation.replaceChildren();
-        const g=signals(d.walls,i);section(simulation,'模擬',`位置 ${'ABCD'[choice]}：收得到 ${g.filter(v=>v>=-70).length}／48 格`);floor(simulation,d.walls,g,{ap:i});api.changed();}});host.append(simulation);
-      return {get:()=>choice,ready:()=>choice!==null,fields:()=>[{target:grid,reason:choice===null?'請選一個位置':''}],draft:()=>choice,restoreDraft(v){if(v===null)return true;if(!Number.isInteger(v)||v<0||v>=d.cells.length)return false;grid.querySelectorAll('button')[d.cells[v]].click();return true;}};
-    }
     if(d.mode==='classify')return picks(host,d.rows,()=>d.options,api.changed,{describe:true});
     if(d.mode==='select'){const h=picks(host,['請選一個'],()=>d.options,api.changed);return {...h,get:()=>h.get()[0]};}
     if(d.mode==='order')return ordered(host,d.cards,api.changed,{ai:d.heading==='一個 AI 怎麼做出來'});
@@ -518,6 +493,7 @@ function principleView(q,host,get) {
   host.append(box);update();return update;
 }
 export function renderQuestion(q,host,api={changed(){}}) {
+  if(isU403(q)){host.dataset.questionType=q.type;host.dataset.slot=q.slot;return renderU403(q,host,api);}
   let update=()=>{};
   const handle=renderQuestionControls(q,host,{...api,changed(){update();api.changed();}});
   if(!handle.readyReason)handle.readyReason=()=>{
@@ -601,12 +577,7 @@ export const ROUND_COPY=Object.freeze({
     "你先配好三台設備的連接順序與工作。下一組要找出換機後少掉的兩項工作，再替另一台接孔不足的分享器選出加接設備與工作。"
   ],
   "11": U402_ROUND_COPY,
-  "12": [
-    "你為每個連線情境選出對應的無線技術。",
-    "你比較各位置的距離和題目提供的訊號範圍，判斷能否收到訊號。",
-    "你在模擬平面圖點出所有 Wi-Fi 訊號弱於 -70 的格子。",
-    "你比較四個位置，選出讓最多格 Wi-Fi 訊號達 -70 或更強的位置。"
-  ],
+  "12": U403_ROUND_COPY,
   "13": [
     "你把每個日常操作分到對應的網路服務類型。",
     "你依題目列出的觀看紀錄和推薦條件，選出最可能推薦的下一支影片。",

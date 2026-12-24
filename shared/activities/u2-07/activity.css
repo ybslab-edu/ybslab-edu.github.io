@@ -1,6 +1,6 @@
 /* Local fonts and assets only; the activity also works offline. */
 :root{color-scheme:dark;--accent:#6ce0c9;--ink:#eff4ff;--muted:#b4c3da;--line:#435570;--panel:#1c2940;--ground:#101829}
-*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.65 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
 .wrap{max-width:1180px;margin:auto;padding:24px;overflow-wrap:anywhere}.wrap>*{min-width:0}h1,h2,h3,h4,h5,p{margin-top:0}h1,h2,h3,h4,h5{line-height:1.35}button,input,select,textarea{font:inherit}button{min-height:48px;max-width:100%;padding:11px 18px;white-space:normal;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btns,.rounds{display:flex;gap:10px;flex-wrap:wrap}.sec{border-top:1px solid var(--line);padding:16px 0}.num{margin-right:8px}
 :focus-visible{outline:3px solid #ffcb7a;outline-offset:4px}[hidden]{display:none!important}
 .u207-placeholder{padding:20px;background:var(--panel)}.u207-placeholder label{display:flex;align-items:flex-start;gap:10px}.u207-placeholder input{flex:none;width:24px;height:24px}

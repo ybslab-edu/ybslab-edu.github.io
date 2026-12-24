@@ -1,4 +1,4 @@
-import {indices,mountCardDrag} from './fullrev-answer-ui.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {indices,mountCardDrag} from './fullrev-answer-ui.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
 // 通用排卡與演出播放器；只顯示授權題面及 Worker 回傳的本次執行，不在前端判題。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderPerformance(host,d,api){

@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap");
 /* 活動頁共用外框（第 2 單元起）：顏色、填班級座號、分頁、任務說明、送出與判定、教師列。各週只寫自己的關卡樣式。 */
 /* 提高共用優先序，覆蓋尚待下一批移除的頁內 :root／data-theme 舊主題。 */
 :root:root:root{
@@ -14,8 +13,8 @@
   --frost:#6FD6E8;      /* 只代表經驗值與已完成的進度 */
   --alert:#FF9C8F;      /* 錯誤文字與錯誤邊框 */
   --alert-wash:#3A2224; /* 錯誤訊息底 */
-  --f-num:"Barlow Condensed","Noto Sans TC",sans-serif;   /* 等級、經驗值、編號；斜體 600／700 */
-  --f-text:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; /* 400／500／700／900 */
+  --f-num:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;   /* 等級、經驗值、編號；斜體 600／700 */
+  --f-text:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif; /* 400／500／700／900 */
   /* 教師閱讀試做：所有文字至少 17px；不改 rem 間距基準。 */
   --text-min:17px;
   --text-body:18px;

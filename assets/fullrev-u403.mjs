@@ -1,6 +1,6 @@
 // u4-03「Wi-Fi 死角在哪裡」專屬呈現。只改說法與操作方式；答案與判分仍由 Worker 決定，這裡不含題庫答案。
 // 卡片的點選、拖曳與抽回沿用 u4-02 作答板，不另做一套。
-import {mountU402Board} from './fullrev-u402.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {mountU402Board} from './fullrev-u402.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
 
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};

@@ -1,6 +1,6 @@
-import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {isU403} from './fullrev-u403.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {selectU401SecondCut,isU401RouteValid} from './fullrev-u401.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {gradeU402Teacher,renderU402UrlBreakdown} from './fullrev-u402.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {isU403} from './fullrev-u403.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
 // 題面及解答只接受教師授權回應；不載入公開舊教材、不持久保存。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function openTeacherQuestion({client,activity,round,current=()=>true}){

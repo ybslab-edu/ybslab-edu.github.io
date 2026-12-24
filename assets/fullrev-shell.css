@@ -1,5 +1,5 @@
 /* 新版活動共用外框，沿用 shell.css 的尺寸與色彩。 */
-@import url('./fullrev-volunteer-sheet.css?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c');
+@import url('./fullrev-volunteer-sheet.css?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1');
 .fullrev-activity #stage.quest-sheet{display:block;min-width:0}
 .fullrev-activity #g-whotext,.fullrev-activity #g-notme{font-size:20px}
 .fullrev-activity #stage{overflow-wrap:anywhere}
@@ -33,7 +33,7 @@
 .fullrev-activity .tlogin .linkbtn{display:block;margin:12px auto}
 .fullrev-activity .restart-notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fullrev-activity .restart-notice[hidden]{display:none}
-#activity-lock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--void);color:var(--text);font:18px/1.6 "Noto Sans TC",system-ui,sans-serif;text-align:center;color-scheme:dark}
+#activity-lock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--void);color:var(--text);font:18px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;text-align:center;color-scheme:dark}
 /* 外框獨立載入時，也須讓 hidden 優先於遮罩的 display:flex。 */
 #activity-lock[hidden]{display:none!important}
 #activity-lock>div{max-width:480px;min-width:0;padding:32px 24px;background:var(--panel);border:2px solid var(--edge);clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}

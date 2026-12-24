@@ -1,11 +1,11 @@
-import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';
+import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -141,7 +141,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -192,7 +192,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -226,7 +226,7 @@ const growthMarkup=String.raw`
 </main>
 `;
 const growthCSS=/*theme-css*/String.raw`
-:root{color-scheme:light;--bg:#F5F7F9;--surface:#FFF;--ink:#211B17;--muted:#5D6670;--line:#D3D9E0;--purple:#7A4EA8;--purple-soft:#EFE6F8;--orange:#A9510D;--orange-soft:#FBEAD9;--grid:#827989;--green:#246B40;--display:'LXGW WenKai TC','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;--body:'Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+:root{color-scheme:light;--bg:#F5F7F9;--surface:#FFF;--ink:#211B17;--muted:#5D6670;--line:#D3D9E0;--purple:#7A4EA8;--purple-soft:#EFE6F8;--orange:#A9510D;--orange-soft:#FBEAD9;--grid:#827989;--green:#246B40;--display:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;--body:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
 
 :root:where([data-theme="dark"]){color-scheme:dark;--bg:#11161B;--surface:#1D2127;--ink:#ECEFF2;--muted:#B1B8C2;--line:#4A5059;--purple:#BC9DE3;--purple-soft:#2A2236;--orange:#F0A45E;--orange-soft:#3A2A1B;--grid:#978BA3;--green:#6FC995}
 
@@ -763,8 +763,8 @@ button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
   /* 品牌色例外：與首頁的 whY／Because／So 同值。 */
   --why:#C7B0F0;--because:#9CC8F2;--so:#F4B26A;
   --theme-A:#FF8A4C;--theme-P:#5AA9F0;--theme-S:#5CC977;--theme-D:#A08BFF;--theme-T:#3BC0D6;--theme-H:#F06595;
-  --display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-  --mono:"Barlow Condensed","Noto Sans TC",sans-serif}
+  --display:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  --mono:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
 *,*::before,*::after{border-radius:0!important;box-shadow:none!important}
 .status-mark,.legend-dot{border-radius:50%!important}
 h1,h2,h3{font-weight:900}
@@ -777,7 +777,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 .next-step,.level-panel{background:var(--panel);clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%)}
 .next-step{border-top:4px solid var(--ember)}
 .level-panel{border-top:4px solid var(--frost)}
-.level-number{color:var(--frost);font-size:56px;line-height:1;font-weight:700}
+.level-number{color:var(--frost);font-size:50px;line-height:1;font-weight:700}
+.level-top>span{white-space:nowrap}
+@media(min-width:701px) and (max-width:1080px){.level-number{font-size:36px}}
 progress{height:10px;transform:skewX(var(--skew))}
 progress,progress::-webkit-progress-bar{background:var(--panel-hi)}
 progress::-webkit-progress-value{background:var(--frost)}
@@ -827,7 +829,6 @@ function growthLayout(teacherTarget=null) {
   const life=pageLife();
   for(const link of document.querySelectorAll('link[rel="stylesheet"]'))if(/\/assets\/shell\.css(?:[?]|$)/.test(link.href))link.disabled=true;
   const style=node('style',growthCSS);document.head.append(style);
-  const font=node('link');font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap';document.head.append(font);
   document.body.innerHTML=growthMarkup;
   brandStyles();animateBrand(document.body);
   globalThis.window?.ybsTheme?.mount();
@@ -1062,7 +1063,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=cecd3ccc6bbe87ad602337d80c11b00eb0eb082fa2fbc37c9c25744ad81c7d9c')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');

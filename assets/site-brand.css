@@ -1,5 +1,5 @@
 /* 首頁與重建頁首共用；固定品牌色不受各頁舊變數影響。 */
-.logo.logo{--why:#C7B0F0;--because:#9CC8F2;--so:#F4B26A;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;text-decoration:none;color:#E6E9EF;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.65}
+.logo.logo{--why:#C7B0F0;--because:#9CC8F2;--so:#F4B26A;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;text-decoration:none;color:#E6E9EF;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;line-height:1.65}
 :root[data-theme="light"] .logo.logo{--why:#462188;--because:#1A568E;--so:#955713;color:#1E232D}
 .logo.logo b{font-weight:900;font-size:22px;letter-spacing:.01em}
 .logo.logo b .y{color:var(--why)}.logo.logo b .bb{color:var(--because)}.logo.logo b .s{color:var(--so)}

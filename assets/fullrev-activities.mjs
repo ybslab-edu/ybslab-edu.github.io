@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {renderRecording} from './fullrev-recording.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {renderRecording} from './fullrev-recording.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {renderPerformance} from './fullrev-performance.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {renderPhotos} from './fullrev-photos.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {renderPerformance} from './fullrev-performance.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -17,7 +17,7 @@ const ACTIVITY_METADATA=[
   {activity:17,file:'115-g9/u5-02/index.html',title:'AI 說的就對嗎',unit:5,rounds:['哪裡出了問題','可以這樣用嗎','幫 AI 查證','這是真的嗎']},
   {activity:18,file:'115-g9/u5-03/index.html',title:'寫給學弟妹的繪本',unit:5,rounds:['是不是生成式 AI','提示詞少了什麼','選出最好的提示詞','猜下一個字']},
   {activity:26,file:'115-g9/u1-01/index.html',title:'開賣倒數十秒',unit:1,rounds:['這是哪一種電腦','拆成三層','新的電腦平台','哪一層出問題']},
-  {activity:30,file:'115-g9/u0-01/index.html',title:'登入，出發',unit:0,rounds:['登入因材網','電腦教室規則','成績怎麼算','這學期的故事']},
+  {activity:30,file:'115-g9/u0-01/index.html',title:'登入，出發',unit:0,rounds:['登入學習帳號','電腦教室規則','成績怎麼算','這學期的故事']},
   {activity:6,file:'115-g9/u2-04/index.html',title:'傳給阿嬤的方塊',unit:2,rounds:['用編碼表解密','換成編碼','亂碼是怎麼來的','方塊還是亂碼']},
   {activity:10,file:'115-g9/u4-01/index.html',title:'馬祖斷線了',unit:4,rounds:['訊息換條路','概念分清楚','幫訊息挑通道','把設備接上網']},
   {activity:11,file:'115-g9/u4-02/index.html',title:'貓島咖啡的訊息快遞',unit:4,rounds:['把貼圖拆包送到大阪','店裡的位址與總機','看懂網址','向查號台問位址']},
@@ -63,10 +63,11 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {renderU401} from './fullrev-u401.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {displayGuide} from './fullrev-student-support.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {renderU401} from './fullrev-u401.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -400,7 +401,8 @@ function renderQuestionControls(q,host,api) {
   if(!api.shell)section(host,d.heading||q.title,d.story||q.instruction);
   if(q.type==='finite-bank-v1') {
     if(!api.shell){section(host,'任務',d.task);section(host,'提示',d.hint);}
-    if(d.guide&&!api.shell){const detail=node('details');detail.append(node('summary','拆成步驟'),node('p',Array.isArray(d.guide)?d.guide.join(''):d.guide));host.append(detail);}
+    else if((api.activity===13&&api.round===1)||(api.activity===14&&api.round===3))section(host,'規則',d.hint);
+    if(d.guide&&!api.shell){const detail=node('details');detail.append(node('summary','拆成步驟'),node('p',Array.isArray(d.guide)?d.guide.join(''):displayGuide(d)));host.append(detail);}
     if(d.references)section(host,'資料卡',d.references.join('\n'));
     if(d.prompt&&d.mode!=='scene-choice')section(host,'目標／提示詞',d.prompt);
     if(d.mode?.startsWith('recording-'))return renderRecording(q,host,api);
@@ -421,7 +423,12 @@ function renderQuestionControls(q,host,api) {
       };draw();return {get:()=>[...path],draft:()=>path.slice(1),restoreDraft(v){if(!Array.isArray(v)||v.length>d.nodes.length||v.some(n=>!d.nodes.some(([name])=>name===n))||new Set([d.from,...v]).size!==v.length+1)return false;path=[d.from,...v];draw();return true;},fields:()=>[{target:buttons,reason:path.length>1?'':'請選下一站'}],ready:()=>path.length>1,readyReason:()=>path.length>1?'':'請先選下一站，排出傳送路線。'};
     }
     if(d.mode==='multi'){if(d.edges)network(host,d);return multi(host,d.options,api.changed);}
-    if(d.mode==='classify')return picks(host,d.rows,()=>d.options,api.changed,{describe:true});
+    if(d.mode==='classify'){
+      const rows=d.heading==='雲端版和手機版'
+        ? d.rows.map(row=>row==='飛航模式下也能回答'?'開飛航模式、關 Wi-Fi，仍能回答':row)
+        : d.rows;
+      return picks(host,rows,()=>d.options,api.changed,{describe:true});
+    }
     if(d.mode==='select'){const h=picks(host,['請選一個'],()=>d.options,api.changed);return {...h,get:()=>h.get()[0]};}
     if(d.mode==='order')return ordered(host,d.cards,api.changed,{ai:d.heading==='一個 AI 怎麼做出來'});
     if(d.mode==='tokens'){
@@ -681,7 +688,7 @@ export const ROUND_COPY=Object.freeze({
     "你把直播一秒鐘內的資訊處理步驟排成正確順序。"
   ],
   "30": [
-    "你把因材網的登入步驟依正確順序排好。",
+    "你把學習帳號的登入步驟依正確順序排好。",
     "你把共用電腦的每個使用狀況，對應到違反的規則。",
     "你把學期評量的每件事分成認知、情意或技能評量。",
     "你把活動故事的事件依發生先後排好。"

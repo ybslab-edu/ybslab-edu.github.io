@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {validItemHealth} from './fullrev-item-health.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {validItemHealth} from './fullrev-item-health.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -94,12 +94,14 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   const listeners = new Set(), running = new Map();
   // 只保留可公開的錯誤種類，不保存伺服器錯誤內容。
   const uploadIssue=()=>Object.values(drafts).find(d=>d.pending&&!d.blocked)?.issue||null;
+  const pendingOp=()=>Object.values(drafts).find(d=>d.pending&&!d.blocked)?.pending.op||null;
+  const isAnswer=d=>d?.pending?.op==='answer'&&!d.blocked;
   const startRetry=()=>{
     const d=Object.values(drafts).find(d=>d.pending?.op==='start'&&d.startRateLimited&&!d.blocked);
     return d?{activity:d.activity,round:d.round,retryAt:d.retryAt,automatic:!d.startRetryUsed}:null;
   };
   const emit = next => { if(trialSuspended)return;status=profile&&(expiredTicket||restartRequired)&&!['stale','binding-changed','context-changed','not-open'].includes(next)?'restart-required':next; for (const f of listeners) f({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,
-    pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),recovery,uploadIssue:uploadIssue(),startRetry:startRetry(),snapshot,view,readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming()}); };
+    pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),pendingOp:pendingOp(),recovery,uploadIssue:uploadIssue(),startRetry:startRetry(),snapshot,view,readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming()}); };
   readModel?.subscribeRetry?.(value=>{readingRetry=profile?value:null;emit(status);});
   const savedSignal = () => {try{return shared?.getItem(signalKey)||'';}catch{return signal;}};
   signal=savedSignal();
@@ -154,7 +156,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   }
   const mark = () => {if(!profile)throw fail('login-required');const m={uid:profile.uid,generation};active(m);return m;};
   events?.addEventListener('storage',event=>{if(event.key===signalKey && savedSignal()!==signal){signal=savedSignal();loginSeq++;clear();}});
-  events?.addEventListener('pagehide',()=>{resetRecovery();for(const d of Object.values(drafts))d.needsVersionCheck=true;save();abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();guestIdentity=null;snapshot=null;lastProgress=null;view=null;emit('stale');});
+  events?.addEventListener('pagehide',()=>{resetRecovery();for(const d of Object.values(drafts))d.needsVersionCheck=true;if(profile?.provider&&savedWork)save();abortRequests();deadlineCancel(ticketTimer);ticketTimer=null;expiredTicket=null;generation++;readVersion++;running.clear();gradingWork=Promise.resolve();guestIdentity=null;snapshot=null;lastProgress=null;view=null;emit('stale');});
   events?.addEventListener('focus',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('pageshow',()=>{if(profile)checkTicketDeadline();});
   events?.addEventListener('online',()=>{if(profile)recover().catch(()=>{});});
@@ -203,7 +205,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         return true;
       }
     }
-    const db=firebaseSession.db;
+    const db=firebaseSession.db||await firebaseSession.ensureDb?.();
+    active(m);
+    if(!db)throw fail('owner-required');
     let teacher;
     try{teacher=await db.doc('ybsTeachers/'+m.uid).get({source:'server'});}
     catch(error){active(m);if(error.code==='permission-denied')throw fail('owner-required');throw error;}
@@ -370,7 +374,10 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
         .map(({activity,round,at})=>({activity,round,at})):[];
     }
     if(!['google.com','password','anonymous'].includes(profile.provider)){clear();throw fail('provider-invalid');}
-    if(profile.provider==='google.com')try{profile.owner=await assertOwner(m);}catch(e){if(dead())return null;if(e.code!=='owner-required'){clear();throw e;}}
+    if(profile.provider==='google.com')try{profile.owner=await assertOwner(m);}catch(e){if(dead())return null;if(e.code!=='owner-required'){
+      // SDK 或網路暫時失敗不代表換人。停止使用未驗證的身分，保留原分頁快照供重整。
+      profile=null;emit('signed-out');throw e;
+    }}
     if(dead())return null;
     if(rememberedTeacher&&!profile.owner){teacherSession.clear();clear();await auth.signOut();if(persistence)await auth.setPersistence(persistence);throw fail('owner-required');}
     try {
@@ -622,6 +629,8 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const key=scopeKey(activity,round),version=startVersion,abandon=new AbortController();startAborts.add(abandon);
     return exclusive(key,async()=>{
       const m={...mark(),startVersion:version};active(m);if(profile.owner)throw fail('demonstration-only');
+      const waiting=Object.values(drafts).find(isAnswer);
+      if(waiting&&(restart||!isAnswer(drafts[key])))throw fail(waiting.issue?.startsWith('summary-')?waiting.issue:'answer-pending');
       const restored=restoredRecovery.has(drafts[key]?.pending?.body.requestId);
       resetRecovery();
       if(course!=='115-g9')throw fail('grading-not-supported');
@@ -630,6 +639,7 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
       if(drafts[key]&&!restart){
         const d=drafts[key];
         // Older versions could restore several drafts; selecting one abandons the others too.
+        if(isAnswer(d)&&!serverWait(d))d.retryAt=0;
         drafts={[key]:d};save();
         return d.pending?(restored?sendRestored(d,m):send(d,m)):resume(activity,round,true);
       }
@@ -699,6 +709,9 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     const restoring=restorePage||status==='stale';
     const pending=Object.values(drafts).some(d=>d.pending&&!d.blocked);
     if(!restoring&&!pending&&!refresh)return Promise.resolve([]);
+    // 本人確認畫面尚未掛上作答區；由確認後的 start 接收原回條。
+    if(!restoring&&automatic&&profile?.provider!=='anonymous'&&Object.values(drafts).some(
+      d=>isAnswer(d)&&restoredRecovery.has(d.pending.body.requestId)))return Promise.resolve([]);
     // 同一筆操作共用結果（包含失敗），快速失敗也不能讓連點重查版本。
     if(recoveryWork&&(key===recoveryKey||!key&&recoverySucceeded)){
       if(recoveryAt===Infinity||now()-recoveryAt<1000)return recoveryWork;
@@ -1098,13 +1111,13 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
   return Object.freeze({project,course,workerOrigin:config.workerOrigin,suspendForTrial,teacherRemember:value=>teacherSession.preferred(value),studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,login,restore,logout,context,start,answer,resume,retry,recover,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
-    state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,recovery,snapshot:clone(snapshot),readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked)})});
+    state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,recovery,snapshot:clone(snapshot),readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),pendingOp:pendingOp()})});
 }
 
 export async function createBrowserClient(config) {
   const project=checkConfig(config);
   const course=location.pathname.split('/').filter(Boolean)[0];
-  let opening,loadGeneration=0;
+  let opening,loadGeneration=0,dbOpening,dbInstance;
   const loadedSDKs=new Set();
   const script=(src,generation)=>new Promise((resolve,reject)=>{
     const element=document.createElement('script');let settled=false,timeout;
@@ -1124,7 +1137,8 @@ export async function createBrowserClient(config) {
     // next one's budget. The existing 20-second operation deadline still applies.
     const generation=++loadGeneration;
     opening=(async()=>{
-    for(const name of ['app','auth','firestore']){
+    // 現行 Worker 下學生端不使用 Firestore；僅在舊版相容 fallback 時透過 ensureDb() 懶載入。
+    for(const name of ['app','auth']){
       if(!active())throw fail('identity-changed');
       if(loadedSDKs.has(name))continue;
       await script('https://www.gstatic.com/firebasejs/10.14.1/firebase-'+name+'-compat.js',generation);
@@ -1139,7 +1153,24 @@ export async function createBrowserClient(config) {
     const teacherSession=createTeacherSession({storage:globalThis.localStorage,project});
     if(browserSession.isAccount(auth.currentUser)&&browserSession.has())await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     else if(!browserSession.isAccount(auth.currentUser)&&!teacherSession.has(auth.currentUser))await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-    return {app,auth,db:app.firestore(),persistence:firebase.auth.Auth.Persistence.SESSION,accountPersistence:firebase.auth.Auth.Persistence.LOCAL,browserSession,
+    const ensureDb=()=>{
+      if(dbInstance)return Promise.resolve(dbInstance);
+      if(dbOpening)return dbOpening;
+      const dbGeneration=++loadGeneration;
+      dbOpening=(async()=>{
+        if(!loadedSDKs.has('firestore')){
+          await script('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',dbGeneration);
+          loadedSDKs.add('firestore');
+        }
+        dbInstance=app.firestore();
+        return dbInstance;
+      })().catch(error=>{
+        if(dbGeneration===loadGeneration){loadGeneration++;dbOpening=null;}
+        throw error;
+      });
+      return dbOpening;
+    };
+    return {app,auth,ensureDb,persistence:firebase.auth.Auth.Persistence.SESSION,accountPersistence:firebase.auth.Auth.Persistence.LOCAL,browserSession,
       googleProvider:()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p;}};
     })().catch(error=>{
       if(generation===loadGeneration){loadGeneration++;opening=null;}

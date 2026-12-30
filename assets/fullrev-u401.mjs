@@ -1,4 +1,4 @@
-import {CARD_SLIP} from './fullrev-answer-ui.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {CARD_SLIP} from './fullrev-answer-ui.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 // 活動 10：繪製 Worker 題面及學生配置；第 1 關本機確認路線，整組由 Worker 判分。
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
 const button=(text,run,className='u401-button')=>{const b=el('button',text,className);b.type='button';b.onclick=run;return b;};

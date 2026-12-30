@@ -2,13 +2,13 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="/assets/theme.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script><link rel="stylesheet" href="/assets/theme-light.css?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="/assets/theme.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script><link rel="stylesheet" href="/assets/theme-light.css?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學習地圖｜YBS Lab</title>
-<link rel="icon" href="/assets/favicon.svg?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YBS Lab">
-<meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1">
+<meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -304,8 +304,8 @@ footer{border-top-width:1px}
 }
 
 </style>
-<link rel="stylesheet" data-site-brand href="../assets/site-brand.css?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1">
-<script type="module" src="../assets/site-brand.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script>
+<link rel="stylesheet" data-site-brand href="../assets/site-brand.css?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e">
+<script type="module" src="../assets/site-brand.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script>
 </head>
 <body>
 
@@ -347,8 +347,8 @@ footer{border-top-width:1px}
 </main>
 
 
-<script src="../assets/curriculum.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script>
-<script src="../assets/activities.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script>
+<script src="../assets/curriculum.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script>
+<script src="../assets/activities.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script>
 <script>
 const $=id=>document.getElementById(id);
 const trk=a=>a.track==='選修'?'<span class="trk opt" title="進度落後的班級可以跳過">支線</span>':'<span class="trk req">主線</span>';
@@ -502,32 +502,6 @@ function open(code,scroll){
 buildMap(); setView(view);
 const h=(()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return ''}})();
 if(/^[A-Za-z]+-(IV|V)-\d+$/.test(h))open('資'+h,true);
-
-/* 等高線底圖：用固定亂數畫幾組不規則同心線，跟深淺色主題都搭 */
-(function(){
-  try{
-    const N=720,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
-    let seed=7;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
-    const col=getComputedStyle(document.documentElement).getPropertyValue('--rule').trim()||'currentColor';
-    g.strokeStyle=col;g.lineWidth=1.2;
-    for(const [cx,cy,rings] of [[150,170,7],[560,520,9],[600,90,5]]){
-      const amp=[...Array(6)].map(()=>rnd()*0.35), ph=[...Array(6)].map(()=>rnd()*6.28);
-      for(let r=1;r<=rings;r++){
-        g.beginPath();
-        for(let t=0;t<=6.30;t+=0.05){
-          let k=1;for(let h=0;h<3;h++)k+=amp[h]*Math.sin((h+2)*t+ph[h])*0.5;
-          const R=r*22*k, x=cx+R*Math.cos(t), y=cy+R*0.8*Math.sin(t);
-          t?g.lineTo(x,y):g.moveTo(x,y);
-        }
-        g.closePath();g.stroke();
-      }
-    }
-    $('mapbox').style.setProperty('--contour','url('+c.toDataURL()+')');
-  }catch(e){}
-})();
-
-
-
 </script>
 </body>
 </html>

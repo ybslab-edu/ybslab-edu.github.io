@@ -1,4 +1,4 @@
-import {indices} from './fullrev-answer-ui.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {indices} from './fullrev-answer-ui.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 // 通用取樣／量化介面：只處理授權後的像素，不含照片產生器、身分或過關門檻。
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function quantize(px,bits){
@@ -75,14 +75,30 @@ export function renderPhotos(host,d,api){
     formula.textContent=`${n} × ${n} 格 × ${bits} 位元 = ${fmt(n*n*bits/8)} 位元組`+(d.kind==='sat'?`；一格 ${64/n} 公尺，${n} 格是 64 公尺寬的停車場。`:'');
     if(!loaded||disposed)return;
     for(let i=0;i<canvases.length;i++){
-      const canvas=canvases[i],ctx=canvas.getContext('2d'),raw=pixels[i].get(n),cells=[];canvas.width=n;canvas.height=n;
-      const image=ctx.createImageData(n,n);
-      for(let k=0;k<n*n;k++){const q=quantize(Array.from(raw.subarray(k*3,k*3+3)),bits);cells.push(q);image.data.set([...q.rgb,255],k*4);}ctx.putImageData(image,0,0);
-      if(i===0){nums.replaceChildren();const w=Math.min(8,n),h=Math.min(6,n),x0=Math.round(n/2-w/2),y0=Math.round((d.kind==='sat'?n/2:n*.6)-h/2);nums.style.gridTemplateColumns=`repeat(${w},minmax(40px,1fr))`;
-        for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
-          const q=cells[y*n+x],lum=.299*q.rgb[0]+.587*q.rgb[1]+.114*q.rgb[2],text=bits===1?String(q.code[0]):bits<=6?q.code.map(v=>v.toString(2).padStart(bits/3,'0')).join(' '):q.code.map((v,k)=>'RGB'[k]+v).join('\n');
-          const cell=node('span',text);cell.style.cssText=`background:rgb(${q.rgb.join(',')});color:${lum>140?'#111':'#fff'};font-size:11px;white-space:pre;text-align:center;min-height:44px`;nums.append(cell);
+      const canvas=canvases[i],ctx=canvas.getContext('2d'),raw=pixels[i].get(n);canvas.width=n;canvas.height=n;
+      const image=ctx.createImageData(n,n),data=image.data,total=n*n;
+      if(bits===1){
+        for(let k=0,r=0,o=0;k<total;k++,r+=3,o+=4){
+          const c=0.299*raw[r]+0.587*raw[r+1]+0.114*raw[r+2]>=128?255:0;
+          data[o]=c;data[o+1]=c;data[o+2]=c;data[o+3]=255;
         }
+      }else{
+        const max=2**(bits/3)-1;
+        for(let k=0,r=0,o=0;k<total;k++,r+=3,o+=4){
+          const q0=Math.min(max,Math.max(0,Math.round(raw[r]/255*max)));
+          const q1=Math.min(max,Math.max(0,Math.round(raw[r+1]/255*max)));
+          const q2=Math.min(max,Math.max(0,Math.round(raw[r+2]/255*max)));
+          data[o]=Math.round(q0*255/max);data[o+1]=Math.round(q1*255/max);data[o+2]=Math.round(q2*255/max);data[o+3]=255;
+        }
+      }
+      ctx.putImageData(image,0,0);
+      if(i===0){nums.replaceChildren();const w=Math.min(8,n),h=Math.min(6,n),x0=Math.round(n/2-w/2),y0=Math.round((d.kind==='sat'?n/2:n*.6)-h/2);nums.style.gridTemplateColumns=`repeat(${w},minmax(40px,1fr))`;
+        const frag=typeof document.createDocumentFragment==='function'?document.createDocumentFragment():null;
+        for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
+          const r=(y*n+x)*3,q=quantize([raw[r],raw[r+1],raw[r+2]],bits),lum=.299*q.rgb[0]+.587*q.rgb[1]+.114*q.rgb[2],text=bits===1?String(q.code[0]):bits<=6?q.code.map(v=>v.toString(2).padStart(bits/3,'0')).join(' '):q.code.map((v,k)=>'RGB'[k]+v).join('\n');
+          const cell=node('span',text);cell.style.cssText=`background:rgb(${q.rgb.join(',')});color:${lum>140?'#111':'#fff'};font-size:11px;white-space:pre;text-align:center;min-height:44px`;(frag||nums).append(cell);
+        }
+        if(frag)nums.append(frag);
         numNote.textContent=bits===1?'每格存 1 個位元：0 是黑、1 是白。':`每格存 ${bits} 個位元：紅、綠、藍各 ${bits/3} 個位元。`;
       }
     }

@@ -1,11 +1,11 @@
-import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -141,7 +141,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -192,7 +192,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -825,6 +825,13 @@ button:hover,a:hover,.site-inner nav [aria-current]{color:var(--text)}
 .notice:has(> #status:empty){display:none}
 @media(max-width:700px){.growth-tools{flex-direction:column;align-items:flex-end;gap:6px}}
 `;
+// 115 上學期共用收件窗（Worker 操作手冊 CLOSES，不含截止當秒）。只供畫面判斷。
+function collectionDeadline(activity) {
+  const term = typeof TERMS !== 'undefined' && TERMS.find(t => t.id === '115-1');
+  return term && activity?.course === '115-g9' && activity.date >= term.begin && activity.date <= term.end
+    ? Date.parse(term.end + 'T23:59:59+08:00') : Infinity;
+}
+
 function growthLayout(teacherTarget=null) {
   const life=pageLife();
   for(const link of document.querySelectorAll('link[rel="stylesheet"]'))if(/\/assets\/shell\.css(?:[?]|$)/.test(link.href))link.disabled=true;
@@ -927,20 +934,28 @@ function growthLayout(teacherTarget=null) {
     H:'<path d="m16 3 11 5v8c0 7-11 13-11 13S5 23 5 16V8zM10 16l4 4 8-9"/>'
   };
   const weekLabel = a => { const term = TERMS.find(t => a.date >= t.begin && a.date <= t.end); return (term?.name || '') + ' · ' + (termWeekLabel(a) || '未排定週次'); };
+  let deadlineTimer;
   function render(activities, result) {
+    clearTimeout(deadlineTimer);
+    const now = Date.now();
     const roundInfo = (a,r) => r.teacherPending?'（訪客紀錄待老師確認）':'';
     // UI 所需中繼資料直接由活動登記處補入，不改 XP 核心或雲端格式。
     result.stations = result.stations.map(a => {
       const source = activities.find(source => source.week === a.activity);
-      return {...a, topic:source.topic,
+      return {...a, topic:source.topic, deadline:teacherTarget || result.teacher ? Infinity : collectionDeadline(source),
         themes:[...new Set((source.codes || []).map(c => /^資([APSDTH])-/.exec(c)?.[1]).filter(Boolean))]};
     });
     confirmed = result;
-    const current = result.stations.findLast(a => a.isOpen && a.visited && !a.complete)
-      || result.stations.findLast(a => a.isOpen && !a.complete);
-    $('current-title').textContent = result.teacher ? '已完成全學期所有活動' : current?.title || '已完成所有已開放活動';
+    const closed = a => a.isOpen && a.deadline <= now;
+    const deadline = Math.min(...result.stations.map(a => a.deadline).filter(time => time > now));
+    // 保留已開放關數和 XP，只用本頁資料更新跨過截止時間的畫面。
+    if (deadline - now <= 2147483647) deadlineTimer = setTimeout(() => render(activities, result), deadline - now);
+    const unfinished = result.stations.filter(a => a.isOpen && !a.complete);
+    const current = unfinished.findLast(a => !closed(a) && a.visited) || unfinished.findLast(a => !closed(a));
+    const ended = !current && unfinished.some(closed);
+    $('current-title').textContent = result.teacher ? '已完成全學期所有活動' : ended ? '已截止收件' : current?.title || '已完成所有已開放活動';
     $('current-week').textContent = current ? 'W' + String(termWeekOf(current)).padStart(2,'0') : '';
-    $('current-description').textContent = result.teacher ? '教師模式・全部活動與關卡已破關。' : current ? '已完成 ' + current.passed + ' / ' + current.rounds.length + ' 關，接著挑戰「' + current.rounds.find(r => !r.passed).name + '」。' : '每走過一站，都算自己的進步。新的活動開放後再來探索。';
+    $('current-description').textContent = result.teacher ? '教師模式・全部活動與關卡已破關。' : ended ? '你已完成的紀錄都還在。' : current ? '已完成 ' + current.passed + ' / ' + current.rounds.length + ' 關，接著挑戰「' + current.rounds.find(r => !r.passed).name + '」。' : '每走過一站，都算自己的進步。新的活動開放後再來探索。';
     $('continue-action').hidden = !!teacherTarget || !current;
     if (current) { $('remaining').textContent = current.rounds.length-current.passed; $('continue-link').href = '../../' + current.href; }
     else $('continue-link').removeAttribute('href');
@@ -957,8 +972,8 @@ function growthLayout(teacherTarget=null) {
     $('badge-count').textContent = result.badges.length;
     radar(result);
     const badge = a => '<span class="badges">' + (a.themes.length ? a.themes.map(id => '<span class="badge route-badge theme-' + id + '" aria-label="' + YBSXP.THEMES[id] + '：已獲得徽章"><svg viewBox="0 0 32 32" aria-hidden="true">' + glyphs[id] + '</svg><span>已獲得徽章<small>' + YBSXP.THEMES[id] + '</small></span></span>').join('') : '<span class="badge route-badge">已獲得徽章<small>開學導覽</small></span>') + '</span>';
-    const title = a => (a.rounds.some(r=>r.teacherPending)?'（待老師確認）':'') + (a.isOpen && !teacherTarget ? '<a href="../../' + esc(a.href) + '">' + esc(a.title) + '</a>' : esc(a.title));
-    const stationHTML = (a,i) => '<li class="station ' + (a.complete ? 'complete' : !a.isOpen ? 'locked' : 'current') + (a.visited ? ' visited' : '') + ((i+1)%3===0 ? ' row-end' : '') + '" data-activity="' + a.activity + '" data-state="' + a.state + '"' + (a === current ? ' aria-current="step"' : '') + '><div class="week-line"><i class="route-node" aria-hidden="true">' + (a.complete ? '<svg viewBox="0 0 20 20"><path d="m5 10 3 3 7-7"/></svg>' : '') + '</i><b class="week-label mono" aria-label="' + esc(weekLabel(a)) + '">W' + String(termWeekOf(a)).padStart(2,'0') + '<span>' + esc(a.date.slice(5).replace('-','.')) + '</span></b><span class="station-state">' + (a.complete ? '已完成' : !a.isOpen ? '待開放' : a === current ? '目前活動' : '探索中') + '</span></div><div class="station-body"><h3>' + title(a) + '</h3><p class="learned"><span class="topic-label">' + (a.complete ? '學會了什麼' : '學習主題') + '</span>' + esc(a.topic) + '</p><div class="station-bottom">' + (a.complete ? badge(a) : a.isOpen && !teacherTarget ? '<a href="../../' + esc(a.href) + '" class="route-continue">繼續挑戰 ↗</a>' : '<span class="muted">' + (a.isOpen ? '唯讀檢視' : '尚未開放') + '</span>') + '<span class="station-count mono">' + a.passed + ' / ' + a.rounds.length + ' 關</span></div></div></li>';
+    const title = a => (a.rounds.some(r=>r.teacherPending)?'（待老師確認）':'') + (a.isOpen && !closed(a) && !teacherTarget ? '<a href="../../' + esc(a.href) + '">' + esc(a.title) + '</a>' : esc(a.title));
+    const stationHTML = (a,i) => '<li class="station ' + (a.complete ? 'complete' : !a.isOpen ? 'locked' : 'current') + (a.visited ? ' visited' : '') + ((i+1)%3===0 ? ' row-end' : '') + '" data-activity="' + a.activity + '" data-state="' + a.state + '"' + (a === current ? ' aria-current="step"' : '') + '><div class="week-line"><i class="route-node" aria-hidden="true">' + (a.complete ? '<svg viewBox="0 0 20 20"><path d="m5 10 3 3 7-7"/></svg>' : '') + '</i><b class="week-label mono" aria-label="' + esc(weekLabel(a)) + '">W' + String(termWeekOf(a)).padStart(2,'0') + '<span>' + esc(a.date.slice(5).replace('-','.')) + '</span></b><span class="station-state">' + (a.complete ? '已完成' : closed(a) ? '已截止' : !a.isOpen ? '待開放' : a === current ? '目前活動' : '探索中') + '</span></div><div class="station-body"><h3>' + title(a) + '</h3><p class="learned"><span class="topic-label">' + (a.complete ? '學會了什麼' : '學習主題') + '</span>' + esc(a.topic) + '</p><div class="station-bottom">' + (a.complete ? badge(a) : closed(a) ? '' : a.isOpen && !teacherTarget ? '<a href="../../' + esc(a.href) + '" class="route-continue">繼續挑戰 ↗</a>' : '<span class="muted">' + (a.isOpen ? '唯讀檢視' : '尚未開放') + '</span>') + '<span class="station-count mono">' + a.passed + ' / ' + a.rounds.length + ' 關</span></div></div></li>';
     const timeline = items => '<div class="timeline"><ol class="stations">' + items.map((a,i) => (i > 0 && i%3===0 ? '<li class="row-break" aria-hidden="true">↳ 下一列由左至右</li>' : '') + stationHTML(a,i)).join('') + '</ol></div>';
     const next = result.stations.find(a => !a.isOpen);
     const nextWeek = next && weekLabel(next);
@@ -967,7 +982,7 @@ function growthLayout(teacherTarget=null) {
     const future = new Map();
     for (const a of result.stations.filter(a => !a.isOpen && !shown.includes(a))) { const week=weekLabel(a); if(!future.has(week))future.set(week,[]); future.get(week).push(a); }
     $('route').innerHTML = timeline(shown)
-      + (available.length ? '<details class="available-weeks" id="available-weeks"><summary>已開放、尚未開始 <span>' + available.length + ' 個活動</span></summary><ul>' + available.map(a => '<li data-activity="' + a.activity + '"><span class="mono">W' + String(termWeekOf(a)).padStart(2,'0') + '</span>' + title(a) + '<span class="muted">' + a.rounds.length + ' 關</span></li>').join('') + '</ul></details>' : '')
+      + (available.length ? '<details class="available-weeks" id="available-weeks"><summary>' + (available.every(closed) ? '已截止、尚未開始' : '已開放、尚未開始') + ' <span>' + available.length + ' 個活動</span></summary><ul>' + available.map(a => '<li data-activity="' + a.activity + '"><span class="mono">W' + String(termWeekOf(a)).padStart(2,'0') + '</span>' + title(a) + '<span class="muted">' + a.rounds.length + ' 關</span></li>').join('') + '</ul></details>' : '')
       + (future.size ? '<details id="future-weeks" class="collapsed-group"><summary>還有 ' + future.size + ' 週待開放</summary>' + [...future].map(([week,items]) => '<section class="route-week"><h3>' + esc(week) + '</h3>' + timeline(items) + '</section>').join('') + '</details>' : '');
     const xpHTML = a => '<details class="xp-item"><summary><span>' + esc(a.title) + '</span><b class="mono">+' + a.totalXP + ' XP</b><span class="expand-icon" aria-hidden="true"></span></summary><dl class="xp-breakdown"><div><dt>首次過關</dt><dd class="mono">' + a.rounds.reduce((n,r) => n+r.passXP,0) + '</dd></div><div><dt>準時加成</dt><dd class="mono">' + a.rounds.reduce((n,r) => n+r.onTimeXP,0) + '</dd></div><div><dt>活動全過</dt><dd class="mono">' + a.completeXP + '</dd></div></dl><ul class="xp-rounds">' + a.rounds.map(r => '<li>' + esc(r.name) + '：' + (r.teacherPending?'待老師確認':r.passed ? '過關 +' + r.passXP + '、準時 +' + r.onTimeXP : '尚未過關 · 0 XP') + roundInfo(a,r) + '</li>').join('') + '</ul></details>';
     const untouched = result.stations.filter(a => a.totalXP === 0);
@@ -980,6 +995,7 @@ function growthLayout(teacherTarget=null) {
   const term = typeof TERMS==='undefined'?null:TERMS.find(t => today >= t.begin && today <= t.end);
   $('term').textContent = term?.name || '115 學年度';
   const clear=()=>{
+    clearTimeout(deadlineTimer);
     confirmed=null;scope='open';selectedPanel='exploration';syncTabs();
     $('growth').hidden=true;$('xp-details').open=false;
     for(const id of ['level','level-number','mobile-level','mobile-next','floor','ceiling','total','xp-total','next','completed','radar','axes','route','badge-count','details','current-title','current-week','current-description','remaining','completion-rate','completion-label','completion-detail','chart-note'])$(id).textContent='';
@@ -1048,7 +1064,7 @@ export async function mountGrowth({client:promise}) {
     // 已帶 fresh 投影的通知沿用該回應，否則立即重讀；不等下一次 focus 或冷卻結束。
     if(signedIn&&invalidated)p.refresh({snapshot:state.snapshot?.activity===undefined?state.snapshot:null});
   });
-  p.logout.onclick=async()=>{if(!p.active())return;reading++;p.clear();try{await p.client.logout();}catch(e){if(p.active())p.status.textContent=explain(e);}};
+  p.logout.onclick=async()=>{if(!p.active())return;if(typeof ybsLogoutPending==='function'&&ybsLogoutPending(p.status))return;reading++;p.clear();try{await p.client.logout();}catch(e){if(p.active())p.status.textContent=explain(e);}};
   p.retry.textContent='重新讀取';p.retry.onclick=()=>p.refresh();
   await mountLogin({client:p.client,host:p.login,onLogin:p.refresh,oldlook:true,active:p.active});
   eventsRefresh(p,()=>p.refresh({force:false}));
@@ -1063,7 +1079,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now,collectionDeadline});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');

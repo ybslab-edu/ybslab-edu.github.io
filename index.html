@@ -2,13 +2,13 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="/assets/theme.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script><link rel="stylesheet" href="/assets/theme-light.css?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://ybs-grader-formal.pyps89106.workers.dev; frame-src https://ybs-lab.firebaseapp.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="/assets/theme.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script><link rel="stylesheet" href="/assets/theme-light.css?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YBS Lab</title>
-<link rel="icon" href="/assets/favicon.svg?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="YBS Lab">
-<meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1">
+<meta property="og:image" content="https://ybslab-edu.github.io/assets/og.png?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,7 +22,7 @@
 /*
   Concept: 任務日誌。學生主要用教室電腦，版面以桌機為主。
   左欄是任務清單：本週那一列放大排最前面，接下來的週依序往下；右欄是學期走到哪與已經過去的任務。
-  整學期的橫向課表收在最下面的按鈕裡。
+  整學期的橫向進度表收在最下面的按鈕裡。
 */
 :root{
   color-scheme:dark;
@@ -123,7 +123,7 @@ main{flex:1}
 .log.past .q-row .t:hover{color:var(--ink)}
 .side-note{margin:0;font-size:var(--text-min,17px);color:var(--muted)}
 .full{margin-top:36px}
-/* 整學期課表：外層當邊線，切掉右上與左下角 */
+/* 整學期進度表：外層當邊線，切掉右上與左下角 */
 .sched{margin-top:16px;background:var(--rule);padding:2px;
   clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
 .sched-scroll{position:relative;overflow-x:auto;scroll-behavior:smooth;overscroll-behavior-x:contain;background:var(--surface)}
@@ -227,8 +227,8 @@ footer{border-top-width:1px;margin-top:48px}
 }
 
 </style>
-<link rel="stylesheet" data-site-brand href="assets/site-brand.css?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1">
-<script type="module" src="assets/site-brand.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script>
+<link rel="stylesheet" data-site-brand href="assets/site-brand.css?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e">
+<script type="module" src="assets/site-brand.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script>
 </head>
 <body>
 
@@ -253,7 +253,7 @@ footer{border-top-width:1px;margin-top:48px}
         <p class="side-note">虛線框是支線，也就是選修活動，進度落後的班級可以跳過。</p>
       </aside>
     </div>
-    <div class="full"><button type="button" class="btn" id="full-btn" aria-expanded="false" aria-controls="sched">看整學期課表</button></div>
+    <div class="full"><button type="button" class="btn" id="full-btn" aria-expanded="false" aria-controls="sched">看整學期進度表</button></div>
     <div class="sched" id="sched" hidden>
       <div class="sched-scroll" id="sched-scroll"><div class="grid" id="grid"></div></div>
       <div class="sched-foot"><span class="keys" id="keys"></span><span>虛線框是支線，也就是選修活動，進度落後的班級可以跳過。左右滑動可看整學期</span></div>
@@ -262,10 +262,10 @@ footer{border-top-width:1px;margin-top:48px}
 
 </main>
 
-<footer><div class="in"><span>© 2026 YBS Lab for Education　<a href="about/#h-rights" style="color:inherit">保留所有權利</a></span></div></footer>
+<footer><div class="in"><span>© 2026–2027 YBS Lab for Education　<a href="about/#h-rights" style="color:inherit">保留所有權利</a></span></div></footer>
 
-<script src="assets/curriculum.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1"></script>
-<script src="assets/activities.js?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1&amp;u206=20261123"></script>
+<script src="assets/curriculum.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e"></script>
+<script src="assets/activities.js?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e&amp;u206=20261123"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -283,7 +283,7 @@ const findCode=code=>{for(const c of CURRICULA)for(const s of c.strands)for(cons
   const strandName=id=>{for(const c of CURRICULA){const s=c.strands.find(x=>x.id===id);if(s)return s.name}return id};
   const today=new Date();today.setHours(0,0,0,0);
   const weekOf=(t,d)=>Math.floor((d-ymd(t.start))/DAY/7);           // 0 起算
-  // 只讓顯示週次在週日提前切換；活動仍依原日期分配到星期一開始的課表。
+  // 只讓顯示週次在週日提前切換；活動仍依原日期分配到星期一開始的進度表。
   const displayWeekOf=(t,d)=>Math.min(t.weeks-1,weekOf(t,new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)));
   const termEnd=t=>new Date(ymd(t.end).getTime()+DAY);               // 休業式隔天
   const clip=(t,d,e)=>[d<ymd(t.begin)?ymd(t.begin):d, e>ymd(t.end)?ymd(t.end):e];  // 開學週、最後一週只顯示上課日
@@ -303,7 +303,7 @@ const findCode=code=>{for(const c of CURRICULA)for(const s of c.strands)for(cons
     const inTerm=today>=ymd(term.begin)&&today<termEnd(term);
     const cw=inTerm?displayWeekOf(term,today):(today<ymd(term.begin)?-1:term.weeks);
     const courses=COURSES.filter(c=>c.open&&c.year===term.year);
-    const acts=ACTIVITIES.filter(a=>courses.some(c=>c.id===a.course)).flatMap(a=>datesOf(a).map(dt=>({...a,date:dt,w:weekOf(term,ymd(dt))}))).filter(a=>a.w>=0&&a.w<term.weeks);
+    const acts=ACTIVITIES.filter(a=>courses.some(c=>c.id===a.course)).flatMap(a=>datesOf(a).map(dt=>({...a,openSrc:a,date:dt,w:weekOf(term,ymd(dt))}))).filter(a=>a.w>=0&&a.w<term.weeks);
 
     // 副標與本週
     const [ws,we]=clip(term,new Date(ymd(term.start).getTime()+Math.max(0,cw)*7*DAY),new Date(ymd(term.start).getTime()+(Math.max(0,cw)*7+4)*DAY));
@@ -320,11 +320,12 @@ const findCode=code=>{for(const c of CURRICULA)for(const s of c.strands)for(cons
     const many=courses.length>1, cname=a=>many?esc((courses.find(c=>c.id===a.course)||{}).short||'')+'　':'';
     const kind=a=>a.track==='選修'?'支線':'主線';
     const homeSteps=a=>Array.isArray(a.homeSteps)&&a.homeSteps.length?a.homeSteps:a.rounds;
+    const openLabel=a=>{const src=a.openSrc||a;return typeof activityOpenAt==='function'&&typeof isActivityOpen==='function'&&Number.isFinite(activityOpenAt(src))&&!isActivityOpen(src,new Date().getTime())?'今晚 23:59 開放':'開始任務'};
     const big=a=>'<article class="q-big"><p class="q-kind"><span class="tag'+(a.track==='選修'?' side':'')+'">'+kind(a)+'任務</span><span>'+cname(a)+esc(a.topic||'')+'</span></p>'+
       '<h3><a href="'+esc(a.href)+'">'+esc(a.title)+'</a></h3>'+
       (a.why?'<p class="q-why">'+esc(a.why)+'</p>':'')+
       (Array.isArray(homeSteps(a))&&homeSteps(a).length?'<ol class="q-rounds" aria-label="關卡">'+homeSteps(a).map((r,k)=>'<li><span class="num">'+(k+1)+'</span>'+esc(r)+'</li>').join('')+'</ol>':'')+
-      '<a class="btn btn-main" href="'+esc(a.href)+'">開始任務</a></article>';
+      '<a class="btn btn-main" href="'+esc(a.href)+'">'+openLabel(a)+'</a></article>';
     const rows=(i,past)=>{const list=acts.filter(a=>a.w===i);
       if(!list.length)return past?'':'<li class="q-row is-empty"><span class="n num">'+(i+1)+'</span><span class="b"><span class="m">'+range(i)+'　這週沒有活動</span></span></li>';
       return list.map((a,k)=>'<li class="q-row'+(a.track==='選修'?' is-side':'')+'"><span class="n num">'+(k?'':i+1)+'</span><span class="b"><a class="t" href="'+esc(a.href)+'">'+esc(a.title)+'</a><span class="m">'+range(i)+(!past&&a.topic?'　'+cname(a)+esc(a.topic):'')+'</span></span><span class="st">'+kind(a)+'</span></li>').join('')};
@@ -373,8 +374,8 @@ const findCode=code=>{for(const c of CURRICULA)for(const s of c.strands)for(cons
     if(scroll!==false&&!$('sched').hidden)toCur();
   }
   let toCur=()=>{};
-  // 整學期課表預設收合；打開時才捲到本週
-  $('full-btn').onclick=()=>{const open=$('sched').hidden;$('sched').hidden=!open;$('full-btn').setAttribute('aria-expanded',open);$('full-btn').textContent=open?'收起整學期課表':'看整學期課表';if(open)toCur()};
+  // 整學期進度表預設收合；打開時才捲到本週
+  $('full-btn').onclick=()=>{const open=$('sched').hidden;$('sched').hidden=!open;$('full-btn').setAttribute('aria-expanded',open);$('full-btn').textContent=open?'收起整學期進度表':'看整學期進度表';if(open)toCur()};
   render(true);
 })();
 

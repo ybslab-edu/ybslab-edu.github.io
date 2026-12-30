@@ -1,4 +1,4 @@
-import {inputState} from './fullrev-answer-ui.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1';
+import {inputState} from './fullrev-answer-ui.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
 // 通用取樣／量化示意；只顯示目前選擇的觀察，不判題、不產生完成。
 const SR=[8,16,32,64], QL=[4,8,16,32], RES=[16,32,64,128], COLORS=[4,16,64], FPS=[4,8,12,24,30];
 const QUALITY=[{name:'基本',rate:100},{name:'清晰',rate:250},{name:'精細',rate:400}];
@@ -28,18 +28,97 @@ function drawWave(c,i,rate,levels){
   for(let k=0;k<rate;k++){const v=y(quant(wave(i,k/rate),levels));if(!k)x.moveTo(0,v);else x.lineTo(k/rate*640,v);x.lineTo((k+1)/rate*640,v)}x.stroke();
   x.fillStyle=(globalThis.getComputedStyle?.(c).getPropertyValue('--teach-sample').trim()||'#F4B26A');for(let k=0;k<rate;k++){x.beginPath();x.arc(k/rate*640,y(quant(wave(i,k/rate),levels)),3,0,Math.PI*2);x.fill()}
 }
+const sceneCache=new Map();
+function paintScene(x,w,h,n,colors){
+  const sr=colors===4?2:4,sg=colors===64?4:2,sb=colors===4?1:colors===16?2:4;
+  const cells=new Uint8Array(n*n),palette=[],paletteRGB=[],colorToIdx=new Map();
+  for(let row=0;row<n;row++){
+    const v=(row+.5)/n,rowOff=row*n;
+    for(let col=0;col<n;col++){
+      const u=(col+.5)/n;
+      let r=30+u*90,g=35+v*90,b=110+u*100;
+      if(Math.abs(u-.5)<v*.3){r=230;g=190-v*90;b=90;}
+      if((u-.5)**2+(v-.37)**2<.006||Math.abs(u-.5)<.055&&v>.43&&v<.77){r=65;g=40;b=100;}
+      if(v>.82){r=60;g=180+60*Math.sin(u*45);b=160;}
+      const qr=Math.round(r/255*(sr-1))/(sr-1)*255;
+      const qg=Math.round(g/255*(sg-1))/(sg-1)*255;
+      const qb=sb===1?0:Math.round(b/255*(sb-1))/(sb-1)*255;
+      const key=(qr<<16)|(qg<<8)|qb;
+      let idx=colorToIdx.get(key);
+      if(idx===undefined){
+        idx=palette.length;colorToIdx.set(key,idx);
+        palette.push(`rgb(${qr},${qg},${qb})`);
+        paletteRGB.push(qr,qg,qb);
+      }
+      cells[rowOff+col]=idx;
+    }
+  }
+  x.clearRect(0,0,w,h);
+  const sx=w/n,sy=h/n,cw=Math.ceil(sx),ch=Math.ceil(sy);
+  // 整數倍縮放（如 320×320 下的 16/32/64）：直接填寫 ImageData，零誤差且免呼叫數千次 fillRect。
+  if(w%n===0&&h%n===0&&typeof x.createImageData==='function'&&typeof x.putImageData==='function'){
+    const img=x.createImageData(w,h),d=img.data,rowStride=w*4;
+    for(let row=0;row<n;row++){
+      const rowOff=row*n,y0=row*sy,base=y0*rowStride;
+      for(let col=0;col<n;col++){
+        const p=cells[rowOff+col]*3,r=paletteRGB[p],g=paletteRGB[p+1],b=paletteRGB[p+2];
+        let o=base+col*sx*4;
+        for(let dx=0;dx<sx;dx++,o+=4){d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255;}
+      }
+      for(let dy=1;dy<sy;dy++)d.copyWithin(base+dy*rowStride,base,base+rowStride);
+    }
+    x.putImageData(img,0,0);
+    return;
+  }
+  // 半整數倍縮放（如 320/128 = 2.5）：以 5 個互不重疊批次重現原 fillRect 疊合順序，逐像素相同。
+  if(Number.isInteger(sx*2)&&Number.isInteger(sy*2)&&!Number.isInteger(sx)&&!Number.isInteger(sy)&&cw===Math.floor(sx)+1&&ch===Math.floor(sy)+1&&typeof x.rect==='function'){
+    const buckets=palette.map(()=>[]);
+    const flush=(rw,rh)=>{
+      for(let i=0;i<buckets.length;i++){
+        const b=buckets[i];if(!b.length)continue;
+        x.fillStyle=palette[i];x.beginPath();
+        for(let j=0;j<b.length;j+=2)x.rect(b[j],b[j+1],rw,rh);
+        x.fill();b.length=0;
+      }
+    };
+    const emit=(rp,cp,rw,rh,xOff=0,maxCol=n)=>{
+      for(let row=rp;row<n;row+=2){
+        const rowOff=row*n,ry=row*sy;
+        for(let col=cp;col<maxCol;col+=2)buckets[cells[rowOff+col]].push(col*sx+xOff,ry);
+      }
+      flush(rw,rh);
+    };
+    emit(0,0,cw,ch);emit(0,1,sx,ch);emit(1,1,cw-sx,ch-sy,sx,n-1);emit(1,0,cw,sy);emit(1,1,sx,sy);
+    return;
+  }
+  let prev=-1;
+  for(let row=0;row<n;row++){
+    const rowOff=row*n,ry=row*sy;
+    for(let col=0;col<n;col++){
+      const idx=cells[rowOff+col];
+      if(idx!==prev){prev=idx;x.fillStyle=palette[idx];}
+      x.fillRect(col*sx,ry,cw,ch);
+    }
+  }
+}
 function drawScene(c,n=128,colors=64){
   // 直接計算每格的顏色：舞台、聚光燈、表演者與應援色，無外部圖片。
-  const x=c.getContext('2d'),steps=colors===4?[2,2,1]:colors===16?[4,2,2]:[4,4,4];x.clearRect(0,0,c.width,c.height);
-  for(let row=0;row<n;row++)for(let col=0;col<n;col++){
-    const u=(col+.5)/n,v=(row+.5)/n;
-    let rgb=[30+u*90,35+v*90,110+u*100];
-    if(Math.abs(u-.5)<v*.3)rgb=[230,190-v*90,90];
-    if((u-.5)**2+(v-.37)**2<.006||Math.abs(u-.5)<.055&&v>.43&&v<.77)rgb=[65,40,100];
-    if(v>.82)rgb=[60,180+60*Math.sin(u*45),160];
-    x.fillStyle='rgb('+rgb.map((z,k)=>steps[k]===1?0:Math.round(z/255*(steps[k]-1))/(steps[k]-1)*255).join(',')+')';
-    x.fillRect(col*c.width/n,row*c.height/n,Math.ceil(c.width/n),Math.ceil(c.height/n));
+  const x=c.getContext('2d'),w=c.width,h=c.height;
+  if(w>0&&h>0&&w<=512&&h<=512&&typeof x.drawImage==='function'&&typeof document?.createElement==='function'){
+    const key=`${w}:${h}:${n}:${colors}`;
+    let cached=sceneCache.get(key);
+    if(!cached){
+      const off=document.createElement('canvas');off.width=w;off.height=h;
+      const ox=off.getContext?.('2d');
+      if(ox){
+        paintScene(ox,w,h,n,colors);
+        if(sceneCache.size>=16)sceneCache.clear();
+        sceneCache.set(key,off);cached=off;
+      }
+    }
+    if(cached){x.clearRect(0,0,w,h);x.drawImage(cached,0,0);return;}
   }
+  paintScene(x,w,h,n,colors);
 }
 const imageBytes=(n,c)=>Math.ceil(n*n*Math.log2(c)/8);
 function movieFrame(c,t){const x=c.getContext('2d');x.fillStyle='#18253b';x.fillRect(0,0,c.width,c.height);x.fillStyle='#f6b746';x.beginPath();x.arc(25+(c.width-50)*(t%1),c.height/2,16,0,Math.PI*2);x.fill()}

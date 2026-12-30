@@ -1,9 +1,9 @@
-import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1";
+import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e";
 // Shared teaching adapter; release activation is controlled by the build flag.
-import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1";
-import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1";
-import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1";
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=b1665250511fe4c4ec9ad757d757c823f0c27608018d4f858b10a68767c1c7f1";
+import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e";
+import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e";
+import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e";
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const clientProfile=client=>client.state?client.state().profile:client.session();
 function projection(q,round){
@@ -12,7 +12,7 @@ function projection(q,round){
  validateProjection(d);return copy(d.instance);
 }
 export function createWorkerAdapter(client,{confirmCompletion=async()=>{}}={}){
- let current=null,next=null,generation=0,attempt=null,lastView=null;
+ let current=null,next=null,generation=0,attempt=null,startAttempt=null,lastView=null;
  const profile=()=>clientProfile(client);
  const uid=profile()?.uid;
  const active=g=>{if(g!==generation||!uid||profile()?.uid!==uid)throw Error("u206_identity_changed");};
@@ -20,11 +20,31 @@ export function createWorkerAdapter(client,{confirmCompletion=async()=>{}}={}){
  // the original submit, even when completion has already removed the draft.
  const unsubscribe=client.subscribe?.(state=>{
   const value=state.view;lastView=value;
-  if(!attempt||attempt.g!==generation||profile()?.uid!==uid||state.pending||value===attempt.before||value?.activity!==8||value.round!==attempt.round||typeof value.correct!=="boolean")return;
-  attempt.receipt=copy(value);
+  if(profile()?.uid!==uid||state.pending||value?.activity!==8)return;
+  if(attempt&&attempt.g===generation&&value!==attempt.before&&value.round===attempt.round&&typeof value.correct==="boolean"){
+   attempt.receipt=copy(value);
+  }
+  if(startAttempt&&startAttempt.g===generation&&value!==startAttempt.before&&value.round===startAttempt.round&&(value.completed===true||value.question)){
+   startAttempt.receipt=copy(value);
+  }
  });
  return {
-  async start(round,options){const g=++generation;next=null;attempt=null;const v=await client.start(8,round,options);active(g);projection(v.question,round);if(![0,1].includes(v.question.slot))throw Error("u206_slot_required");current=v;return copy(v.question.data.instance);},
+  async start(round,options){
+   const restored=!options?.restart&&startAttempt?.g===generation&&startAttempt.round===round&&startAttempt.receipt?startAttempt.receipt:null;
+   const g=++generation;next=null;attempt=null;
+   startAttempt={g,round,before:lastView,receipt:restored};
+   const v=restored||await client.start(8,round,options);
+   active(g);
+   if(v.completed===true){
+    if(v.correct===false)throw Error("u206_completion_unconfirmed");
+    startAttempt={g,round,before:lastView,receipt:copy(v)};
+    await confirmCompletion(round,v);active(g);
+    startAttempt=null;current=null;
+    return {completed:true,receipt:copy(v)};
+   }
+   startAttempt=null;
+   projection(v.question,round);if(![0,1].includes(v.question.slot))throw Error("u206_slot_required");current=v;return copy(v.question.data.instance);
+  },
   slot:()=>current?.question.slot,
   instance(round){if(next){current=next;next=null;}return projection(current?.question,round);},
   async previewChart(snapshot){const g=generation,v=current;active(g);const result=await client.previewChart(8,v.question.data.instance.round,snapshot);active(g);if(current!==v)throw Error("u206_stale_preview");return result.code;},
@@ -47,7 +67,7 @@ export function createWorkerAdapter(client,{confirmCompletion=async()=>{}}={}){
    if(example.question.data.datasetToken===current.question.data.datasetToken||JSON.stringify(instance.rows.map(r=>r.cells))===JSON.stringify(current.question.data.instance.rows.map(r=>r.cells)))throw Error("u206_demonstration_not_isolated");
    return {instance,answer:copy(example.answer),datasetToken:example.question.data.datasetToken,previewChart:examplePreview(example.answer)};
   },
-  dispose(){generation++;current=null;next=null;attempt=null;unsubscribe?.();}
+  dispose(){generation++;current=null;next=null;attempt=null;startAttempt=null;unsubscribe?.();}
  };
 }
 
@@ -72,12 +92,45 @@ export async function mountWorkerActivity({host,client,onError=()=>{},confirmCom
  const changed=s.changed;
  s.changed=()=>{changed();if(!s.busy&&s.handle&&s.isIdentityCurrent()&&!client.state?.().pending)client.saveInput?.(8,s.ri,s.handle.draft());};
  const load=s.load;
- s.load=async (round,{restart=true}={})=>{
+ function showCompleted(round){
+  const r=cfg.rounds[round],next=cfg.rounds.findIndex((_,i)=>i>round),v=$("verdict");
+  s.ri=round;s.streak=2;s.done.add(round);s.resetHints?.();
+  $("stage").replaceChildren();
+  const got=cfg.rounds.filter((_,i)=>s.done.has(i)).length;
+  const end=got===cfg.rounds.length?"<p><strong>"+esc(cfg.finale||"全部完成！")+"</strong></p>"
+   :"<p>這一關完成了！這個活動目前完成 "+got+"／"+cfg.rounds.length+" 關，還沒過的："+cfg.rounds.filter((_,i)=>!s.done.has(i)).map(x=>esc(x.name)).join("、")+"。</p>";
+  v.className="verdict ok";
+  v.innerHTML="<h3>過關！</h3>"+(r.learn?"<p>"+esc(r.learn)+"</p>":"")+"<div class=\"btns\">"+(next>=0?"<button class=\"btn primary\" id=\"b-next\">下一關</button>":end)+"</div>";
+  v.hidden=false;
+  s.answerState="passed";
+  s.renderStreak();s.renderRounds();s.changed();
+  $("send-hint").textContent="";$("answer-status").textContent="過關";
+  if($("b-next"))$("b-next").onclick=()=>s.load(next);
+ }
+ s.load=async (round,{restart=false}={})=>{
   if(!cfg.rounds[round]||!alive||!s.isIdentityCurrent())return;
+  // 待送答案時不可切他關或重開目前關卡；僅重整後尚無題面時允許續傳同關。
+  if(client.state?.().pendingOp==="answer"){
+   if(round!==s.ri||restart||s.handle||s.busy)return;
+  }else if(round===s.ri&&!restart&&(s.busy||s.handle&&s.answerState!=="passed")){
+   return;
+  }
+  // 先切換目前關卡，斷線時重試與重新讀取才能沿用目標關及原 start。
+  if(s.ri!==round){s.previousKey=null;s.resetHints?.();}
+  s.ri=round;s.answerState=null;s.streak=0;
+  const r=cfg.rounds[round];
+  $("says").innerHTML=typeof r.instruction==="function"?r.instruction(null):(r.instruction||esc(r.name));
+  $("verdict").hidden=true;$("answer-status").textContent="";$("send-hint").textContent="";
+  s.renderRounds();s.renderStreak();
   onRound(round);
   const rev=++loading;s.identityGeneration++;s.busy=true;s.handle=null;s.closeDemo();s.changed();
-  try{await adapter.start(round,{restart});if(!alive||rev!==loading||!s.isIdentityCurrent())return;s.busy=false;load(round);s.streak=adapter.slot();s.renderStreak();}
-  catch(error){if(alive&&rev===loading){s.busy=false;missing();s.onError(error);}}
+  try{
+   const started=await adapter.start(round,{restart});
+   if(!alive||rev!==loading||!s.isIdentityCurrent())return;
+   s.busy=false;
+   if(started?.completed){showCompleted(round);return;}
+   load(round);s.streak=adapter.slot();s.renderStreak();
+  }catch(error){if(alive&&rev===loading){s.busy=false;missing();s.onError(error);}}
  };
  // 題目沒載入時在動手做區給重新讀取鈕，與「答案上傳中」狀態訊息分開。
  function missing(){
@@ -87,9 +140,9 @@ export async function mountWorkerActivity({host,client,onError=()=>{},confirmCom
   again.id="b-reload-question";again.type="button";again.className="btn";again.textContent="重新讀取題目";
   // 待送中走 client.retry() 立即重送同一請求；成功後題面由頁面的狀態通知或這裡補載。
   again.onclick=async()=>{
-   if(s.busy)return;
+   if(s.busy||s.answerState==="passed")return;
    if(!client.state?.().pending)return s.load(s.ri,{restart:false});
-   try{await client.retry();if(!alive||s.handle||s.busy)return;
+   try{await client.retry();if(!alive||s.handle||s.busy||s.answerState==="passed")return;
     if(client.state().pending)throw Object.assign(Error('retry-later'),{code:'retry-later'});
     await s.load(s.ri,{restart:false});
    }catch(error){if(alive)s.onError(error);}
@@ -97,5 +150,5 @@ export async function mountWorkerActivity({host,client,onError=()=>{},confirmCom
   stage.replaceChildren(note,again);
  }
  s.renderRounds();await s.load(initialRound,{restart});
- return {load:s.load,retry:()=>s.handle?s.submit():s.load(s.ri,{restart:false}),get handle(){return s.handle;},get busy(){return !!s.busy;},get inst(){return s.inst;},setCompleted(rounds){s.done=new Set(rounds);s.renderRounds();},dispose(){alive=false;loading++;s.identityGeneration++;adapter.dispose();host.replaceChildren();}};
+ return {load:s.load,retry:()=>s.busy||s.answerState==="passed"?Promise.resolve():s.handle?s.submit():s.load(s.ri,{restart:false}),get handle(){return s.handle;},get busy(){return !!s.busy;},get passed(){return s.answerState==="passed";},get inst(){return s.inst;},setCompleted(rounds){s.done=new Set(rounds);s.renderRounds();},dispose(){alive=false;loading++;s.identityGeneration++;adapter.dispose();host.replaceChildren();}};
 }

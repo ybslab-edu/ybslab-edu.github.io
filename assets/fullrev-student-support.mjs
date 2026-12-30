@@ -15,6 +15,18 @@ export function highlightChangedNumbers(host,q){
    if(el.tagName==='MARK'){el.className='changed-number';el.setAttribute('title','這組的新數值');el.style.cssText='background:var(--highlight,#fff0ad);color:var(--ink,#211b17);border-bottom:2px solid currentColor;padding:0 2px';}e.append(el);});
  });
 }
+// 草稿以原題比對。只在顯示提示時，依這一題的第一筆觀看紀錄換掉舊例句。
+export function displayGuide(d){
+ const {guide}=d;
+ if(d.mode!=='select'||d.heading!=='猜下一支推薦'||typeof guide!=='string')return guide;
+ const first=d.references?.[0];
+ const match=typeof first==='string'&&/^(看完|滑掉)：([^｜]+)｜([^、｜]+、[^、｜]+)$/.exec(first);
+ if(!match)return guide;
+ const [,action,title,tags]=match;
+ return guide.replace(/例如第 1 支「[^」]+」的標籤是「[^」]+」，你(?:看完|滑掉)了，這兩個標籤各 [+-]1。/,
+  ()=>`例如第 1 支「${title}」的標籤是「${tags}」，你${action}了，這兩個標籤各 ${action==='看完'?'+1':'-1'}。`);
+}
+
 export function mountHintExample({host,example,renderQuestion,onClose=()=>{}}){
  host.replaceChildren();
  if(!example?.question?.data||!Object.hasOwn(example,'answer')){const back=node('button','回原題繼續做');back.type='button';back.className='btn';back.onclick=onClose;host.append(node('p','本關不提供示範'),back);return {dispose(){host.replaceChildren();}};}
@@ -62,12 +74,14 @@ export async function readConfirmedPerson(client,course,value,{missing=()=>{}}={
   return row.confirmed===true&&row.missing===false?{subject:row.subject,studentId:row.studentId,cls:row.cls,seat:row.seat,
    displayName:typeof row.displayName==='string'?row.displayName.trim():''}:null;
  }
- const {auth,db}=await client.session(),user=auth.currentUser;
+ const session=await client.session(),{auth}=session,user=auth.currentUser;
  if(user?.uid!==profile.uid)return null;
  const {claims}=await user.getIdTokenResult(),provider=claims.firebase?.sign_in_provider;
  if(provider!==profile.provider||typeof claims.email!=='string'||provider==='google.com'&&claims.email_verified!==true)return null;
  const email=claims.email.toLowerCase();
  if(!(provider==='password'?/^cgjh\d{3,12}@ybslab-edu\.github\.io$/:/^[a-z0-9._%+-]+@cgjh\.hcc\.edu\.tw$/).test(email))return null;
+ const db=session.db||await session.ensureDb?.();
+ if(!db||client.state().profile?.uid!==profile.uid)return null;
  const ref=await db.doc(`ybsCourses/${course}/roster/${email.replace('@ybslab-edu.github.io','@cgjh.hcc.edu.tw')}`).get({source:'server'});
  if(client.state().profile?.uid!==profile.uid)return null;
  missing(!ref.metadata?.fromCache&&!ref.exists);

@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {validItemHealth} from './fullrev-item-health.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
-import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=64eab9a0b2d271a738b79c67abb8ca9767b2ea2ff636f0f98f18440b6eb8b49e';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {validItemHealth} from './fullrev-item-health.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];
@@ -1109,6 +1109,8 @@ export function createClient({config,session,readModel,course='115-g9',fetcher=g
     profile=null;drafts={};view=null;snapshot=null;guestIdentity=null;guestXP=[];running.clear();
   }
   return Object.freeze({project,course,workerOrigin:config.workerOrigin,suspendForTrial,teacherRemember:value=>teacherSession.preferred(value),studentGoogleLogin:config.studentGoogleLogin===true,session:getSession,login,restore,logout,context,start,answer,resume,retry,recover,cancelStart,progress,guestGrowth,history,cancelHistory:()=>historyController?.abort(),teacherQuestion,itemHealth,previewChart,saveInput,loadInput,savedRound,
+    hasPendingAnswer:()=>Object.values(drafts).some(isAnswer)||
+      (!!profile?.uid&&Object.values(workStore.read(profile.uid)).some(isAnswer)),
     owner:()=>assertOwner(mark()),refreshClaims:async()=>{const m=mark();await claims(m,true);return classHint(m);},
     subscribe(f){listeners.add(f);emit(status);return()=>listeners.delete(f);},
     state:()=>({profile:profile&&{...profile},guestIdentity:guestIdentity&&{...guestIdentity},status,recovery,snapshot:clone(snapshot),readingRetry,restartRequired:restartRequired&&{...restartRequired},ticketTiming:ticketTiming(),uploadIssue:uploadIssue(),startRetry:startRetry(),pending:Object.values(drafts).some(d=>d.pending&&!d.blocked),pendingOp:pendingOp()})});

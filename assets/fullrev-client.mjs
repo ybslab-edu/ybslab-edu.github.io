@@ -1,11 +1,11 @@
-import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {createProgressCache} from './fullrev-progress-cache.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {validItemHealth} from './fullrev-item-health.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {createWorkStore,questionStamp,WORK_TTL,workExpiresAt} from './fullrev-work-store.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {createAccountSession,createTeacherSession} from './fullrev-account-session.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {mountTicketNotice,TICKET_WARNING_MS} from './fullrev-ticket-notice.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {guestScope,isGuestContext,guestFields,guestCompletion,readGuestContext} from './fullrev-guest.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {fail,id,int,time,versions,sameVersions,effectiveRecords,studentProgress,progressFailure,validBatchPeople} from './fullrev-progress.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {createProgressCache} from './fullrev-progress-cache.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {validItemHealth} from './fullrev-item-health.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {firebaseIntegrity} from './firebase-sdk-integrity.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
 
 const scopeKey = (activity,round) => activity+':'+round;
 const epochKeys = ['configVersion','bindingVersion','unitEpoch','roundEpoch','classUnitEpoch'];

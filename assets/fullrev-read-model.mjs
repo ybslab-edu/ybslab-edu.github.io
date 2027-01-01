@@ -1,5 +1,5 @@
 // Only authenticated Worker projections; no direct list or private-control reads.
-import {fail} from './fullrev-progress.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {fail} from './fullrev-progress.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
 function retryWait(ms,signal){
  return new Promise(resolve=>{
   const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',done);resolve();},timer=setTimeout(done,ms);

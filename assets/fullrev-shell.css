@@ -476,3 +476,9 @@ body .task-work .btns .teacher-tools{margin:0;justify-content:flex-start}
 .card-drag-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.85;margin:0;background:var(--panel,#eee);color:var(--text,#222)}
 
 .fullrev-performance :is([data-pool-index],[data-slot-index].has-card){touch-action:none;user-select:none;cursor:grab}
+/* 題目長時頁首會捲出畫面；有答案待送就固定在右下角，學生才按得到。 */
+.fullrev-activity #b-retry:not([hidden]){position:fixed;right:24px;bottom:24px;z-index:20;min-height:48px;padding:8px 24px;font-size:var(--text-body,18px);background:var(--panel)}
+.layer-stack{display:flex;flex-direction:column-reverse;gap:4px;max-width:520px}
+.layer-stack .pk{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:44px;text-align:left}
+.layer-stack .pk::after{content:"別人管";font-weight:400}
+.layer-stack .pk[aria-pressed="true"]::after{content:"自己管";font-weight:700}

@@ -16,6 +16,9 @@ export function highlightChangedNumbers(host,q){
  });
 }
 // 草稿以原題比對。只在顯示提示時，依這一題的第一筆觀看紀錄換掉舊例句。
+export const displayHint=d=>d?.hint?.replace('離海纜登陸站 50 公里內','離海纜登陸站 50 公里以內（剛好 50 也算）');
+// 下學期排的是 AI，不是程式設計。
+export const displayLearning=text=>text?.replace('下學期還會加上「怎麼命令電腦」——程式設計。','下學期來看 AI 怎麼從資料學會。');
 export function displayGuide(d){
  const {guide}=d;
  if(d.mode!=='select'||d.heading!=='猜下一支推薦'||typeof guide!=='string')return guide;

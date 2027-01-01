@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {renderRecording} from './fullrev-recording.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderRecording} from './fullrev-recording.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {renderPerformance} from './fullrev-performance.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {renderPhotos} from './fullrev-photos.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderPerformance} from './fullrev-performance.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,11 +63,11 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {displayGuide} from './fullrev-student-support.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {renderU401} from './fullrev-u401.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
-import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {displayGuide,displayHint} from './fullrev-student-support.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderU401} from './fullrev-u401.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -388,11 +388,16 @@ function aiQuestion(host,d,changed) {
   }
   if(d.mode==='elbow'){table(host,['服務台數量','總距離','比上一個少了'],d.values.map((v,k)=>[k+1,v,k?d.values[k-1]-v:'—']));return single();}
 }
+// 題面那格不一定是 AI 提示詞，標題要照題目。
+const PROMPT_TITLE={'誰管哪一層':'情境','換成編碼':'要換的文字','亂碼是怎麼來的':'看到的亂碼','名字換門牌':'網址'};
 // 只換學生看到的字，讓題意不含糊；作答送的是第幾格，判分與題庫版本不變。
 const CLASSIFY_COPY={
   '雲端版和手機版':{'飛航模式下也能回答':'開飛航模式、關 Wi-Fi，仍能回答'},
   '是不是物聯網':{'農田的感測器：土壤太乾就自動通知、自動灑水':'農田的感測器：土壤太乾就傳通知到手機、自動灑水'},
-  '感測、連網、動作':{'共享單車收到「已付款」，鎖自動打開':'共享單車的鎖自動打開，讓人騎走'}
+  '感測、連網、動作':{'共享單車收到「已付款」，鎖自動打開':'共享單車的鎖自動打開，讓人騎走'},
+  '在手機上還是雲端':{'用相機 App 拍一張照片':'用相機 App 拍一張照片（沒開自動備份）'},
+  '這一步是哪一單元':{'上傳前，截圖被壓縮成 JPG':'把截圖壓縮成 JPG，檔案變小'},
+  '雲端算還是手機算':{'視訊時要即時字幕，不能等網路慢半拍':'錄影時要馬上跳出字幕，不想等網路','馬祖海纜又斷了，還想用 AI 整理筆記':'馬祖海纜又斷了，當下連不上網，還想用 AI 整理筆記'}
 };
 function renderQuestionControls(q,host,api) {
   const d=q.data;host.dataset.questionType=q.type;host.dataset.slot=q.slot;
@@ -407,10 +412,10 @@ function renderQuestionControls(q,host,api) {
   if(!api.shell)section(host,d.heading||q.title,d.story||q.instruction);
   if(q.type==='finite-bank-v1') {
     if(!api.shell){section(host,'任務',d.task);section(host,'提示',d.hint);}
-    else if((api.activity===13&&api.round===1)||(api.activity===14&&api.round===3))section(host,'規則',d.hint);
+    else if((api.activity===13&&api.round===1)||(api.activity===14&&api.round===3))section(host,'規則',displayHint(d));
     if(d.guide&&!api.shell){const detail=node('details');detail.append(node('summary','拆成步驟'),node('p',Array.isArray(d.guide)?d.guide.join(''):displayGuide(d)));host.append(detail);}
     if(d.references?.length)section(host,'資料卡',d.references.join('\n')).style.whiteSpace='pre-line'; // 一筆一行
-    if(d.prompt&&d.mode!=='scene-choice')section(host,'目標／提示詞',d.prompt);
+    if(d.prompt&&d.mode!=='scene-choice')section(host,PROMPT_TITLE[d.heading]||'目標／提示詞',d.prompt);
     if(d.mode?.startsWith('recording-'))return renderRecording(q,host,api);
     const photo=renderPhotos(host,d,api);if(photo)return photo;
     const performance=renderPerformance(host,d,api);if(performance)return performance;
@@ -428,7 +433,13 @@ function renderQuestionControls(q,host,api) {
         const back=node('button','退一步');back.type='button';back.onclick=()=>{if(path.length>1)path.pop();draw();api.changed();};buttons.append(back);
       };draw();return {get:()=>[...path],draft:()=>path.slice(1),restoreDraft(v){if(!Array.isArray(v)||v.length>d.nodes.length||v.some(n=>!d.nodes.some(([name])=>name===n))||new Set([d.from,...v]).size!==v.length+1)return false;path=[d.from,...v];draw();return true;},fields:()=>[{target:buttons,reason:path.length>1?'':'請選下一站'}],ready:()=>path.length>1,readyReason:()=>path.length>1?'':'請先選下一站，排出傳送路線。'};
     }
-    if(d.mode==='multi'){if(d.edges)network(host,d);return multi(host,d.options,api.changed);}
+    if(d.mode==='multi'){
+      if(d.edges)network(host,d);
+      if(d.heading!=='誰管哪一層')return multi(host,d.options,api.changed);
+      // 提示說「由下往上 5 層」，所以最底層在下面；沒點的就是別人管。「資料」一定自己管，不會有空答案。
+      const layers=node('div');layers.className='layer-stack';host.append(layers);const h=multi(layers,d.options,api.changed);
+      return {...h,ready:()=>h.get().length>0,readyReason:()=>'請點出要自己管的層。'};
+    }
     if(d.mode==='classify'){
       const rows=d.rows.map(row=>CLASSIFY_COPY[d.heading]?.[row]||row);
       return picks(host,rows,()=>d.options,api.changed,{describe:true});
@@ -597,15 +608,15 @@ export const ROUND_COPY=Object.freeze({
   ],
   "14": [
     "你判斷每個操作主要在裝置本機還是雲端完成。",
-    "你把每種雲端使用方式分成 IaaS、PaaS 或 SaaS。",
-    "你選出所有租用指定雲端服務後，仍須自行管理的層次。",
+    "你把每種雲端使用方式分成 IaaS（租機器，自己裝系統）、PaaS（租平台，只寫程式）或 SaaS（直接用軟體）。",
+    "你看下面的做法，點出所有要自己管的層（可以複選）。",
     "你比較候選地點和題目列出的條件，選出最適合的位置。"
   ],
   "15": [
     "你排好 AI 問答從輸入、傳輸、運算到回傳的步驟。",
     "你為 AI 問答流程的每個步驟，選出對應的資訊單元。",
-    "你判斷各步驟是雲端與已下載模型的離線 AI 共有或其中一種獨有。",
-    "你比較連線、模型與搜尋需求，選出適合的雲端或離線 AI。"
+    "你比較雲端版 AI 和手機版 AI（模型已下載好、不連網），判斷問問題的每一步是兩種都有，還是只有其中一種。",
+    "你為每個情況選出比較適合的 AI：雲端 AI（模型大、可以上網查），或手機上的 AI（模型已下載好、不連網）。"
   ],
   "16": [
     "你判斷各例子使用 AI，還是依固定規則運作的程式。",

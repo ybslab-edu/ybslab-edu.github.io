@@ -108,6 +108,18 @@
 .fullrev-activity #stage .answer-invalid{outline:2px solid var(--warn);outline-offset:2px;scroll-margin-block:5rem}
 .fullrev-activity #stage input.answer-invalid,.fullrev-activity #stage select.answer-invalid{border-color:var(--warn)}
 .fullrev-activity .answer-error{display:block;color:var(--warn);font-size:var(--text-min,17px);font-weight:700;margin-block:6px;line-height:1.5}
+.fullrev-activity #stage .answer-wrong:focus-visible{box-shadow:0 0 0 6px var(--text)}
+.fullrev-activity #stage .num-in.answer-wrong{margin:6px;outline-offset:0}
+.fullrev-activity #stage [data-bit].answer-wrong{clip-path:none;margin:4px;vertical-align:middle}
+.fullrev-activity #stage .rows.answer-wrong{padding:6px}
+.fullrev-activity .answer-summary{font-weight:700}
+.fullrev-activity .picks.answer-wrong{align-items:center;padding:4px}
+.fullrev-activity .picks.answer-wrong .answer-error{margin:0 4px}
+.fullrev-activity .slot.answer-wrong{flex-wrap:wrap;padding:4px}
+.fullrev-activity .slot.answer-wrong .answer-error{flex-basis:100%;margin:0 0 0 36px}
+.fullrev-activity .u403 .u402-placed.answer-wrong{flex-wrap:wrap}
+.fullrev-activity .u402-placed.answer-wrong .answer-error{flex-basis:100%;margin:0}
+.fullrev-activity [data-route-stop].answer-invalid{display:inline-block;padding:0 4px}
 .fullrev-activity #draft-notice:empty{display:none}
 .fullrev-activity .rounds button:disabled{cursor:default;opacity:.65}
 .fullrev-activity #start-wait{padding:16px;border:1px solid var(--line);background:var(--surface);line-height:1.6}

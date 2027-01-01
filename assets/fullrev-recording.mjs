@@ -1,4 +1,4 @@
-import {inputState} from './fullrev-answer-ui.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {inputState} from './fullrev-answer-ui.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
 // 通用取樣／量化示意；只顯示目前選擇的觀察，不判題、不產生完成。
 const SR=[8,16,32,64], QL=[4,8,16,32], RES=[16,32,64,128], COLORS=[4,16,64], FPS=[4,8,12,24,30];
 const QUALITY=[{name:'基本',rate:100},{name:'清晰',rate:250},{name:'精細',rate:400}];

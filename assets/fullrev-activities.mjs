@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {renderRecording} from './fullrev-recording.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {renderRecording} from './fullrev-recording.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {renderPerformance} from './fullrev-performance.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {renderPhotos} from './fullrev-photos.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {renderPerformance} from './fullrev-performance.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,11 +63,11 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {displayGuide,displayHint} from './fullrev-student-support.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {renderU401} from './fullrev-u401.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
-import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {displayGuide,displayHint} from './fullrev-student-support.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {renderU401} from './fullrev-u401.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
+import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -194,7 +194,7 @@ function ordered(host,cards,changed,{ai=false}={}) {
       values[to]=k;draw();changed();
     }
   });
-  draw();return {dispose:stopDrag,get:()=>[...values],ready:()=>values.every(v=>v!==null),fields:()=>[...slots.querySelectorAll('.slot')].map((target,k)=>({target,reason:values[k]===null?'請放入卡片':''})),draft:()=>[...values],
+  draw();return {itemKind:'order',dispose:stopDrag,get:()=>[...values],ready:()=>values.every(v=>v!==null),fields:()=>[...slots.querySelectorAll('.slot')].map((target,k)=>({target,reason:values[k]===null?'請放入卡片':''})),draft:()=>[...values],
     restoreDraft(v){if(!indices(v,values.length,cards.length,{unique:true}))return false;values.splice(0,values.length,...v);draw();return true;}};
 }
 function numberFields(host,fields,changed) {
@@ -213,7 +213,7 @@ function multi(host,options,changed) {
   const values=new Set();options.forEach((text,k)=>{
     const b=node('button',text);b.type='button';b.className='pk';b.dataset.multiIndex=k;b.setAttribute('aria-pressed','false');
     b.onclick=()=>{values.has(k)?values.delete(k):values.add(k);b.setAttribute('aria-pressed',String(values.has(k)));changed();};host.append(b);
-  });return {get:()=>[...values].sort((a,b)=>a-b),ready:()=>true,draft:()=>[...values],restoreDraft(v){if(!Array.isArray(v)||!indices(v,v.length,options.length,{unique:true})||v.includes(null))return false;values.clear();v.forEach(k=>values.add(k));host.querySelectorAll('[data-multi-index]').forEach(b=>b.setAttribute('aria-pressed',String(values.has(Number(b.dataset.multiIndex)))));return true;}};
+  });return {selectionTarget:host,get:()=>[...values].sort((a,b)=>a-b),ready:()=>true,draft:()=>[...values],restoreDraft(v){if(!Array.isArray(v)||!indices(v,v.length,options.length,{unique:true})||v.includes(null))return false;values.clear();v.forEach(k=>values.add(k));host.querySelectorAll('[data-multi-index]').forEach(b=>b.setAttribute('aria-pressed',String(values.has(Number(b.dataset.multiIndex)))));return true;}};
 }
 function network(host,d) {
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 430 330');svg.setAttribute('role','img');svg.setAttribute('aria-label','網路線路示意圖');svg.style.cssText='width:100%;max-width:540px';
@@ -238,7 +238,12 @@ function ascii(host,d,changed) {
   input.oninput=()=>{const a=get(),current=typeof a==='string'?[...a].map(c=>c.charCodeAt(0)):a,target=d.codes||[...d.prompt].map(c=>c.charCodeAt(0));
     preview.textContent='目前編碼：'+current.join(' ');const different=Array.from({length:Math.max(current.length,target.length)},(_,k)=>k).filter(k=>current[k]!==target[k]);
     status.textContent=!current.length?'尚未填入有效答案':different.length?`與目標相差 ${different.length} 個位置（含缺少或多出）；第一個差異在第 ${different[0]+1} 個位置`:'與目標相同';changed();};
-  return {...inputState([input],()=>get().length>0&&(d.mode==='ascii-decode'||nums().length<=32&&nums().every(n=>Number.isSafeInteger(n)&&n<=1e12))?'':!input.value.trim()?'請填答案':'請填最多 32 個整數，用空格或逗號隔開'),get,ready:()=>get().length>0&&(d.mode==='ascii-decode'||nums().length<=32&&nums().every(n=>Number.isSafeInteger(n)&&n<=1e12)),
+  // 多個編碼共用一個文字框，直接選取第一個要改的數字。
+  const codes=d.mode==='ascii-encode'?{
+    itemKind:'codes',itemValues:([raw])=>raw.match(/\d+/g)||[],
+    selectItem(k){const match=[...input.value.matchAll(/\d+/g)][k];if(match)input.setSelectionRange(match.index,match.index+match[0].length);}
+  }:{};
+  return {...codes,...inputState([input],()=>get().length>0&&(d.mode==='ascii-decode'||nums().length<=32&&nums().every(n=>Number.isSafeInteger(n)&&n<=1e12))?'':!input.value.trim()?'請填答案':'請填最多 32 個整數，用空格或逗號隔開'),get,ready:()=>get().length>0&&(d.mode==='ascii-decode'||nums().length<=32&&nums().every(n=>Number.isSafeInteger(n)&&n<=1e12)),
     readyReason:()=>!input.value.trim()?'請先填入答案。':d.mode==='ascii-decode'?'':'請填最多 32 個整數（每個不超過 1000000000000），用空格或逗號隔開。'};
 }
 function table(host,headers,rows) {
@@ -332,7 +337,14 @@ function platformQuestion(host,d,changed) {
   }
   if(d.mode==='components'){
     const h=picks(host,d.rows.flatMap(([name,description])=>[`${name}：${description}（輸入零件）`,`${name}：${description}（輸出零件）`]),r=>r%2?d.outputs:d.inputs,changed);
-    return {...h,get:()=>d.rows.map((_,k)=>h.get().slice(k*2,k*2+2))};
+    // 一個裝置的輸入、輸出合為一題；判分只指出裝置，不能猜是哪一列。
+    const rows=h.fields().map(f=>f.target.parentElement),list=rows[0].parentElement;
+    const pairs=d.rows.map(([name],k)=>{
+      const pair=node('div');pair.className='rows';pair.setAttribute('aria-label',name);
+      pair.append(rows[2*k],rows[2*k+1]);list.append(pair);return pair;
+    });
+    const group=values=>d.rows.map((_,k)=>values.slice(k*2,k*2+2));
+    return {...h,get:()=>group(h.get()),itemTargets:()=>pairs,itemValues:draft=>group(draft).map(pair=>JSON.stringify(pair))};
   }
 }
 function aiQuestion(host,d,changed) {
@@ -428,16 +440,21 @@ function renderQuestionControls(q,host,api) {
       const draw=()=>{
         const edgeKey=(a,b)=>[a,b].sort().join('|'),chosen=new Set(path.slice(1).map((n,k)=>edgeKey(path[k],n)));
         map.querySelectorAll('line').forEach((line,k)=>{const [a,b]=d.edges[k],selected=chosen.has(edgeKey(a,b));line.setAttribute('stroke',d.cut.includes(edgeKey(a,b))?'#a40000':selected?'#e68b3f':'#555');line.setAttribute('stroke-width',selected?'5':'2');});
-        buttons.dataset.routeLength=path.length;text.textContent='走法：'+path.join(' → ');buttons.replaceChildren();
+        buttons.dataset.routeLength=path.length;text.textContent='走法：';
+        path.forEach((name,k)=>{if(k)text.append(node('span',' → '));const stop=node('span',name);stop.dataset.routeStop=k;text.append(stop);});
+        buttons.replaceChildren();
         for(const [name] of d.nodes){const b=node('button',name);b.type='button';b.className='pk';b.dataset.routeNode=name;b.onclick=()=>{if(name===path.at(-1)&&path.length>1)path.pop();else if(!path.includes(name))path.push(name);draw();api.changed();};buttons.append(b);}
         const back=node('button','退一步');back.type='button';back.onclick=()=>{if(path.length>1)path.pop();draw();api.changed();};buttons.append(back);
-      };draw();return {get:()=>[...path],draft:()=>path.slice(1),restoreDraft(v){if(!Array.isArray(v)||v.length>d.nodes.length||v.some(n=>!d.nodes.some(([name])=>name===n))||new Set([d.from,...v]).size!==v.length+1)return false;path=[d.from,...v];draw();return true;},fields:()=>[{target:buttons,reason:path.length>1?'':'請選下一站'}],ready:()=>path.length>1,readyReason:()=>path.length>1?'':'請先選下一站，排出傳送路線。'};
+      };draw();return {itemKind:'route',itemTargets:()=>text.querySelectorAll('[data-route-stop]'),
+        // 判分位置包含起點，草稿只存學生選的站。
+        itemValues:draft=>[d.from,...draft],get:()=>[...path],draft:()=>path.slice(1),restoreDraft(v){if(!Array.isArray(v)||v.length>d.nodes.length||v.some(n=>!d.nodes.some(([name])=>name===n))||new Set([d.from,...v]).size!==v.length+1)return false;path=[d.from,...v];draw();return true;},fields:()=>[{target:buttons,reason:path.length>1?'':'請選下一站'}],ready:()=>path.length>1,readyReason:()=>path.length>1?'':'請先選下一站，排出傳送路線。'};
     }
     if(d.mode==='multi'){
       if(d.edges)network(host,d);
-      if(d.heading!=='誰管哪一層')return multi(host,d.options,api.changed);
+      const group=node('div');host.append(group);
+      if(d.heading!=='誰管哪一層')return multi(group,d.options,api.changed);
       // 提示說「由下往上 5 層」，所以最底層在下面；沒點的就是別人管。「資料」一定自己管，不會有空答案。
-      const layers=node('div');layers.className='layer-stack';host.append(layers);const h=multi(layers,d.options,api.changed);
+      group.className='layer-stack';const h=multi(group,d.options,api.changed);
       return {...h,ready:()=>h.get().length>0,readyReason:()=>'請點出要自己管的層。'};
     }
     if(d.mode==='classify'){
@@ -456,7 +473,7 @@ function renderQuestionControls(q,host,api) {
     const values=Array(d.width).fill(0),board=node('div');board.className='board';board.setAttribute('role','group');board.setAttribute('aria-label','燈牌');
     values.forEach((_,k)=>{const weight=d.width===5?' '+2**(d.width-k-1):'',b=node('button','○'+weight);b.type='button';b.className='pk';b.dataset.bit=k;b.setAttribute('aria-label',`第 ${k+1} 顆燈${weight?'，代表'+weight:''}`);b.setAttribute('aria-pressed','false');
       b.onclick=()=>{values[k]^=1;b.setAttribute('aria-pressed',String(!!values[k]));b.textContent=(values[k]?'●':'○')+weight;api.changed();};board.append(b);});host.append(board);
-    return {get:()=>[...values],ready:()=>true,draft:()=>[...values],restoreDraft(v){if(!Array.isArray(v)||v.length!==values.length||v.some(n=>n!==0&&n!==1))return false;board.querySelectorAll('button').forEach((b,k)=>{if(values[k]!==v[k])b.click();});return true;}};
+    return {itemKind:'bit',itemTargets:()=>board.querySelectorAll('[data-bit]'),get:()=>[...values],ready:()=>true,draft:()=>[...values],restoreDraft(v){if(!Array.isArray(v)||v.length!==values.length||v.some(n=>n!==0&&n!==1))return false;board.querySelectorAll('button').forEach((b,k)=>{if(values[k]!==v[k])b.click();});return true;}};
   }
   if(q.type==='binary-decode-6-v1') {
     section(host,'燈牌',d.bits.map((b,k)=>`${b?'●':'○'}（${2**(d.bits.length-k-1)}）`).join('　'));
@@ -518,6 +535,7 @@ export function renderQuestion(q,host,api={changed(){}}) {
   if(isU403(q)){host.dataset.questionType=q.type;host.dataset.slot=q.slot;return renderU403(q,host,api);}
   let update=()=>{};
   const handle=renderQuestionControls(q,host,{...api,changed(){update();api.changed();}});
+  handle.manyAnswers=q.data?.mode==='cpu-schedule'||q.data?.mode==='tree-build';
   if(!handle.readyReason)handle.readyReason=()=>{
     if(!handle.ready||handle.ready())return '';
     const missing=value=>value==null?1:Array.isArray(value)?value.reduce((n,v)=>n+missing(v),0):0;

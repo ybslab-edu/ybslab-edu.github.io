@@ -1,6 +1,6 @@
 // u4-03「Wi-Fi 死角在哪裡」專屬呈現。只改說法與操作方式；答案與判分仍由 Worker 決定，這裡不含題庫答案。
 // 卡片的點選、拖曳與抽回沿用 u4-02 作答板，不另做一套。
-import {mountU402Board} from './fullrev-u402.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {mountU402Board} from './fullrev-u402.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
 
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -89,7 +89,10 @@ function sortCards(root,api,rows,options,{cards,slots,prompt,wrong}){
     parseDraft:value=>toSteps(value.cards),
     formatSolution:toSteps
   },api);
-  return {...board,draft:()=>({cards:board.get()}),wrongNote:()=>wrong,passNote:()=>''};
+  // 卡片放入框後會重排，依原本卡號對應判分位置。
+  return {...board,itemValues:draft=>draft.cards,
+    itemTargets:()=>rows.map((_,i)=>root.querySelector(`[data-u402-placed="c${i}"]`)),
+    draft:()=>({cards:board.get()}),wrongNote:()=>wrong,passNote:()=>''};
 }
 
 function techRound(root,d,api){
@@ -181,7 +184,7 @@ function deadRound(root,d,api){
   draw();
   const set=value=>{if(!Array.isArray(value)||value.length>48||new Set(value).size!==value.length||!value.every(v=>inRange(v,48)))return false;marked.clear();value.forEach(v=>marked.add(v));draw();return true;};
   return {
-    get:()=>[...marked].sort((a,b)=>a-b),ready:()=>marked.size>0,readyReason:()=>marked.size?'':'先點出你找到的死角。',
+    selectionTarget:cells[0].parentNode,get:()=>[...marked].sort((a,b)=>a-b),ready:()=>marked.size>0,readyReason:()=>marked.size?'':'先點出你找到的死角。',
     fields:()=>[{target:cells[0].parentNode,reason:marked.size?'':'先點出你找到的死角。'}],
     draft:()=>({dead:[...marked].sort((a,b)=>a-b)}),restoreDraft:v=>isPlainObject(v)&&set(v.dead),applyTeacherSolution:set,
     setFrozen(next){if(frozen===Boolean(next))return;const active=document.activeElement;frozen=Boolean(next);draw();if(!frozen&&cells.includes(active))active.focus();},

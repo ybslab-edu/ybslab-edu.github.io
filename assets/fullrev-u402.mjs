@@ -1,4 +1,4 @@
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=d205ca93de006a96dcad29f6ce12c388b1a6559becc217c2daeb4fa5d714118d';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=1ac53ad1bb2562097f7b6f4cecae03a755a33f1c1d1398cc03cbcf7885791f47';
 // 活動 11（u4-02）：共用點卡放框元件核心、動態元件與題型 adapter 介面。
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,text,className)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;};
@@ -853,6 +853,8 @@ export function mountU402Board(host,rawSpec,api={}){
           btn.classList.toggle('has-card',list.length>0);
           btn.append(el('span',slot.emptyText,'u402-slot-placeholder'));
           btn.setAttribute('aria-label',`${slot.label}（可放多張，目前 ${list.length} 張）`);
+          // 只在卡片庫選取／取消時，保留框內卡片的焦點和訂正提示。
+          if(meta.action==='select'||meta.action==='escape')continue;
           assigned.replaceChildren();
           for(const cardId of list){
             const card=getCard(cardId,step.id);

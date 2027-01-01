@@ -1,11 +1,11 @@
-import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {brandMarkup,animateBrand,brandStyles} from './site-brand.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {teacherGrowth} from './fullrev-teacher-xp.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {mountTeacherPanel,teacherTarget} from './fullrev-teacher-page.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {mountGuestLogin,resetLoginForms} from './fullrev-guest.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {growth,ignoredNotice,exportRows} from './fullrev-progress.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {createGrowthRefresh} from './fullrev-progress-cache.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';
 
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,run)=>{const b=node('button',text);b.type='button';b.className='btn';b.style.cssText='min-height:44px;margin:4px';b.onclick=run;return b;};
@@ -141,7 +141,7 @@ function layout(title) {
 }
 export async function mountLogin({client,host,onLogin=()=>{},onTrial,ownerOnly=false,oldlook=false,active=()=>true}) {
   if(!active())return;
-  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
+  if(oldlook){const {mountStudentLogin}=await import('./fullrev-shell.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f');if(active())return mountStudentLogin({client,host,onLogin,onTrial,explain,explainTeacher,active});return;}
   const form=node('form'), account=node('input'), password=node('input'), alert=node('p');
   form.style.cssText='display:grid;gap:8px;max-width:320px';
   for(const input of [account,password])input.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px';
@@ -196,7 +196,7 @@ const pairAnswer=value=>value?.photoAnswer||value?.performanceOrder;
 const catalog=()=>typeof ACTIVITIES==='undefined'?[]:ACTIVITIES.filter(a=>a.course==='115-g9');
 async function xpCore() {
   if(typeof YBSXP!=='undefined')return YBSXP;
-  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=node('script');script.src='/assets/xp.js?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';script.onload=resolve;script.onerror=reject;document.head.append(script);});
   return YBSXP;
 }
 function showGrowth(host,snapshot,client,xp) {
@@ -1087,7 +1087,7 @@ function eventsRefresh(p,refresh) {
   p.listen(document,'visibilitychange',()=>{if(p.active()&&document.visibilityState==='visible'&&p.identityConfirmed!==false&&identityReady(p.client.state()))refresh();});
 }
 export async function mountActivity({client:promise,cfg,now}) {
-  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now,collectionDeadline});
+  if(cfg.course==='115-g9')return (await import('./fullrev-shell.mjs?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f')).mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,now,collectionDeadline});
   const p=await setup(promise,cfg.title);if(!p.client)return;
   const activityError=e=>explain(e,{...p.client.state(),retryLabel:'重試送出',restartLabel:'重新開始',answerState:p.client.state().pending?undefined:handle?'page':undefined});
   const stage=node('section'),summary=node('section'),nav=node('nav');
@@ -1195,6 +1195,7 @@ export async function mountActivity({client:promise,cfg,now}) {
   eventsRefresh(p,refresh);
   return p.dispose;
 }
+const historyTime=value=>value!=null&&Number.isFinite(new Date(value).getTime())?new Date(value).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'時間未留存';
 // Audit pages are requested explicitly and never enter the grading projection.
 export function mountHistory({client,host,scope,life,explainError=explain,available=()=>true}){
   const box=node('section'),rows=node('div'),status=node('p'),kind=node('select');
@@ -1208,7 +1209,7 @@ export function mountHistory({client,host,scope,life,explainError=explain,availa
     if(!advance||saved!==key){next=null;rows.replaceChildren();}saved=key;
     more.hidden=true;status.textContent='正在查閱歷史…';
     try{const page=await client.history({...target,after:next});if(life&&!life.active()||n!==serial)return;
-      for(const r of page.records)rows.append(node('p',`活動 ${r.activity}／第 ${r.round+1} 關 · ${r.completedAt||'時間未留存'} · ${page.local?'已存待審，尚未採計':r.validity?.state==='effective'?'目前有效':'封存紀錄'}`));
+      for(const r of page.records)rows.append(node('p',`${catalog().find(a=>a.week===r.activity)?.title||`活動 ${r.activity}`}／第 ${r.round+1} 關 · ${historyTime(r.completedAt)} · ${page.local?'已存待審，尚未採計':r.validity?.state==='effective'?'目前有效':'封存紀錄'}`));
       next=page.next;more.hidden=next===null;status.textContent=page.local?'這裡只顯示你這次登入的紀錄，已存待審，尚未採計。':'歷史僅供查閱，不會新增採計。';
     }catch(e){if((!life||life.active())&&n===serial)status.textContent=explainError(e);}
   }

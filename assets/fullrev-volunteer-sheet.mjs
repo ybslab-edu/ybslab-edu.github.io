@@ -167,7 +167,7 @@ let serial=0;
 export function renderVolunteerSheet(host,data,api={changed(){}}){
  // 僅在實際使用舊版模擬試算表題面時按需載入樣式，避免其他活動多一次阻塞 CSS 請求。
  if(typeof document!=='undefined'&&document.head&&!document.head.querySelector?.('link[href*="fullrev-volunteer-sheet.css"]')){
-  const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-volunteer-sheet.css?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';document.head.append(css);
+  const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-volunteer-sheet.css?v=5045aaba5b6927169b875fa925ee66bfa038ec7a92202ae236e25edeb729250f';document.head.append(css);
  }
  const model=createSheetModel(data),d=model.data,prefix='sheet-'+(++serial)+'-',root=node('div');root.className='volunteer-sheet';
  const refs={},bindings=[],panels={},selected=new Set();let disposed=false;

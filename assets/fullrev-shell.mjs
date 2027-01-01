@@ -1,16 +1,16 @@
-import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {u401Feedback,U401_MARKS,showU401Journey,showU401Reflection} from './fullrev-u401.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {U402_FEEDBACK_TABLE,U402_MARKS,u402Feedback,u402ResultSummary,renderU402ResultCard,showU402Reflection} from './fullrev-u402.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {U403_MARKS,showU403Reflection} from './fullrev-u403.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {answerValidation,activitySkeleton} from './fullrev-answer-ui.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {displayGuide,mountHintExample,readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {identityMessage,identityStep,identityReady,assertIdentity} from './fullrev-identity.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderTeacherXP} from './fullrev-teacher-xp.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {u401Feedback,U401_MARKS,showU401Journey,showU401Reflection} from './fullrev-u401.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {U402_FEEDBACK_TABLE,U402_MARKS,u402Feedback,u402ResultSummary,renderU402ResultCard,showU402Reflection} from './fullrev-u402.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {U403_MARKS,showU403Reflection} from './fullrev-u403.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {answerValidation,activitySkeleton} from './fullrev-answer-ui.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {mountGuestLogin,resetLoginForms,showGuestPending,guestCompletion,GUEST_PENDING} from './fullrev-guest.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {displayGuide,mountHintExample,readConfirmedPerson,personLabel} from './fullrev-student-support.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 // 共用活動外框：正式題庫與判分由 Worker 管理；公開暖身只供不上傳的複習。
-import {growth,ignoredNotice,int,versions,sameVersions} from './fullrev-progress.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {WORK_TTL} from './fullrev-work-store.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {enterTrial} from './fullrev-trial.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {mountTeacherRemember} from './fullrev-account-session.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {growth,ignoredNotice,int,versions,sameVersions} from './fullrev-progress.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {WORK_TTL} from './fullrev-work-store.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {enterTrial} from './fullrev-trial.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {mountTeacherRemember} from './fullrev-account-session.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 
 // 老師已核可的訪客紀錄（worker-guest-approved）算正式過關、可解鎖；其他匿名紀錄仍待審，不能過關。
 export const creditedRecord=r=>r.provider!=='anonymous'||r.source==='worker-guest-approved';
@@ -47,7 +47,7 @@ export function createFocusRefresh(refresh,{now=Date.now,intervalMs=60000}={}){
  run.touch=()=>{last=now();};
  run.reset=()=>{last=-Infinity;inflight=null;};return run;
 }
-import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {openTeacherQuestion,mountTeacherQuestion} from './fullrev-teacher-view.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 // 短版題與原活動關卡分離；不引用過關、成績或上傳介面。
 function warmupRandom(rnd) {
   if (typeof rnd !== 'function') throw new TypeError('暖身 rnd 必須是函式');
@@ -250,7 +250,7 @@ export function mergeTaskSections(host){
  task.classList.add('task-work');task.setAttribute('aria-label','任務與作答');
 }
 export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher=explain,now=Date.now,collectionDeadline=()=>Infinity}){
- if(!cfg.sharedU206&&!document.head.querySelector('link[href*="fullrev-shell.css"]')){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';document.head.append(css);}
+ if(!cfg.sharedU206&&!document.head.querySelector('link[href*="fullrev-shell.css"]')){const css=node('link');css.rel='stylesheet';css.href='/assets/fullrev-shell.css?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';document.head.append(css);}
  const activity=typeof ACTIVITIES==='undefined'?null:ACTIVITIES.find(a=>a.course===cfg.course&&a.week===cfg.week);
  const courseClosed=()=>typeof COURSES!=='undefined'&&COURSES.some(c=>c.id===cfg.course&&!c.open);
  // OPEN 由舊站共用清單提供；日期與台灣週日邊界沿用 activities.js。
@@ -342,7 +342,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
  const closeAccount=(focus=false)=>{account.open=false;if(focus)toggle.focus();};
  document.body.addEventListener('keydown',e=>{if(e.key==='Escape'&&account.open){e.preventDefault();closeAccount(true);}});
  document.body.addEventListener('click',e=>{if(!account.contains(e.target))closeAccount();});
- if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,showDeadline,closeAccount,identityLoading});
+ if(cfg.sharedU206===true&&cfg.course==='115-g9'&&cfg.week===8)return (await import('./fullrev-u206.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c')).mountReleaseActivity({client:promise,cfg,mountLogin,xpCore,explain,explainTeacher,header,main,gate,login,identityBox,lock,scheduleLocked,showDeadline,closeAccount,identityLoading});
  let client;try{client=await identityStep(promise);}catch(e){identityLoading.failed();para(login,identityMessage(e)).setAttribute('role','alert');return;}
  let u207=null;
  if(cfg.sharedU207===true&&cfg.course==='115-g9'&&cfg.week===9){
@@ -506,7 +506,7 @@ export async function mountActivityShell({client:promise,cfg,mountLogin,xpCore,e
   const sendLabel=refined?'送出檢查':'送出';
   const control=$('send-control');control.tabIndex=reason?0:-1;control.setAttribute('aria-label',reason?sendLabel+'：'+reason:sendLabel);control.title=reason;
   $('quota-old').hidden=teacher||!(state.uploadIssue==='storage-quota'||loadProblem.includes('額度'));
-  $('answer-status').textContent=mode==='review'?'回看紀錄':mode==='guest-pending'?GUEST_PENDING:mode==='passed'?'過關':mode==='correct'?'已送出：答對':submitted&&!changed?'已送出：還不對':'作答中';
+  $('answer-status').textContent=mode==='review'?'回看紀錄':mode==='guest-pending'?GUEST_PENDING:mode==='passed'?'過關':mode==='correct'?'已送出：答對':mode==='confirming'?'正在確認':mode==='working'&&submitted&&!changed?(submitting||state.pending||state.status==='sending'?'還沒收到結果':'已送出：還不對'):'作答中';
   restart.hidden=state.status!=='restart-required';$('restart-notice').hidden=restart.hidden;$('restart-message').textContent=restart.hidden?'':loadProblem||explainProblem({code:state.restartRequired?'version-changed':state.ticketTiming?.state==='expired'?'ticket-expired':'restart-required'});claims.hidden=state.profile?.provider==='anonymous'||mode!=='binding-pending';
   practice.hidden=teacher||state.profile?.provider!=='anonymous'&&mode!=='binding-pending';
   $('b-retry').hidden=!gate.hidden||!state.pending;

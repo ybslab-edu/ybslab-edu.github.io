@@ -1,8 +1,8 @@
-import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {CORE_ROUNDS,STUDENT_COPY} from './presentation.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {node,button,select,renderSource,personalView,displayName,taiwanTime} from './view.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {CORE_ROUNDS,STUDENT_COPY} from './presentation.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {GROUP_MATERIALS,INDIVIDUAL_SOURCE_SECTIONS,HINT_EXAMPLES,materialURL} from './materials.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {createMemoryDrafts,draftScope,validatePersonalInstance} from './submission.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {LESSONS,validateArtifact,validateNote,validateReview,envelope,cooperationMessage} from './cooperation-api.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 
 // Labels describe candidates, never mark a candidate correct. Candidate values come only from context.material.
 const labels={editedFieldId:'修改的欄位',value:'修改後數值',errorSpanId:'辨識差異位置',correctionCode:'校正結果',textId:'來源文字',audioId:'片段的朗讀稿',

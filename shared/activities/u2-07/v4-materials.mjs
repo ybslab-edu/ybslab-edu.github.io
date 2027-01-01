@@ -1,4 +1,4 @@
-import {GROUP_MATERIALS} from './materials.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {GROUP_MATERIALS} from './materials.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 export const V4_REASON_HELP='寫一句理由，說明你們在哪張卡、哪裡看到什麼。可參考「我們選…，因為在…看到…」，不照句型也可以送出。不要貼網址或輸入 <、>。';
 export const V4='u207-v4-1';
 export const V4_ROLES=[{value:'source',label:'A 卡資料員'},{value:'check',label:'B 卡核對員'}];

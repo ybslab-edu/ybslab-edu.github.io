@@ -1,9 +1,9 @@
-import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74";
+import {examplePreview} from "../shared/activities/u2-06/preview.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c";
 // Shared teaching adapter; release activation is controlled by the build flag.
-import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74";
-import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74";
-import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74";
-import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74";
+import {CONFIG,ROUNDS} from "../shared/activities/u2-06/presentation.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c";
+import {MODE,validateProjection} from "../shared/activities/u2-06/submission.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c";
+import {teachingHTML,learningHeaderHTML} from "../shared/activity-shell.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c";
+import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from "../shared/activity-flow.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c";
 const copy=x=>JSON.parse(JSON.stringify(x));
 const clientProfile=client=>client.state?client.state().profile:client.session();
 function projection(q,round){

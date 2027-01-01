@@ -1,6 +1,6 @@
-import {node,button,select,renderSource} from './view.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {cooperationMessage} from './cooperation-api.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {V4,V4_REASON_HELP,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4Sources,composeV4Reason,v4ArtifactLines} from './v4-materials.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {node,button,select,renderSource} from './view.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {cooperationMessage} from './cooperation-api.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {V4,V4_REASON_HELP,V4_ROLES,V4_TOPICS,V4_GROUP_SCHEMA,v4Sources,composeV4Reason,v4ArtifactLines} from './v4-materials.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 export function v4Message(e){return ({group_locked:'你已選好組別，不能自行更換。選錯組時，請老師幫你換組。',group_full:'這組已滿 6 人，請選其他組。',group_not_ready:'還有組員沒完成個人六題。請先完成，再按「更新小組狀態」。',invalid_artifact:'目前答案無法送出。請先確認都已選好；仍無法送出時，按「更新小組狀態」重新確認題目。',invalid_result:'目前答案無法送出。請先確認都已選好；仍無法送出時，按「更新小組狀態」重新確認題目。',invalid_reason:'理由不能空白，也不能太長或含有網址、<、> 等符號。請修改後再送出。',invalid_answer:'目前答案無法送出。請先確認每題都已選好；仍無法送出時，按「更新小組狀態」重新確認題目。',join_required:'請先選擇你的組別，再按「確定選組」。',identity_changed:'你的班級或座號已更新，請重新登入確認。',reauth_required:'老師的驗證時間已過，請老師重新登入。',assignment_changed:'老師已調整組別。請按「更新小組狀態」，確認你的新組別。'})[e?.code]||cooperationMessage(e);}
 // Split bundled comparison material into sibling sources so every pair shares the same scroller.
 function compareSource(parent,source,manifest){

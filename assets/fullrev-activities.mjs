@@ -1,11 +1,11 @@
-import {inputState,indices} from './fullrev-answer-ui.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderRecording} from './fullrev-recording.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {inputState,indices} from './fullrev-answer-ui.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {highlightChangedNumbers} from './fullrev-student-support.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderRecording} from './fullrev-recording.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 // PR6：只包含公開導覽與 renderer；正式題面與判定均由 Worker 提供。
-import {renderPhotos} from './fullrev-photos.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderPerformance} from './fullrev-performance.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderOutcome} from './fullrev-outcomes.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {renderPhotos} from './fullrev-photos.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderPerformance} from './fullrev-performance.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderOutcome} from './fullrev-outcomes.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderVolunteerSheet,SHEET_MODE} from './fullrev-volunteer-sheet.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 const activityCourse=a=>a.course===undefined?'115-g9':a.course;
 const activityKey=a=>`${activityCourse(a)}:${a.activity}`;
 const nonblank=value=>typeof value==='string'&&value.trim().length>0;
@@ -63,11 +63,11 @@ export const BATCH1=activityBatch([
   {activity:30,managed:[0,1,2,3]}
 ]);
 // BATCH1 上方公開區段維持既有掃描座標；新增 renderer 的 import 放在它之後。
-import {mountCardDrag} from './fullrev-answer-ui.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {displayGuide} from './fullrev-student-support.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderU401} from './fullrev-u401.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
-import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=b0728964316b317d19044335dfd079c9775074970144fb0d0366da1ed5a18c74';
+import {mountCardDrag} from './fullrev-answer-ui.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {displayGuide} from './fullrev-student-support.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderU401} from './fullrev-u401.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {renderU402,U402_ROUND_COPY} from './fullrev-u402.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
+import {isU403,renderU403,U403_ROUND_COPY} from './fullrev-u403.mjs?v=93ad013b9d86a8902d7b7786501b645ceeec89fd0da46c7fc5e7c50d74d0af9c';
 export const BATCH2=activityBatch([
   {activity:6,managed:[0,1,2,3]},
   {activity:10,managed:[0,1,2,3]},
@@ -388,6 +388,12 @@ function aiQuestion(host,d,changed) {
   }
   if(d.mode==='elbow'){table(host,['服務台數量','總距離','比上一個少了'],d.values.map((v,k)=>[k+1,v,k?d.values[k-1]-v:'—']));return single();}
 }
+// 只換學生看到的字，讓題意不含糊；作答送的是第幾格，判分與題庫版本不變。
+const CLASSIFY_COPY={
+  '雲端版和手機版':{'飛航模式下也能回答':'開飛航模式、關 Wi-Fi，仍能回答'},
+  '是不是物聯網':{'農田的感測器：土壤太乾就自動通知、自動灑水':'農田的感測器：土壤太乾就傳通知到手機、自動灑水'},
+  '感測、連網、動作':{'共享單車收到「已付款」，鎖自動打開':'共享單車的鎖自動打開，讓人騎走'}
+};
 function renderQuestionControls(q,host,api) {
   const d=q.data;host.dataset.questionType=q.type;host.dataset.slot=q.slot;
   if(q.type==='u402-v1')return renderU402(q,host,api);
@@ -424,9 +430,7 @@ function renderQuestionControls(q,host,api) {
     }
     if(d.mode==='multi'){if(d.edges)network(host,d);return multi(host,d.options,api.changed);}
     if(d.mode==='classify'){
-      const rows=d.heading==='雲端版和手機版'
-        ? d.rows.map(row=>row==='飛航模式下也能回答'?'開飛航模式、關 Wi-Fi，仍能回答':row)
-        : d.rows;
+      const rows=d.rows.map(row=>CLASSIFY_COPY[d.heading]?.[row]||row);
       return picks(host,rows,()=>d.options,api.changed,{describe:true});
     }
     if(d.mode==='select'){const h=picks(host,['請選一個'],()=>d.options,api.changed);return {...h,get:()=>h.get()[0]};}
